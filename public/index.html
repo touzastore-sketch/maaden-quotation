@@ -43,6 +43,7 @@
 
       <div class="sidebar-footer">
         <button id="btnSidebarNewQuote" class="btn btn-accent btn-full">+ New Quotation</button>
+        <button id="btnLockApp" class="btn btn-secondary btn-full" style="margin-top:8px;background:rgba(255,255,255,0.12);color:#ffffff;border-color:rgba(255,255,255,0.2);">🔒 Lock App</button>
         <div class="sidebar-meta" id="sidebarStatus">Local Database Ready</div>
       </div>
     </aside>
@@ -333,6 +334,35 @@
           </div>
 
           <div class="form-card span-2">
+            <div class="form-card-header"><h3>Security &amp; Password Protection</h3></div>
+            <div class="form-grid cols-2">
+              <div class="field span-2">
+                <label class="lock-toggle-row">
+                  <input id="s_app_lock_enabled" type="checkbox" checked />
+                  <span>Require password when opening Maaden Quotation Studio</span>
+                </label>
+              </div>
+              <label class="field">
+                <span>Current Password</span>
+                <input id="pw_current" type="password" autocomplete="current-password" placeholder="Enter current password" />
+              </label>
+              <div class="field"></div>
+              <label class="field">
+                <span>New Password (min 4 characters)</span>
+                <input id="pw_new" type="password" autocomplete="new-password" placeholder="Enter new password" />
+              </label>
+              <label class="field">
+                <span>Confirm New Password</span>
+                <input id="pw_confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password" />
+              </label>
+              <div class="field span-2" style="flex-direction:row;align-items:center;gap:10px;">
+                <button type="button" id="btnChangePassword" class="btn btn-primary">Update Password</button>
+                <span style="font-size:12px;color:#64748b;">Password is stored securely encrypted in your local database.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card span-2">
             <div class="form-card-header"><h3>Database Backup &amp; Restore</h3></div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
               <div>
@@ -516,6 +546,35 @@
           </div>
 
           <div class="form-card span-2">
+            <div class="form-card-header"><h3>Security &amp; Password Protection</h3></div>
+            <div class="form-grid cols-2">
+              <div class="field span-2">
+                <label class="lock-toggle-row">
+                  <input id="s_app_lock_enabled" type="checkbox" checked />
+                  <span>Require password when opening Maaden Quotation Studio</span>
+                </label>
+              </div>
+              <label class="field">
+                <span>Current Password</span>
+                <input id="pw_current" type="password" autocomplete="current-password" placeholder="Enter current password" />
+              </label>
+              <div class="field"></div>
+              <label class="field">
+                <span>New Password (min 4 characters)</span>
+                <input id="pw_new" type="password" autocomplete="new-password" placeholder="Enter new password" />
+              </label>
+              <label class="field">
+                <span>Confirm New Password</span>
+                <input id="pw_confirm" type="password" autocomplete="new-password" placeholder="Re-enter new password" />
+              </label>
+              <div class="field span-2" style="flex-direction:row;align-items:center;gap:10px;">
+                <button type="button" id="btnChangePassword" class="btn btn-primary">Update Password</button>
+                <span style="font-size:12px;color:#64748b;">Password is stored securely encrypted in your local database.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card span-2">
             <div class="form-card-header"><h3>Database Backup &amp; Restore</h3></div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
               <div>
@@ -544,6 +603,21 @@
       <div id="modalBody" class="modal-body"></div>
       <div id="modalFooter" class="modal-footer"></div>
     </div>
+  </div>
+
+  <!-- Lock Screen Overlay -->
+  <div id="lockOverlay" class="lock-overlay hidden">
+    <form id="lockForm" class="lock-card">
+      <div class="lock-badge">M</div>
+      <h2>MAADEN STEEL WORKS W.L.L.</h2>
+      <p class="lock-sub">Enter your password to access Quotation Studio</p>
+      <div class="lock-input-row">
+        <input id="lockPasswordInput" type="password" placeholder="Password" autocomplete="current-password" required />
+        <button type="button" id="btnToggleLockPw" class="btn btn-secondary btn-sm" title="Show / Hide Password">👁</button>
+      </div>
+      <div id="lockErrorMsg" class="lock-error hidden"></div>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:12px;padding:10px;">Unlock Program</button>
+    </form>
   </div>
 
   <!-- Toast Container -->

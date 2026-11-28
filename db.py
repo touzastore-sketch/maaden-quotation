@@ -1,11 +1,31 @@
 """SQLite persistence layer for Maaden Steel Works Quotation Studio."""
 
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import sqlite3
 import sys
 from contextlib import contextmanager
 from datetime import datetime
+
+DEFAULT_APP_PASSWORD = "maaden123"
+
+
+def hash_password(password: str, salt: str = None) -> str:
+    """Return salted PBKDF2-HMAC-SHA256 password hash."""
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000).hex()
+    return f"{salt}${digest}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    if not stored_hash or "$" not in stored_hash:
+        return False
+    salt, expected = stored_hash.split("$", 1)
+    candidate = hashlib.pbkdf2_hmac("sha256", (password or "").encode("utf-8"), salt.encode("utf-8"), 120_000).hex()
+    return hmac.compare_digest(candidate, expected)
 
 
 def get_app_data_dir() -> str:
@@ -61,6 +81,8 @@ DEFAULT_SETTINGS = {
     "email": "INFO@MAADENSTEEL.COM",
     "show_watermark_note": "0",
     "signature_data_url": "",
+    "app_lock_enabled": "1",
+    "app_password_hash": "",
 }
 
 
@@ -296,6 +318,15 @@ def init_db(db_path: str = None) -> str:
                 (k, v),
             )
 
+        # Initialize default password hash once if missing or blank
+        pw_row = conn.execute("SELECT value FROM settings WHERE key = 'app_password_hash'").fetchone()
+        if not pw_row or not (pw_row["value"] or "").strip():
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES ('app_password_hash', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (hash_password(DEFAULT_APP_PASSWORD),),
+            )
+
         quote_count = conn.execute("SELECT COUNT(*) FROM quotations").fetchone()[0]
         client_count = conn.execute("SELECT COUNT(*) FROM clients").fetchone()[0]
 
@@ -442,17 +473,20 @@ def next_ref_for_date(conn: sqlite3.Connection, quote_date_iso: str, prefix: str
     return f"{base}{max_seq + 1:02d}"
 
 
-def get_settings(conn: sqlite3.Connection) -> dict:
+def get_settings(conn: sqlite3.Connection, include_secrets: bool = False) -> dict:
     rows = conn.execute("SELECT key, value FROM settings").fetchall()
     result = dict(DEFAULT_SETTINGS)
     for r in rows:
         result[r["key"]] = r["value"]
+    if not include_secrets:
+        result.pop("app_password_hash", None)
     return result
 
 
 def save_settings(conn: sqlite3.Connection, data: dict) -> dict:
+    protected = {"app_password_hash"}
     for k, v in data.items():
-        if k in DEFAULT_SETTINGS:
+        if k in DEFAULT_SETTINGS and k not in protected:
             conn.execute(
                 "INSERT INTO settings (key, value) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -460,6 +494,24 @@ def save_settings(conn: sqlite3.Connection, data: dict) -> dict:
             )
     conn.commit()
     return get_settings(conn)
+
+
+def check_app_password(conn: sqlite3.Connection, password: str) -> bool:
+    s = get_settings(conn, include_secrets=True)
+    return verify_password(password, s.get("app_password_hash", ""))
+
+
+def change_app_password(conn: sqlite3.Connection, current_password: str, new_password: str) -> None:
+    if len(new_password or "") < 4:
+        raise ValueError("New password must be at least 4 characters.")
+    if not check_app_password(conn, current_password):
+        raise ValueError("Current password is incorrect.")
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('app_password_hash', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (hash_password(new_password),),
+    )
+    conn.commit()
 
 
 def _hydrate_quotation(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:

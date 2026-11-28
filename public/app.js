@@ -10,6 +10,7 @@ const state = {
   isDirty: false,
   zoom: 0.74,
   previewTimer: null,
+  authToken: "",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -51,9 +52,13 @@ function toast(msg, type = "info") {
 }
 
 async function api(url, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (state.authToken) {
+    headers["X-Auth-Token"] = state.authToken;
+  }
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
+    headers,
   });
   const text = await res.text();
   let data = null;
@@ -62,7 +67,31 @@ async function api(url, options = {}) {
   } catch {
     data = { raw: text };
   }
+  if (res.status === 401 && data && data.locked) {
+    showLockScreen();
+  }
   if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+function showLockScreen(msg = "") {
+  $("lockOverlay").classList.remove("hidden");
+  $("lockPasswordInput").value = "";
+  if (msg) {
+    $("lockErrorMsg").textContent = msg;
+    $("lockErrorMsg").classList.remove("hidden");
+  } else {
+    $("lockErrorMsg").classList.add("hidden");
+  }
+  setTimeout(() => $("lockPasswordInput").focus(), 40);
+}
+
+function hideLockScreen() {
+  $("lockOverlay").classList.add("hidden");
+  $("lockErrorMsg").classList.add("hidden");
+}
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
@@ -182,8 +211,9 @@ window.exportPdfById = async (id) => {
       return;
     }
     toast("Generating & downloading A4 PDF...");
+    const tok = state.authToken ? `?token=${encodeURIComponent(state.authToken)}` : "";
     const link = document.createElement("a");
-    link.href = `/api/quotations/${id}/pdf`;
+    link.href = `/api/quotations/${id}/pdf${tok}`;
     link.download = "";
     document.body.appendChild(link);
     link.click();
@@ -481,9 +511,11 @@ async function refreshPreviewIframe() {
   const q = state.currentQuote;
   if (!q) return;
   try {
+    const headers = { "Content-Type": "application/json" };
+    if (state.authToken) headers["X-Auth-Token"] = state.authToken;
     const res = await fetch("/api/preview-html", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify(q),
     });
     const html = await res.text();
@@ -751,6 +783,9 @@ async function loadSettings() {
     const el = $(`s_${k}`);
     if (el) el.value = state.settings[k] ?? "";
   });
+  if ($("s_app_lock_enabled")) {
+    $("s_app_lock_enabled").checked = (state.settings.app_lock_enabled ?? "1") === "1";
+  }
   renderSignaturePreview();
 }
 
@@ -767,7 +802,10 @@ async function saveSettingsForm() {
     "default_payment_text", "default_period_text", "signoff_closing",
     "signatory_name", "signatory_title", "signatory_mobile",
   ];
-  const payload = { signature_data_url: state.settings.signature_data_url || "" };
+  const payload = {
+    signature_data_url: state.settings.signature_data_url || "",
+    app_lock_enabled: $("s_app_lock_enabled")?.checked ? "1" : "0",
+  };
   keys.forEach((k) => {
     const el = $(`s_${k}`);
     if (el) payload[k] = el.value;
@@ -860,7 +898,8 @@ function bindEvents() {
         toast(`Backup saved to ${res.path}`, "success");
         return;
       }
-      window.location.href = "/api/backup";
+      const tok = state.authToken ? `?token=${encodeURIComponent(state.authToken)}` : "";
+      window.location.href = `/api/backup${tok}`;
       toast("Downloading backup file...", "success");
     } catch (err) {
       toast(err.message, "error");
@@ -893,9 +932,11 @@ function bindEvents() {
     if (!file) return;
     try {
       const buf = await file.arrayBuffer();
+      const headers = { "Content-Type": "application/octet-stream" };
+      if (state.authToken) headers["X-Auth-Token"] = state.authToken;
       const res = await fetch("/api/restore", {
         method: "POST",
-        headers: { "Content-Type": "application/octet-stream" },
+        headers,
         body: buf,
       });
       const data = await res.json();
@@ -1188,10 +1229,80 @@ function bindEvents() {
   });
   $("btnRefreshPreview").addEventListener("click", refreshPreviewIframe);
 
+  $("btnChangePassword").addEventListener("click", async () => {
+    const cur = $("pw_current").value;
+    const nw = $("pw_new").value;
+    const cf = $("pw_confirm").value;
+    if (!cur || !nw) {
+      toast("Enter current and new password.", "error");
+      return;
+    }
+    if (nw.length < 4) {
+      toast("New password must be at least 4 characters.", "error");
+      return;
+    }
+    if (nw !== cf) {
+      toast("New password and confirmation do not match.", "error");
+      return;
+    }
+    try {
+      await api("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ current_password: cur, new_password: nw }),
+      });
+      $("pw_current").value = "";
+      $("pw_new").value = "";
+      $("pw_confirm").value = "";
+      toast("Password updated successfully.", "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+  $("btnLockApp").addEventListener("click", async () => {
+    try {
+      await api("/api/auth/logout", { method: "POST", body: "{}" });
+    } catch {
+      // ignore
+    }
+    state.authToken = "";
+    showLockScreen();
+  });
+
+  $("btnToggleLockPw").addEventListener("click", () => {
+    const inp = $("lockPasswordInput");
+    inp.type = inp.type === "password" ? "text" : "password";
+  });
+
+  $("lockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pw = $("lockPasswordInput").value;
+    try {
+      const res = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ password: pw }),
+      });
+      state.authToken = res.token || "";
+      hideLockScreen();
+      await loadAppData();
+    } catch (err) {
+      $("lockErrorMsg").textContent = err.message || "Incorrect password.";
+      $("lockErrorMsg").classList.remove("hidden");
+      $("lockPasswordInput").select();
+    }
+  });
+
   $("modalCloseBtn").addEventListener("click", closeModal);
   $("modalBackdrop").addEventListener("click", (e) => {
     if (e.target === $("modalBackdrop")) closeModal();
   });
+}
+
+async function loadAppData() {
+  const health = await api("/api/health");
+  $("sidebarStatus").textContent = health.browser ? "PDF Engine Ready" : "Browser Not Found";
+  if ($("settingsDbPath")) $("settingsDbPath").textContent = health.db_path || "";
+  await Promise.all([loadSettings(), loadClients(), loadCatalog(), loadQuotations()]);
 }
 
 /* ---------- Boot ---------- */
@@ -1199,10 +1310,12 @@ async function init() {
   bindEvents();
   applyZoom();
   try {
-    const health = await api("/api/health");
-    $("sidebarStatus").textContent = health.browser ? "PDF Engine Ready" : "Browser Not Found";
-    if ($("settingsDbPath")) $("settingsDbPath").textContent = health.db_path || "";
-    await Promise.all([loadSettings(), loadClients(), loadCatalog(), loadQuotations()]);
+    const auth = await api("/api/auth/status");
+    if (auth.lock_enabled && !auth.unlocked) {
+      showLockScreen();
+      return;
+    }
+    await loadAppData();
   } catch (err) {
     toast(err.message, "error");
   }

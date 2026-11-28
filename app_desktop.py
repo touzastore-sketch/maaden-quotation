@@ -16,6 +16,7 @@ import webbrowser
 from datetime import datetime
 
 from db import (
+    DEFAULT_APP_PASSWORD,
     export_backup_bytes,
     get_app_data_dir,
     get_connection,
@@ -66,10 +67,26 @@ def run_smoke_test() -> int:
                 if resp.status != 200:
                     raise RuntimeError(f"Health endpoint returned {resp.status}")
 
+            # Authenticate with default password
+            import json as _json
+
+            login_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/auth/login",
+                data=_json.dumps({"password": DEFAULT_APP_PASSWORD}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(login_req, timeout=10) as lresp:
+                token = _json.loads(lresp.read())["token"]
+
             # Verify PDF generation if Edge/Chrome is present
             browser = find_browser_binary()
             if browser:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/quotations/1/pdf", timeout=30) as resp:
+                pdf_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/quotations/1/pdf",
+                    headers={"X-Auth-Token": token},
+                )
+                with urllib.request.urlopen(pdf_req, timeout=30) as resp:
                     pdf = resp.read()
                     if not pdf.startswith(b"%PDF-"):
                         raise RuntimeError("Invalid PDF output from frozen app")

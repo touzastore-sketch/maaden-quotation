@@ -13,7 +13,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from db import get_connection, init_db, next_ref_for_date
+from db import DEFAULT_APP_PASSWORD, get_connection, init_db, next_ref_for_date
 from number_to_words import amount_to_qr_words
 from server import find_browser_binary, start_server
 
@@ -39,6 +39,9 @@ class TestDatabaseAndServer(unittest.TestCase):
         self.base_url = f"http://127.0.0.1:{self.port}"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
+        self.auth_token = None
+        _, _, login_body = self._req("/api/auth/login", method="POST", payload={"password": DEFAULT_APP_PASSWORD})
+        self.auth_token = json.loads(login_body)["token"]
 
     def tearDown(self):
         self.server.shutdown()
@@ -47,9 +50,11 @@ class TestDatabaseAndServer(unittest.TestCase):
         gc.collect()
         self.tmpdir.cleanup()
 
-    def _req(self, path, method="GET", payload=None):
+    def _req(self, path, method="GET", payload=None, use_auth=True):
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         headers = {"Content-Type": "application/json"} if payload is not None else {}
+        if use_auth and getattr(self, "auth_token", None):
+            headers["X-Auth-Token"] = self.auth_token
         req = urllib.request.Request(f"{self.base_url}{path}", data=data, headers=headers, method=method)
         with urllib.request.urlopen(req, timeout=20) as resp:
             return resp.status, resp.headers, resp.read()
@@ -200,7 +205,7 @@ class TestDatabaseAndServer(unittest.TestCase):
         req = urllib.request.Request(
             f"{self.base_url}/api/restore",
             data=bkp_bytes,
-            headers={"Content-Type": "application/octet-stream"},
+            headers={"Content-Type": "application/octet-stream", "X-Auth-Token": self.auth_token},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -212,6 +217,42 @@ class TestDatabaseAndServer(unittest.TestCase):
         _, _, after_rst = self._req("/api/quotations")
         refs = [q["ref_no"] for q in json.loads(after_rst)["items"]]
         self.assertIn(created["ref_no"], refs)
+
+    def test_password_lock_and_change_password(self):
+        # Unauthenticated access must fail with 401
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/quotations", use_auth=False)
+        self.assertEqual(ctx.exception.code, 401)
+
+        # Wrong current password must be rejected
+        with self.assertRaises(urllib.error.HTTPError) as ctx2:
+            self._req(
+                "/api/auth/change-password",
+                method="POST",
+                payload={"current_password": "wrong", "new_password": "newpass99"},
+            )
+        self.assertEqual(ctx2.exception.code, 400)
+
+        # Change password cleanly and verify login with new password
+        status, _, _ = self._req(
+            "/api/auth/change-password",
+            method="POST",
+            payload={"current_password": DEFAULT_APP_PASSWORD, "new_password": "newpass99"},
+        )
+        self.assertEqual(status, 200)
+
+        with self.assertRaises(urllib.error.HTTPError) as ctx3:
+            self._req("/api/auth/login", method="POST", payload={"password": DEFAULT_APP_PASSWORD}, use_auth=False)
+        self.assertEqual(ctx3.exception.code, 401)
+
+        l_status, _, l_body = self._req(
+            "/api/auth/login",
+            method="POST",
+            payload={"password": "newpass99"},
+            use_auth=False,
+        )
+        self.assertEqual(l_status, 200)
+        self.assertTrue(json.loads(l_body)["token"])
 
     def test_pdf_export_when_browser_available(self):
         if not find_browser_binary():

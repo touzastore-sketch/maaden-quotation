@@ -5,6 +5,7 @@ import logging
 import mimetypes
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from db import (
+    change_app_password,
+    check_app_password,
     delete_catalog_item,
     delete_client,
     delete_quotation,
@@ -172,9 +175,24 @@ def render_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> bytes:
 def make_handler(db_path: str, bundle_root: str):
     public_dir = os.path.join(bundle_root, "public")
     assets_dir = os.path.join(bundle_root, "assets")
+    unlocked_tokens = set()
 
     class RequestHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+
+        def _is_authorized(self, qs: dict) -> bool:
+            with get_connection(db_path) as conn:
+                settings = get_settings(conn)
+            if settings.get("app_lock_enabled", "1") != "1":
+                return True
+            token = (self.headers.get("X-Auth-Token") or (qs.get("token", [""])[0] if qs else "")).strip()
+            return bool(token and token in unlocked_tokens)
+
+        def _require_auth(self, qs: dict = None) -> bool:
+            if self._is_authorized(qs or {}):
+                return True
+            self._send_json({"error": "Authentication required", "locked": True}, HTTPStatus.UNAUTHORIZED)
+            return False
 
         def log_message(self, format, *args):
             # Quiet server logging unless debugging
@@ -230,6 +248,21 @@ def make_handler(db_path: str, bundle_root: str):
                             "browser": find_browser_binary(),
                         }
                     )
+                    return
+
+                if path == "/api/auth/status":
+                    with get_connection(db_path) as conn:
+                        s = get_settings(conn)
+                    lock_enabled = s.get("app_lock_enabled", "1") == "1"
+                    self._send_json(
+                        {
+                            "lock_enabled": lock_enabled,
+                            "unlocked": self._is_authorized(qs),
+                        }
+                    )
+                    return
+
+                if path.startswith("/api/") and not self._require_auth(qs):
                     return
 
                 if path == "/api/settings":
@@ -344,7 +377,41 @@ def make_handler(db_path: str, bundle_root: str):
         def do_POST(self):
             parsed = urlparse(self.path)
             path = parsed.path
+            qs = parse_qs(parsed.query)
             try:
+                if path == "/api/auth/login":
+                    payload = self._read_json()
+                    pw = payload.get("password") or ""
+                    with get_connection(db_path) as conn:
+                        ok = check_app_password(conn, pw)
+                    if not ok:
+                        self._send_json({"error": "Incorrect password."}, HTTPStatus.UNAUTHORIZED)
+                        return
+                    token = secrets.token_urlsafe(32)
+                    unlocked_tokens.add(token)
+                    self._send_json({"ok": True, "token": token})
+                    return
+
+                if path == "/api/auth/logout":
+                    token = (self.headers.get("X-Auth-Token") or "").strip()
+                    unlocked_tokens.discard(token)
+                    self._send_json({"ok": True})
+                    return
+
+                if path.startswith("/api/") and not self._require_auth(qs):
+                    return
+
+                if path == "/api/auth/change-password":
+                    payload = self._read_json()
+                    with get_connection(db_path) as conn:
+                        change_app_password(
+                            conn,
+                            payload.get("current_password") or "",
+                            payload.get("new_password") or "",
+                        )
+                    self._send_json({"ok": True})
+                    return
+
                 if path == "/api/preview-html":
                     payload = self._read_json()
                     with get_connection(db_path) as conn:
@@ -416,7 +483,10 @@ def make_handler(db_path: str, bundle_root: str):
         def do_PUT(self):
             parsed = urlparse(self.path)
             path = parsed.path
+            qs = parse_qs(parsed.query)
             try:
+                if path.startswith("/api/") and not self._require_auth(qs):
+                    return
                 if path == "/api/settings":
                     payload = self._read_json()
                     with get_connection(db_path) as conn:
@@ -458,7 +528,10 @@ def make_handler(db_path: str, bundle_root: str):
         def do_DELETE(self):
             parsed = urlparse(self.path)
             path = parsed.path
+            qs = parse_qs(parsed.query)
             try:
+                if path.startswith("/api/") and not self._require_auth(qs):
+                    return
                 m = re.fullmatch(r"/api/quotations/(\d+)", path)
                 if m:
                     qid = int(m.group(1))
