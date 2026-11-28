@@ -332,6 +332,21 @@
               </div>
             </div>
           </div>
+
+          <div class="form-card span-2">
+            <div class="form-card-header"><h3>Database Backup &amp; Restore</h3></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+              <div>
+                <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">Save a copy of all Quotations, Clients, Catalog &amp; Settings before formatting Windows</div>
+                <div style="font-size:12px;color:#64748b;">Current database file: <code id="settingsDbPath">Loading...</code></div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" id="btnDownloadBackup" class="btn btn-primary">Download Backup (.db)</button>
+                <button type="button" id="btnRestoreBackup" class="btn btn-secondary">Restore Backup (.db)</button>
+                <input id="restoreFileInput" type="file" accept=".db" class="hidden" />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -497,6 +512,21 @@
                 <div id="signaturePreviewWrap" class="sig-preview-wrap hidden">
                   <img id="signaturePreviewImg" alt="Signature Preview" />
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card span-2">
+            <div class="form-card-header"><h3>Database Backup &amp; Restore</h3></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+              <div>
+                <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">Save a copy of all Quotations, Clients, Catalog &amp; Settings before formatting Windows</div>
+                <div style="font-size:12px;color:#64748b;">Current database file: <code id="settingsDbPath">Loading...</code></div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" id="btnDownloadBackup" class="btn btn-primary">Download Backup (.db)</button>
+                <button type="button" id="btnRestoreBackup" class="btn btn-secondary">Restore Backup (.db)</button>
+                <input id="restoreFileInput" type="file" accept=".db" class="hidden" />
               </div>
             </div>
           </div>

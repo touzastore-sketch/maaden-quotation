@@ -790,3 +790,71 @@ def delete_catalog_item(conn: sqlite3.Connection, item_id: int) -> bool:
     conn.commit()
     return cur.rowcount > 0
 
+
+def export_backup_bytes(db_path: str = None) -> bytes:
+    """Create a consistent SQLite snapshot and return its raw .db bytes."""
+    import tempfile
+
+    src_path = db_path or get_default_db_path()
+    with tempfile.TemporaryDirectory(prefix="maaden_bkp_") as tmpdir:
+        snap_path = os.path.join(tmpdir, "backup.db")
+        src = sqlite3.connect(src_path)
+        dst = sqlite3.connect(snap_path)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        with open(snap_path, "rb") as fh:
+            return fh.read()
+
+
+def restore_backup_bytes(db_path: str, raw_bytes: bytes) -> dict:
+    """Validate an uploaded SQLite .db backup and safely restore it into db_path."""
+    import tempfile
+
+    if not raw_bytes or not raw_bytes.startswith(b"SQLite format 3\x00"):
+        raise ValueError("Invalid backup file. Please select a valid Maaden .db backup file.")
+
+    required_tables = {
+        "settings",
+        "clients",
+        "catalog_items",
+        "quotations",
+        "quotation_sections",
+        "quotation_items",
+    }
+
+    with tempfile.TemporaryDirectory(prefix="maaden_rst_") as tmpdir:
+        cand_path = os.path.join(tmpdir, "candidate.db")
+        with open(cand_path, "wb") as fh:
+            fh.write(raw_bytes)
+
+        cand = sqlite3.connect(cand_path)
+        try:
+            integrity = cand.execute("PRAGMA integrity_check").fetchone()
+            if not integrity or integrity[0] != "ok":
+                raise ValueError("Backup database failed integrity check.")
+
+            tables = {
+                r[0]
+                for r in cand.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            }
+            missing = required_tables - tables
+            if missing:
+                raise ValueError(f"Backup file is missing required tables: {', '.join(sorted(missing))}")
+
+            dst = sqlite3.connect(db_path)
+            try:
+                cand.backup(dst)
+            finally:
+                dst.close()
+        finally:
+            cand.close()
+
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        q_count = conn.execute("SELECT COUNT(*) FROM quotations").fetchone()[0]
+    return {"ok": True, "quotations_count": q_count}
+
+

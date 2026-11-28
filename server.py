@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -17,6 +18,7 @@ from db import (
     delete_client,
     delete_quotation,
     duplicate_quotation,
+    export_backup_bytes,
     get_connection,
     get_default_db_path,
     get_quotation,
@@ -26,6 +28,7 @@ from db import (
     list_clients,
     list_quotations,
     next_ref_for_date,
+    restore_backup_bytes,
     save_catalog_item,
     save_client,
     save_quotation,
@@ -204,6 +207,19 @@ def make_handler(db_path: str, bundle_root: str):
                         self._send_json(get_settings(conn))
                     return
 
+                if path == "/api/backup":
+                    data = export_backup_bytes(db_path)
+                    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    self._send_bytes(
+                        data,
+                        "application/octet-stream",
+                        extra_headers={
+                            "Content-Disposition": f'attachment; filename="maaden_backup_{stamp}.db"',
+                            "Cache-Control": "no-store",
+                        },
+                    )
+                    return
+
                 if path == "/api/next-ref":
                     date_val = (qs.get("date", [""])[0] or "").strip()
                     with get_connection(db_path) as conn:
@@ -352,6 +368,15 @@ def make_handler(db_path: str, bundle_root: str):
                     with get_connection(db_path) as conn:
                         item = save_catalog_item(conn, payload, item_id=None)
                     self._send_json(item, HTTPStatus.CREATED)
+                    return
+
+                if path == "/api/restore":
+                    length = int(self.headers.get("Content-Length") or 0)
+                    if length <= 0 or length > 50 * 1024 * 1024:
+                        raise ValueError("Invalid backup file size.")
+                    raw = self.rfile.read(length)
+                    result = restore_backup_bytes(db_path, raw)
+                    self._send_json(result)
                     return
 
                 self._send_json({"error": "Endpoint not found"}, HTTPStatus.NOT_FOUND)

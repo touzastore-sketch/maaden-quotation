@@ -131,6 +131,40 @@ class TestDatabaseAndServer(unittest.TestCase):
         cat = json.loads(cat_body)
         self.assertEqual(cat["name"], "Louvers Panel")
 
+    def test_backup_and_restore(self):
+        # Create an extra quotation, back up DB, delete it, then restore and confirm it returns
+        _, _, c_body = self._req(
+            "/api/quotations",
+            method="POST",
+            payload={"quote_date": "2026-11-28", "to_company": "Backup Test Client", "sections": []},
+        )
+        created = json.loads(c_body)
+        qid = created["id"]
+
+        status, _, bkp_bytes = self._req("/api/backup")
+        self.assertEqual(status, 200)
+        self.assertTrue(bkp_bytes.startswith(b"SQLite format 3\x00"))
+
+        self._req(f"/api/quotations/{qid}", method="DELETE")
+        _, _, after_del = self._req("/api/quotations")
+        self.assertEqual(len(json.loads(after_del)["items"]), 1)
+
+        req = urllib.request.Request(
+            f"{self.base_url}/api/restore",
+            data=bkp_bytes,
+            headers={"Content-Type": "application/octet-stream"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            self.assertEqual(resp.status, 200)
+            res = json.loads(resp.read())
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["quotations_count"], 2)
+
+        _, _, after_rst = self._req("/api/quotations")
+        refs = [q["ref_no"] for q in json.loads(after_rst)["items"]]
+        self.assertIn(created["ref_no"], refs)
+
     def test_pdf_export_when_browser_available(self):
         if not find_browser_binary():
             self.skipTest("Chrome/Edge not installed in test environment")

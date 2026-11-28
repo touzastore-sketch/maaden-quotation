@@ -13,7 +13,16 @@ import time
 import urllib.request
 import webbrowser
 
-from db import get_app_data_dir, get_connection, get_quotation, get_settings
+from datetime import datetime
+
+from db import (
+    export_backup_bytes,
+    get_app_data_dir,
+    get_connection,
+    get_quotation,
+    get_settings,
+    restore_backup_bytes,
+)
 from server import find_browser_binary, render_pdf_bytes, start_server
 
 
@@ -124,6 +133,46 @@ class DesktopBridge:
             pass
 
         return {"ok": True, "path": target_path}
+
+    def save_backup_db(self) -> dict:
+        import webview
+
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        default_name = f"maaden_backup_{stamp}.db"
+        save_mode = webview.FileDialog.SAVE if hasattr(webview, "FileDialog") else webview.SAVE_DIALOG
+        target_paths = self._window.create_file_dialog(
+            save_mode,
+            save_filename=default_name,
+            file_types=("SQLite Backup (*.db)",),
+        )
+        if not target_paths:
+            return {"ok": False, "cancelled": True}
+
+        target_path = target_paths[0] if isinstance(target_paths, (list, tuple)) else target_paths
+        if not target_path.lower().endswith(".db"):
+            target_path += ".db"
+
+        data = export_backup_bytes(self._db_path)
+        with open(target_path, "wb") as fh:
+            fh.write(data)
+        return {"ok": True, "path": target_path}
+
+    def restore_backup_db(self) -> dict:
+        import webview
+
+        open_mode = webview.FileDialog.OPEN if hasattr(webview, "FileDialog") else webview.OPEN_DIALOG
+        selected = self._window.create_file_dialog(
+            open_mode,
+            allow_multiple=False,
+            file_types=("SQLite Backup (*.db)",),
+        )
+        if not selected:
+            return {"ok": False, "cancelled": True}
+
+        src_path = selected[0] if isinstance(selected, (list, tuple)) else selected
+        with open(src_path, "rb") as fh:
+            raw = fh.read()
+        return restore_backup_bytes(self._db_path, raw)
 
 
 def main():

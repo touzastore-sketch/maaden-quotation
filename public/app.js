@@ -783,6 +783,63 @@ function bindEvents() {
     renderSignaturePreview();
   });
 
+  $("btnDownloadBackup").addEventListener("click", async () => {
+    try {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_backup_db) {
+        const res = await window.pywebview.api.save_backup_db();
+        if (res.cancelled) return;
+        if (!res.ok) throw new Error(res.error || "Backup failed");
+        toast(`Backup saved to ${res.path}`, "success");
+        return;
+      }
+      window.location.href = "/api/backup";
+      toast("Downloading backup file...", "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+  $("btnRestoreBackup").addEventListener("click", async () => {
+    if (!confirm("Restoring a backup will replace the current quotations, clients, and settings with the selected backup file. Continue?")) {
+      return;
+    }
+    try {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.restore_backup_db) {
+        const res = await window.pywebview.api.restore_backup_db();
+        if (res.cancelled) return;
+        if (!res.ok) throw new Error(res.error || "Restore failed");
+        await Promise.all([loadSettings(), loadClients(), loadCatalog(), loadQuotations()]);
+        state.currentQuote = null;
+        toast(`Backup restored (${res.quotations_count} quotations loaded)`, "success");
+        return;
+      }
+      $("restoreFileInput").value = "";
+      $("restoreFileInput").click();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
+  $("restoreFileInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await fetch("/api/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: buf,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Restore failed");
+      await Promise.all([loadSettings(), loadClients(), loadCatalog(), loadQuotations()]);
+      state.currentQuote = null;
+      toast(`Backup restored (${data.quotations_count} quotations loaded)`, "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+
   // Editor header & live field updates
   $("studioForm").addEventListener("input", (e) => {
     if (!state.currentQuote) return;
@@ -1068,6 +1125,7 @@ async function init() {
   try {
     const health = await api("/api/health");
     $("sidebarStatus").textContent = health.browser ? "PDF Engine Ready" : "Browser Not Found";
+    if ($("settingsDbPath")) $("settingsDbPath").textContent = health.db_path || "";
     await Promise.all([loadSettings(), loadClients(), loadCatalog(), loadQuotations()]);
   } catch (err) {
     toast(err.message, "error");
