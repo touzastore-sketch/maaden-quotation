@@ -178,11 +178,16 @@ window.exportPdfById = async (id) => {
       const res = await window.pywebview.api.save_quotation_pdf(id);
       if (res.cancelled) return;
       if (!res.ok) throw new Error(res.error || "PDF export failed");
-      toast(`Saved PDF to ${res.path}`, "success");
+      toast(`Downloaded to Downloads: ${res.filename || res.path}`, "success");
       return;
     }
-    toast("Generating A4 PDF...");
-    window.open(`/api/quotations/${id}/pdf?inline=1`, "_blank");
+    toast("Generating & downloading A4 PDF...");
+    const link = document.createElement("a");
+    link.href = `/api/quotations/${id}/pdf`;
+    link.download = "";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   } catch (err) {
     toast(err.message, "error");
   }

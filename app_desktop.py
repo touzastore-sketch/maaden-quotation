@@ -83,8 +83,50 @@ def run_smoke_test() -> int:
     return 0
 
 
+def _get_downloads_dir() -> str:
+    """Return the user's real Downloads directory on Windows (even if redirected) and macOS/Linux."""
+    if sys.platform == "win32":
+        try:
+            import ctypes.wintypes
+
+            class GUID(ctypes.Structure):
+                _fields_ = [
+                    ("Data1", ctypes.wintypes.DWORD),
+                    ("Data2", ctypes.wintypes.WORD),
+                    ("Data3", ctypes.wintypes.WORD),
+                    ("Data4", ctypes.c_ubyte * 8),
+                ]
+
+            folder_id = GUID(0x374DE290, 0x123F, 0x4565, (0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B))
+            p_path = ctypes.c_wchar_p()
+            if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(folder_id), 0, 0, ctypes.byref(p_path)) == 0:
+                resolved = p_path.value
+                ctypes.windll.ole32.CoTaskMemFree(p_path)
+                if resolved:
+                    os.makedirs(resolved, exist_ok=True)
+                    return resolved
+        except Exception:
+            pass
+
+    path = os.path.join(os.path.expanduser("~"), "Downloads")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def _unique_file_path(directory: str, base_name: str, ext: str = ".pdf") -> str:
+    candidate = os.path.join(directory, f"{base_name}{ext}")
+    if not os.path.exists(candidate):
+        return candidate
+    idx = 2
+    while True:
+        candidate = os.path.join(directory, f"{base_name} ({idx}){ext}")
+        if not os.path.exists(candidate):
+            return candidate
+        idx += 1
+
+
 class DesktopBridge:
-    """Optional pywebview JS API bridge for native Save As PDF dialog."""
+    """Optional pywebview JS API bridge for direct PDF download and Backup/Restore dialogs."""
 
     def __init__(self, db_path: str, assets_dir: str):
         self._db_path = db_path
@@ -95,8 +137,6 @@ class DesktopBridge:
         self._window = window
 
     def save_quotation_pdf(self, quotation_id: int) -> dict:
-        import webview
-
         with get_connection(self._db_path) as conn:
             q = get_quotation(conn, int(quotation_id))
             settings = get_settings(conn)
@@ -104,26 +144,14 @@ class DesktopBridge:
             return {"ok": False, "error": "Quotation not found"}
 
         safe_ref = re.sub(r"[^A-Za-z0-9._-]+", "_", q.get("ref_no") or f"Quotation_{quotation_id}")
-        default_name = f"{safe_ref}.pdf"
-
-        save_mode = webview.FileDialog.SAVE if hasattr(webview, "FileDialog") else webview.SAVE_DIALOG
-        target_paths = self._window.create_file_dialog(
-            save_mode,
-            save_filename=default_name,
-            file_types=("PDF Documents (*.pdf)",),
-        )
-        if not target_paths:
-            return {"ok": False, "cancelled": True}
-
-        target_path = target_paths[0] if isinstance(target_paths, (list, tuple)) else target_paths
-        if not target_path.lower().endswith(".pdf"):
-            target_path += ".pdf"
+        downloads_dir = _get_downloads_dir()
+        target_path = _unique_file_path(downloads_dir, safe_ref, ".pdf")
 
         pdf_bytes = render_pdf_bytes(q, settings, self._assets_dir)
         with open(target_path, "wb") as fh:
             fh.write(pdf_bytes)
 
-        # Open exported PDF with Windows/macOS default viewer for convenience
+        # Open exported PDF with Windows/macOS default viewer immediately
         try:
             if sys.platform == "win32":
                 os.startfile(target_path)
@@ -132,7 +160,7 @@ class DesktopBridge:
         except Exception:
             pass
 
-        return {"ok": True, "path": target_path}
+        return {"ok": True, "path": target_path, "filename": os.path.basename(target_path)}
 
     def save_backup_db(self) -> dict:
         import webview
