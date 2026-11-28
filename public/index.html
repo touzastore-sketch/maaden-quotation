@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maaden Steel Works W.L.L. — Quotation Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-mark">M</div>
+        <div>
+          <div class="brand-title">MAADEN</div>
+          <div class="brand-sub">Steel Works W.L.L.</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="quotations">
+          <span class="nav-icon">📄</span>
+          <span>Quotations</span>
+        </button>
+        <button class="nav-item" data-view="editor">
+          <span class="nav-icon">✏️</span>
+          <span>Quote Studio</span>
+        </button>
+        <button class="nav-item" data-view="clients">
+          <span class="nav-icon">🏢</span>
+          <span>Clients</span>
+        </button>
+        <button class="nav-item" data-view="catalog">
+          <span class="nav-icon">🧱</span>
+          <span>Item Catalog</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btnSidebarNewQuote" class="btn btn-accent btn-full">+ New Quotation</button>
+        <div class="sidebar-meta" id="sidebarStatus">Local Database Ready</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <!-- VIEW: QUOTATIONS LIST -->
+      <section id="view-quotations" class="view active">
+        <header class="page-header">
+          <div>
+            <h1>Quotations Dashboard</h1>
+            <p class="subtitle">Create, manage, and export professional Maaden Steel Works proposals on official letterhead.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btnNewQuoteTop" class="btn btn-primary">+ New Quotation</button>
+          </div>
+        </header>
+
+        <div class="kpi-grid" id="kpiGrid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Quotations</div>
+            <div class="kpi-value" id="kpiTotalCount">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Pipeline Value</div>
+            <div class="kpi-value" id="kpiTotalValue">0 Q.R.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Approved Quotations</div>
+            <div class="kpi-value" id="kpiApprovedCount">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Approved Value</div>
+            <div class="kpi-value" id="kpiApprovedValue">0 Q.R.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input id="quoteSearchInput" type="search" placeholder="Search by REF (MQS-...), Client, Project, or Subject..." />
+            </div>
+            <div class="filter-tabs" id="quoteStatusFilter">
+              <button class="chip active" data-status="all">All</button>
+              <button class="chip" data-status="draft">Draft</button>
+              <button class="chip" data-status="sent">Sent</button>
+              <button class="chip" data-status="approved">Approved</button>
+              <button class="chip" data-status="rejected">Rejected</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>REF No.</th>
+                  <th>Date</th>
+                  <th>Client (To)</th>
+                  <th>Project &amp; Subject</th>
+                  <th>Items</th>
+                  <th class="num">Total (Q.R.)</th>
+                  <th>Status</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="quotationsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: QUOTE STUDIO (EDITOR + LIVE PREVIEW) -->
+      <section id="view-editor" class="view">
+        <header class="editor-topbar">
+          <div class="editor-title-group">
+            <button id="btnBackToList" class="btn btn-ghost">← Back</button>
+            <div>
+              <div class="editor-ref-row">
+                <span class="ref-pill" id="editorRefBadge">New Quotation</span>
+                <select id="editorStatusSelect" class="status-select">
+                  <option value="draft">Draft</option>
+                  <option value="sent">Sent</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+                <span id="dirtyBadge" class="dirty-badge hidden">Unsaved changes</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-actions">
+            <button id="btnDuplicateCurrent" class="btn btn-secondary" title="Duplicate as a new quotation">Duplicate</button>
+            <button id="btnSaveQuote" class="btn btn-primary">Save Quotation</button>
+            <button id="btnExportPdf" class="btn btn-accent">Export PDF</button>
+          </div>
+        </header>
+
+        <div class="studio-split">
+          <!-- Left Form Pane -->
+          <div class="studio-form" id="studioForm">
+            <!-- Section Tabs -->
+            <div class="form-card">
+              <div class="form-card-header">
+                <h3>1. Document &amp; Client Details</h3>
+              </div>
+              <div class="form-grid cols-2">
+                <label class="field">
+                  <span>Document Title</span>
+                  <input id="f_doc_title" type="text" placeholder="Proposal Offer" />
+                </label>
+                <label class="field">
+                  <span>Currency</span>
+                  <input id="f_currency" type="text" placeholder="Q.R." />
+                </label>
+                <label class="field">
+                  <span>Date</span>
+                  <input id="f_quote_date" type="date" />
+                </label>
+                <div class="field">
+                  <span>Reference No. (REF)</span>
+                  <div class="input-with-btn">
+                    <input id="f_ref_no" type="text" placeholder="MQS-161126-01" />
+                    <button type="button" id="btnAutoRef" class="btn btn-sm btn-secondary" title="Generate next REF for date">Auto</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <span>To (Client / Company) *</span>
+                  <div class="input-with-btn">
+                    <input id="f_to_company" type="text" list="clientsDatalist" placeholder="e.g. Shelter Group" />
+                    <button type="button" id="btnPickClient" class="btn btn-sm btn-secondary">Pick</button>
+                  </div>
+                  <datalist id="clientsDatalist"></datalist>
+                </div>
+                <label class="field">
+                  <span>Attention (Optional)</span>
+                  <input id="f_attn_name" type="text" placeholder="e.g. Mr. ..." />
+                </label>
+                <label class="field span-2">
+                  <span>From (Company Name)</span>
+                  <input id="f_from_company" type="text" placeholder="Maaden Steel Works W.L.L." />
+                </label>
+                <label class="field">
+                  <span>Project</span>
+                  <input id="f_project_name" type="text" placeholder="e.g. Residential Building at Al Saad – Steel Works" />
+                </label>
+                <label class="field">
+                  <span>Location</span>
+                  <input id="f_location" type="text" placeholder="e.g. Al Saad, Qatar" />
+                </label>
+                <label class="field span-2">
+                  <span>Subject</span>
+                  <input id="f_subject" type="text" placeholder="e.g. Quotation for fabrication, supplying and installation Steel Works" />
+                </label>
+                <label class="field">
+                  <span>Greeting</span>
+                  <input id="f_greeting" type="text" placeholder="Dear Sir," />
+                </label>
+                <label class="field span-2">
+                  <span>Opening Letter Text</span>
+                  <textarea id="f_intro_text" rows="2"></textarea>
+                </label>
+              </div>
+            </div>
+
+            <!-- Sections & Line Items -->
+            <div class="form-card">
+              <div class="form-card-header">
+                <h3>2. Quotation Sections &amp; Items</h3>
+                <button type="button" id="btnAddSection" class="btn btn-sm btn-secondary">+ Add Section</button>
+              </div>
+              <div id="sectionsContainer"></div>
+
+              <!-- Optional Discount / VAT -->
+              <div class="pricing-extras">
+                <div class="form-grid cols-2">
+                  <label class="field">
+                    <span>Discount Amount (Q.R., 0 = hidden)</span>
+                    <input id="f_discount_amount" type="number" min="0" step="0.01" />
+                  </label>
+                  <label class="field">
+                    <span>VAT % (0 = hidden)</span>
+                    <input id="f_vat_percent" type="number" min="0" step="0.5" />
+                  </label>
+                </div>
+                <div class="live-total-box">
+                  <div>
+                    <div class="live-total-label">Total Price Rate Quotation</div>
+                    <div class="live-total-words" id="liveTotalWords">Zero Q.R.</div>
+                  </div>
+                  <div class="live-total-num" id="liveTotalNumber">0.00 Q.R.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Annexure & Sign-off -->
+            <div class="form-card">
+              <div class="form-card-header">
+                <h3>3. Annexure &amp; Sign-Off</h3>
+              </div>
+              <div class="form-grid cols-2">
+                <label class="field span-2">
+                  <span>Annexure Subtitle</span>
+                  <input id="f_annexure_title" type="text" />
+                </label>
+                <label class="field">
+                  <span>Validity (Days)</span>
+                  <input id="f_validity_days" type="number" min="1" step="1" />
+                </label>
+                <label class="field">
+                  <span>Payment Terms Preset</span>
+                  <select id="paymentPresetSelect">
+                    <option value="">-- Choose quick preset --</option>
+                    <option value="100% Cash Payment.">100% Cash Payment.</option>
+                    <option value="50% Advance Payment, 50% Upon Completion.">50% Advance / 50% Upon Completion</option>
+                    <option value="40% Advance Payment, 40% Upon Delivery, 20% Upon Installation.">40% Advance / 40% Delivery / 20% Installation</option>
+                    <option value="100% Upon Delivery and Installation.">100% Upon Delivery &amp; Installation</option>
+                  </select>
+                </label>
+                <label class="field span-2">
+                  <span>Proposal Validity Text</span>
+                  <textarea id="f_validity_text" rows="2"></textarea>
+                </label>
+                <label class="field span-2">
+                  <span>Payment Text</span>
+                  <textarea id="f_payment_text" rows="2"></textarea>
+                </label>
+                <label class="field">
+                  <span>Project Period (Days)</span>
+                  <input id="f_period_days" type="number" min="1" step="1" />
+                </label>
+                <div class="field"></div>
+                <label class="field span-2">
+                  <span>Project Period Text</span>
+                  <textarea id="f_period_text" rows="2"></textarea>
+                </label>
+              </div>
+
+              <div class="extra-clauses-wrap">
+                <div class="sub-header-row">
+                  <span>Additional Clauses (Optional)</span>
+                  <button type="button" id="btnAddClause" class="btn btn-sm btn-secondary">+ Add Clause</button>
+                </div>
+                <div id="extraClausesContainer"></div>
+              </div>
+
+              <hr class="divider" />
+
+              <div class="form-grid cols-2">
+                <label class="field span-2">
+                  <span>Sign-off Closing</span>
+                  <textarea id="f_signoff_closing" rows="2"></textarea>
+                </label>
+                <label class="field">
+                  <span>Signatory Name</span>
+                  <input id="f_signatory_name" type="text" />
+                </label>
+                <label class="field">
+                  <span>Signatory Title</span>
+                  <input id="f_signatory_title" type="text" />
+                </label>
+                <label class="field">
+                  <span>Signatory Mobile</span>
+                  <input id="f_signatory_mobile" type="text" />
+                </label>
+                <label class="field">
+                  <span>Internal Notes (Not printed)</span>
+                  <input id="f_internal_notes" type="text" placeholder="Internal reference note..." />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Live A4 Preview Pane -->
+          <div class="studio-preview">
+            <div class="preview-toolbar">
+              <span class="preview-label">Live A4 Letterhead Preview</span>
+              <div class="preview-zoom-controls">
+                <button type="button" class="btn btn-sm btn-ghost" id="btnZoomOut">-</button>
+                <span id="zoomLabel">78%</span>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnZoomIn">+</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnRefreshPreview">Refresh</button>
+              </div>
+            </div>
+            <div class="preview-viewport" id="previewViewport">
+              <div class="a4-paper-frame" id="a4PaperFrame">
+                <iframe id="previewIframe" title="Quotation A4 Preview"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CLIENTS -->
+      <section id="view-clients" class="view">
+        <header class="page-header">
+          <div>
+            <h1>Clients Directory</h1>
+            <p class="subtitle">Save regular customers for instant selection when preparing new quotations.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btnAddClient" class="btn btn-primary">+ Add Client</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input id="clientSearchInput" type="search" placeholder="Search clients by name, contact, phone, or location..." />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Company / Client Name</th>
+                  <th>Contact Person</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Location</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="clientsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ITEM CATALOG -->
+      <section id="view-catalog" class="view">
+        <header class="page-header">
+          <div>
+            <h1>Steel Item Catalog</h1>
+            <p class="subtitle">Reusable item templates with standard Dimensions, Sections, Anchors, Finish, and Unit Rates.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btnAddCatalogItem" class="btn btn-primary">+ Add Catalog Item</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input id="catalogSearchInput" type="search" placeholder="Search catalog items by name, sections, finish..." />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Item Title</th>
+                  <th>Specifications</th>
+                  <th>Unit</th>
+                  <th class="num">Default Rate (Q.R.)</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="catalogTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SETTINGS -->
+      <section id="view-settings" class="view">
+        <header class="page-header">
+          <div>
+            <h1>Company &amp; Default Settings</h1>
+            <p class="subtitle">Configure Maaden Steel Works defaults, reference numbering prefix, signatory, and optional stamp/signature.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <div class="form-card">
+            <div class="form-card-header"><h3>Company &amp; Reference Defaults</h3></div>
+            <div class="form-grid cols-2">
+              <label class="field span-2">
+                <span>Company Name (From)</span>
+                <input id="s_company_name" type="text" />
+              </label>
+              <label class="field">
+                <span>REF Prefix</span>
+                <input id="s_ref_prefix" type="text" placeholder="MQS" />
+              </label>
+              <label class="field">
+                <span>Currency Symbol</span>
+                <input id="s_currency_symbol" type="text" placeholder="Q.R." />
+              </label>
+              <label class="field span-2">
+                <span>Default Location</span>
+                <input id="s_default_location" type="text" />
+              </label>
+              <label class="field">
+                <span>Default Greeting</span>
+                <input id="s_default_greeting" type="text" />
+              </label>
+              <label class="field span-2">
+                <span>Default Opening Intro</span>
+                <textarea id="s_default_intro" rows="3"></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="form-card-header"><h3>Annexure &amp; Signatory Defaults</h3></div>
+            <div class="form-grid cols-2">
+              <label class="field">
+                <span>Default Validity Days</span>
+                <input id="s_default_validity_days" type="number" min="1" />
+              </label>
+              <label class="field">
+                <span>Default Project Days</span>
+                <input id="s_default_period_days" type="number" min="1" />
+              </label>
+              <label class="field span-2">
+                <span>Default Validity Text</span>
+                <textarea id="s_default_validity_text" rows="2"></textarea>
+              </label>
+              <label class="field span-2">
+                <span>Default Payment Text</span>
+                <input id="s_default_payment_text" type="text" />
+              </label>
+              <label class="field span-2">
+                <span>Default Project Period Text</span>
+                <input id="s_default_period_text" type="text" />
+              </label>
+              <label class="field span-2">
+                <span>Default Sign-off Closing</span>
+                <textarea id="s_signoff_closing" rows="2"></textarea>
+              </label>
+              <label class="field">
+                <span>Signatory Name</span>
+                <input id="s_signatory_name" type="text" />
+              </label>
+              <label class="field">
+                <span>Signatory Title</span>
+                <input id="s_signatory_title" type="text" />
+              </label>
+              <label class="field">
+                <span>Signatory Mobile</span>
+                <input id="s_signatory_mobile" type="text" />
+              </label>
+              <div class="field span-2">
+                <span>Optional Signature / Stamp Image (PNG with transparent background recommended)</span>
+                <div class="sig-upload-row">
+                  <input id="signatureFileInput" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <button type="button" id="btnClearSignature" class="btn btn-sm btn-secondary">Clear</button>
+                </div>
+                <div id="signaturePreviewWrap" class="sig-preview-wrap hidden">
+                  <img id="signaturePreviewImg" alt="Signature Preview" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button type="button" id="modalCloseBtn" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

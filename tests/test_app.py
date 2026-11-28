@@ -1,0 +1,185 @@
+"""Automated test suite for Maaden Steel Works Quotation Studio."""
+
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.request
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from db import get_connection, init_db, next_ref_for_date
+from number_to_words import amount_to_qr_words
+from server import find_browser_binary, start_server
+
+
+class TestNumberToWords(unittest.TestCase):
+    def test_exact_sample_amount(self):
+        self.assertEqual(amount_to_qr_words(1800), "One thousand, eight hundred Q.R.")
+
+    def test_decimals_and_large_numbers(self):
+        self.assertEqual(
+            amount_to_qr_words(125450.50),
+            "One hundred twenty-five thousand, four hundred fifty Q.R. and fifty Dirhams",
+        )
+        self.assertEqual(amount_to_qr_words(0), "Zero Q.R.")
+
+
+class TestDatabaseAndServer(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.db_path = os.path.join(self.tmpdir.name, "test_maaden.db")
+        self.server, _, _ = start_server(port=0, db_path=self.db_path)
+        _, self.port = self.server.server_address
+        self.base_url = f"http://127.0.0.1:{self.port}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.tmpdir.cleanup()
+
+    def _req(self, path, method="GET", payload=None):
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {"Content-Type": "application/json"} if payload is not None else {}
+        req = urllib.request.Request(f"{self.base_url}{path}", data=data, headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, resp.headers, resp.read()
+
+    def test_seeded_sample_and_ref_sequence(self):
+        status, _, body = self._req("/api/quotations")
+        self.assertEqual(status, 200)
+        items = json.loads(body)["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["ref_no"], "MQS-161126-01")
+        self.assertEqual(items[0]["grand_total"], 1800.0)
+
+        # Next ref on same date increments to -02
+        _, _, ref_body = self._req("/api/next-ref?date=2026-11-16")
+        self.assertEqual(json.loads(ref_body)["ref_no"], "MQS-161126-02")
+
+        # Next ref on a different date starts at -01
+        _, _, ref_other = self._req("/api/next-ref?date=2026-11-28")
+        self.assertEqual(json.loads(ref_other)["ref_no"], "MQS-281126-01")
+
+    def test_create_update_duplicate_delete_quotation(self):
+        payload = {
+            "quote_date": "2026-11-28",
+            "to_company": "Qatar Steel Contracting",
+            "project_name": "Warehouse Shed Structure",
+            "location": "Industrial Area, Doha",
+            "subject": "Fabrication and installation of steel canopy",
+            "sections": [
+                {
+                    "title": "Steel Works",
+                    "items": [
+                        {
+                            "title": "Steel Canopy",
+                            "dimensions": "6000X4000 mm",
+                            "sections_spec": "IPE180 & SHS50X2",
+                            "anchors": "Chemical Anchors",
+                            "finish": "Epoxy Primer + Topcoat",
+                            "qty": 2,
+                            "unit": "NOS",
+                            "rate": 3250,
+                        }
+                    ],
+                }
+            ],
+        }
+        status, _, body = self._req("/api/quotations", method="POST", payload=payload)
+        self.assertEqual(status, 201)
+        created = json.loads(body)
+        self.assertEqual(created["ref_no"], "MQS-281126-01")
+        self.assertEqual(created["grand_total"], 6500.0)
+        qid = created["id"]
+
+        # Duplicate
+        status, _, dup_body = self._req(f"/api/quotations/{qid}/duplicate", method="POST", payload={})
+        self.assertEqual(status, 201)
+        dup = json.loads(dup_body)
+        self.assertNotEqual(dup["ref_no"], created["ref_no"])
+        self.assertEqual(dup["grand_total"], 6500.0)
+
+        # Delete duplicate
+        status, _, del_body = self._req(f"/api/quotations/{dup['id']}", method="DELETE")
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(del_body)["deleted"])
+
+    def test_clients_and_catalog_crud(self):
+        _, _, cbody = self._req(
+            "/api/clients",
+            method="POST",
+            payload={"name": "Al Rayyan Engineering", "location": "Doha, Qatar"},
+        )
+        client = json.loads(cbody)
+        self.assertEqual(client["name"], "Al Rayyan Engineering")
+
+        _, _, cat_body = self._req(
+            "/api/catalog",
+            method="POST",
+            payload={"name": "Louvers Panel", "unit": "SQM", "default_rate": 350, "finish": "Powder Coated"},
+        )
+        cat = json.loads(cat_body)
+        self.assertEqual(cat["name"], "Louvers Panel")
+
+    def test_pdf_export_when_browser_available(self):
+        if not find_browser_binary():
+            self.skipTest("Chrome/Edge not installed in test environment")
+
+        status, headers, pdf_bytes = self._req("/api/quotations/1/pdf")
+        self.assertEqual(status, 200)
+        self.assertIn("application/pdf", headers.get("Content-Type", ""))
+        self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
+        self.assertGreater(len(pdf_bytes), 15000)
+
+        # Also verify multi-page quotation PDF export
+        multi_payload = {
+            "quote_date": "2026-11-28",
+            "to_company": "Al Wakrah Industrial Co.",
+            "attn_name": "Eng. Khaled Al-Mansoor",
+            "project_name": "Factory Extension & Mezzanine Steel Works",
+            "location": "New Industrial Area, Qatar",
+            "subject": "Quotation for fabrication, supplying and installation of Structural Steel Works",
+            "sections": [
+                {
+                    "title": "Structural Steel & Mezzanine Works",
+                    "items": [
+                        {
+                            "title": f"Steel Frame Bay {i}",
+                            "dimensions": f"{3000 + i * 100}X1500 mm",
+                            "sections_spec": "IPE240 / SHS50X2",
+                            "anchors": "Chemical Anchors M16",
+                            "finish": "Epoxy Primer + PU Topcoat",
+                            "qty": 2,
+                            "unit": "NOS",
+                            "rate": 2400,
+                        }
+                        for i in range(1, 8)
+                    ],
+                }
+            ],
+        }
+        _, _, created_body = self._req("/api/quotations", method="POST", payload=multi_payload)
+        qid = json.loads(created_body)["id"]
+        status2, _, pdf_multi = self._req(f"/api/quotations/{qid}/pdf")
+        self.assertEqual(status2, 200)
+        self.assertTrue(pdf_multi.startswith(b"%PDF-"))
+        self.assertGreater(len(pdf_multi), 15000)
+
+        out_dir = os.environ.get("MAADEN_SAMPLE_OUT")
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+            with open(os.path.join(out_dir, "verified_sample_1.pdf"), "wb") as f:
+                f.write(pdf_bytes)
+            with open(os.path.join(out_dir, "verified_sample_2.pdf"), "wb") as f:
+                f.write(pdf_multi)
+
+
+if __name__ == "__main__":
+    unittest.main()
