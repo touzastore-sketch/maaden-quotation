@@ -608,16 +608,32 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
 
     /* Screen preview mode */
     @media screen {{
-        body {{
+        html, body {{
+            background: transparent;
+            margin: 0;
+            padding: 0;
+        }}
+        body.screen-paginated {{
             width: 210mm;
-            min-height: 297mm;
-            padding: 34mm 15mm 31mm 15mm;
             margin: 0 auto;
-            background: #ffffff;
-            position: relative;
         }}
         .letterhead-fixed {{
-            display: block;
+            display: none;
+        }}
+        .a4-sheet {{
+            width: 210mm;
+            height: 297mm;
+            padding: 34mm 15mm 31mm 15mm;
+            margin: 0 auto 16px auto;
+            background: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+        }}
+        .a4-sheet:last-child {{
+            margin-bottom: 4px;
+        }}
+        .sheet-bg {{
             position: absolute;
             top: 0;
             left: 0;
@@ -630,12 +646,27 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
             {bg_css}
             pointer-events: none;
         }}
+        .sheet-inner {{
+            position: relative;
+            z-index: 1;
+            width: 100%;
+        }}
+        .sheet-page-num {{
+            position: absolute;
+            right: 15mm;
+            bottom: 26.5mm;
+            z-index: 2;
+            font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+            font-size: 8.5pt;
+            font-weight: 600;
+            color: #475569;
+        }}
     }}
 </style>
 </head>
-<body>
+<body class="{'print-doc' if for_print else 'screen-paginated'}">
     <div class="letterhead-fixed"></div>
-    <div class="doc-content">
+    <div class="doc-content" id="docContent">
         <div class="doc-title-wrap">
             <div class="doc-title">{_esc(quotation.get("doc_title") or "Proposal Offer")}</div>
         </div>
@@ -673,6 +704,160 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
             {'<div>Mob: ' + _esc(quotation.get("signatory_mobile")) + '</div>' if (quotation.get("signatory_mobile") or "").strip() else ''}
         </div>
     </div>
+    {"" if for_print else _SCREEN_PAGINATION_SCRIPT}
 </body>
 </html>
+"""
+
+
+_SCREEN_PAGINATION_SCRIPT = """
+    <script>
+    (function paginateScreenA4() {
+        var doc = document.getElementById("docContent");
+        if (!doc) return;
+
+        var probe = document.createElement("div");
+        probe.style.cssText = "position:absolute;visibility:hidden;width:180mm;height:232mm;margin:0;padding:0;";
+        document.body.appendChild(probe);
+        var maxH = probe.getBoundingClientRect().height;
+        document.body.removeChild(probe);
+
+        doc.style.width = "180mm";
+
+        var sheets = [];
+        function createSheet() {
+            var sheet = document.createElement("div");
+            sheet.className = "a4-sheet";
+            var bg = document.createElement("div");
+            bg.className = "sheet-bg";
+            var inner = document.createElement("div");
+            inner.className = "sheet-inner";
+            var pnum = document.createElement("div");
+            pnum.className = "sheet-page-num";
+            sheet.appendChild(bg);
+            sheet.appendChild(inner);
+            sheet.appendChild(pnum);
+            document.body.appendChild(sheet);
+            sheets.push({ sheet: sheet, inner: inner, pnum: pnum });
+            return inner;
+        }
+
+        var currentInner = createSheet();
+
+        function fitsInCurrent() {
+            return currentInner.scrollHeight <= maxH + 1;
+        }
+
+        function appendOrNewSheet(node) {
+            currentInner.appendChild(node);
+            if (!fitsInCurrent() && currentInner.children.length > 1) {
+                currentInner.removeChild(node);
+                currentInner = createSheet();
+                currentInner.appendChild(node);
+            }
+        }
+
+        var children = Array.from(doc.children);
+        children.forEach(function (el) {
+            if (el.classList.contains("section-block")) {
+                currentInner.appendChild(el);
+                if (fitsInCurrent()) return;
+                currentInner.removeChild(el);
+
+                var banner = el.querySelector(".section-banner");
+                var origTable = el.querySelector(".items-table");
+                var thead = origTable ? origTable.querySelector("thead") : null;
+                var rows = origTable ? Array.from(origTable.querySelectorAll("tbody > tr")) : [];
+
+                function newSectionChunk(withBanner) {
+                    var wrap = document.createElement("div");
+                    wrap.className = "section-block";
+                    if (withBanner && banner) wrap.appendChild(banner.cloneNode(true));
+                    var tbl = document.createElement("table");
+                    tbl.className = "items-table";
+                    if (thead) tbl.appendChild(thead.cloneNode(true));
+                    var tb = document.createElement("tbody");
+                    tbl.appendChild(tb);
+                    wrap.appendChild(tbl);
+                    return { wrap: wrap, tbody: tb };
+                }
+
+                var chunk = newSectionChunk(true);
+                currentInner.appendChild(chunk.wrap);
+
+                rows.forEach(function (row, idx) {
+                    var rowClone = row.cloneNode(true);
+                    chunk.tbody.appendChild(rowClone);
+                    if (!fitsInCurrent()) {
+                        chunk.tbody.removeChild(rowClone);
+                        if (chunk.tbody.children.length === 0) {
+                            currentInner.removeChild(chunk.wrap);
+                            if (currentInner.children.length > 0) {
+                                currentInner = createSheet();
+                            }
+                            chunk = newSectionChunk(idx === 0);
+                            currentInner.appendChild(chunk.wrap);
+                            chunk.tbody.appendChild(rowClone);
+                        } else {
+                            currentInner = createSheet();
+                            chunk = newSectionChunk(false);
+                            currentInner.appendChild(chunk.wrap);
+                            chunk.tbody.appendChild(rowClone);
+                        }
+                    }
+                });
+                return;
+            }
+
+            if (el.classList.contains("annexure-block")) {
+                currentInner.appendChild(el);
+                if (fitsInCurrent()) return;
+                currentInner.removeChild(el);
+
+                var aBanner = el.querySelector(".section-banner");
+                var aSub = el.querySelector(".annexure-sub");
+                var clauses = Array.from(el.querySelectorAll(".clause-item"));
+
+                var aWrap = document.createElement("div");
+                aWrap.className = "annexure-block";
+                if (aBanner) aWrap.appendChild(aBanner.cloneNode(true));
+                if (aSub) aWrap.appendChild(aSub.cloneNode(true));
+                currentInner.appendChild(aWrap);
+
+                if (clauses.length > 0) {
+                    var firstClause = clauses[0].cloneNode(true);
+                    aWrap.appendChild(firstClause);
+                    if (!fitsInCurrent() && currentInner.children.length > 1) {
+                        currentInner.removeChild(aWrap);
+                        currentInner = createSheet();
+                        currentInner.appendChild(aWrap);
+                    }
+                    for (var c = 1; c < clauses.length; c++) {
+                        var cl = clauses[c].cloneNode(true);
+                        aWrap.appendChild(cl);
+                        if (!fitsInCurrent()) {
+                            aWrap.removeChild(cl);
+                            currentInner = createSheet();
+                            aWrap = document.createElement("div");
+                            aWrap.className = "annexure-block";
+                            aWrap.style.marginTop = "0";
+                            aWrap.appendChild(cl);
+                            currentInner.appendChild(aWrap);
+                        }
+                    }
+                }
+                return;
+            }
+
+            appendOrNewSheet(el);
+        });
+
+        doc.remove();
+        var total = sheets.length;
+        sheets.forEach(function (s, idx) {
+            s.pnum.textContent = "Page | " + (idx + 1) + " of " + total;
+        });
+        window.__maadenPageCount = total;
+    })();
+    </script>
 """

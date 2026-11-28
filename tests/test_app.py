@@ -175,6 +175,11 @@ class TestDatabaseAndServer(unittest.TestCase):
         self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
         self.assertGreater(len(pdf_bytes), 15000)
 
+        # Verify screen preview includes A4 multi-page paginator
+        p_status, _, preview_html = self._req("/api/quotations/1/preview")
+        self.assertEqual(p_status, 200)
+        self.assertIn(b"paginateScreenA4", preview_html)
+
         # Also verify multi-page quotation PDF export
         multi_payload = {
             "quote_date": "2026-11-28",

@@ -748,8 +748,8 @@ html, body {
 }
 
 .a4-paper-frame {
-  background: #ffffff;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+  background: transparent;
+  box-shadow: none;
   transform-origin: top center;
   width: 794px;
   min-height: 1123px;

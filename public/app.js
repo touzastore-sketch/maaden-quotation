@@ -467,12 +467,14 @@ async function refreshPreviewIframe() {
     const iframe = $("previewIframe");
     iframe.srcdoc = html;
     iframe.onload = () => {
-      try {
-        const docH = iframe.contentDocument.documentElement.scrollHeight;
-        iframe.style.height = `${Math.max(1123, docH + 20)}px`;
-      } catch {
-        // ignore cross-origin check
-      }
+      setTimeout(() => {
+        try {
+          const docH = iframe.contentDocument.documentElement.scrollHeight;
+          iframe.style.height = `${Math.max(1140, docH + 16)}px`;
+        } catch {
+          // ignore cross-origin check
+        }
+      }, 30);
     };
   } catch (err) {
     console.error("Preview error:", err);
