@@ -2,13 +2,26 @@
 
 import base64
 import html
+import os
 
 
 def _esc(val: str) -> str:
     return html.escape(str(val or ""), quote=True)
 
 
-def build_letterhead_svg(settings: dict = None) -> str:
+def _load_logo_data_uri(assets_dir: str = None) -> str:
+    candidates = []
+    if assets_dir:
+        candidates.append(os.path.join(assets_dir, "maaden_logo_white.png"))
+    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "maaden_logo_white.png"))
+    for p in candidates:
+        if os.path.isfile(p):
+            with open(p, "rb") as fh:
+                return "data:image/png;base64," + base64.b64encode(fh.read()).decode("ascii")
+    return ""
+
+
+def build_letterhead_svg(settings: dict = None, assets_dir: str = None) -> str:
     """Return a crisp 722x1024 (A4 aspect) vector SVG of the official Maaden letterhead."""
     s = settings or {}
     company_upper = (s.get("company_name") or "MAADEN STEEL WORKS W.L.L.").upper()
@@ -21,8 +34,22 @@ def build_letterhead_svg(settings: dict = None) -> str:
 
     footer_left = f"TEL : {tel}   FAX : {fax}   MOB : {mob}   C.R : {cr_no}   BOX : {po_box}"
     footer_right = f"EMAIL : {email}"
+    logo_uri = _load_logo_data_uri(assets_dir)
+    if logo_uri:
+        top_logo_svg = (
+            f'<image href="{logo_uri}" x="20" y="7" width="128" height="73" '
+            f'preserveAspectRatio="xMidYMid meet"/>'
+        )
+    else:
+        top_logo_svg = """<g transform="translate(24, 9) scale(0.92)">
+    <polygon points="0,66 0,24 45,0 50,0 5,26 5,66" fill="#ffffff"/>
+    <polygon points="14,66 14,32 58,8 62,8 19,34 19,66" fill="#e2e8f0"/>
+    <polygon points="28,66 28,40 71,16 74,16 33,42 33,66" fill="#ffffff"/>
+    <circle cx="45.5" cy="52" r="2.0" fill="#ffffff"/>
+    <text x="51" y="61" class="f-head" font-size="22.5" letter-spacing="0.4" fill="#ffffff">MAADEN</text>
+    <text x="51" y="72.5" class="f-sans" font-size="8.6" font-weight="600" letter-spacing="0.25" fill="#e2e8f0">STEEL WORKS W.L.L.</text>
+  </g>"""
 
-    # Reusable Maaden 3-frame portal symbol + MAADEN wordmark group in local coordinates (0..220 x 0..95)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 722 1024" width="722" height="1024" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
   <defs>
     <style>
@@ -41,20 +68,8 @@ def build_letterhead_svg(settings: dict = None) -> str:
   <!-- Top Navy Header Banner -->
   <polygon points="4,6 718,6 718,33 579,33 564,48 275,48 242,82 4,82" fill="#164478"/>
 
-  <!-- Top-Left White Maaden Logo -->
-  <g transform="translate(24, 9) scale(0.92)">
-    <!-- Outer portal frame -->
-    <polygon points="0,66 0,24 45,0 50,0 5,26 5,66" fill="#ffffff"/>
-    <!-- Middle portal frame -->
-    <polygon points="14,66 14,32 58,8 62,8 19,34 19,66" fill="#e2e8f0"/>
-    <!-- Inner portal frame -->
-    <polygon points="28,66 28,40 71,16 74,16 33,42 33,66" fill="#ffffff"/>
-
-    <!-- Decorative dot beside MAADEN -->
-    <circle cx="45.5" cy="52" r="2.0" fill="#ffffff"/>
-    <text x="51" y="61" class="f-head" font-size="22.5" letter-spacing="0.4" fill="#ffffff">MAADEN</text>
-    <text x="51" y="72.5" class="f-sans" font-size="8.6" font-weight="600" letter-spacing="0.25" fill="#e2e8f0">STEEL WORKS W.L.L.</text>
-  </g>
+  <!-- Top-Left Official White Maaden Logo -->
+  {top_logo_svg}
 
   <!-- Top-Right Company Title -->
   <text x="688" y="102" text-anchor="end" class="f-sans" font-size="18.5" font-weight="800" letter-spacing="0.4" fill="#164478">{_esc(company_upper)}</text>
@@ -89,7 +104,7 @@ def build_letterhead_svg(settings: dict = None) -> str:
 """
 
 
-def build_letterhead_data_uri(settings: dict = None) -> str:
-    svg = build_letterhead_svg(settings)
+def build_letterhead_data_uri(settings: dict = None, assets_dir: str = None) -> str:
+    svg = build_letterhead_svg(settings, assets_dir=assets_dir)
     encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
     return f"data:image/svg+xml;base64,{encoded}"

@@ -39,7 +39,7 @@ def _load_letterhead_data_uri(assets_dir: str) -> str:
 
 def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_print: bool = True) -> str:
     """Render a standalone HTML document for either PDF printing or iframe preview."""
-    letterhead_uri = build_letterhead_data_uri(settings)
+    letterhead_uri = build_letterhead_data_uri(settings, assets_dir=assets_dir)
     currency = quotation.get("currency") or settings.get("currency_symbol") or "Q.R."
     grand_total = float(quotation.get("grand_total") or 0)
     subtotal = float(quotation.get("subtotal") or 0)
