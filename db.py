@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import sys
+from contextlib import contextmanager
 from datetime import datetime
 
 
@@ -121,12 +122,20 @@ def now_iso() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-def get_connection(db_path: str = None) -> sqlite3.Connection:
+@contextmanager
+def get_connection(db_path: str = None):
     path = db_path or get_default_db_path()
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db(db_path: str = None) -> str:

@@ -1,5 +1,6 @@
 """Automated test suite for Maaden Steel Works Quotation Studio."""
 
+import gc
 import json
 import os
 import sys
@@ -42,6 +43,8 @@ class TestDatabaseAndServer(unittest.TestCase):
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
+        self.thread.join(timeout=2)
+        gc.collect()
         self.tmpdir.cleanup()
 
     def _req(self, path, method="GET", payload=None):
