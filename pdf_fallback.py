@@ -1,4 +1,4 @@
-"""Pure-Python ReportLab A4 PDF fallback generator for Maaden Steel Works W.L.L."""
+"""Pure-Python ReportLab A4 PDF generator for Maaden Steel Works W.L.L."""
 
 import base64
 import io
@@ -24,29 +24,120 @@ def _fmt_money(amount, always_decimals: bool = True) -> str:
 
 
 def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> bytes:
-    """Generate an A4 quotation PDF directly in Python using ReportLab (no browser required)."""
+    """Generate a crisp vector A4 quotation PDF directly in Python using ReportLab."""
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
-    from reportlab.lib.utils import ImageReader
     from reportlab.pdfgen import canvas as rl_canvas
     from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     navy = colors.HexColor("#0f3b70")
     navy_header = colors.HexColor("#164478")
     navy_soft = colors.HexColor("#eaf1f8")
+    accent_bar = colors.HexColor("#eef2f7")
     border_col = colors.HexColor("#bfd0e2")
+    frame_col = colors.HexColor("#cbd5e1")
     text_dark = colors.HexColor("#0f172a")
     text_body = colors.HexColor("#334155")
     text_muted = colors.HexColor("#475569")
 
     page_w, page_h = A4
-    letterhead_path = os.path.join(assets_dir, "letterhead.jpg")
+    sx = page_w / 722.0
+    sy = page_h / 1024.0
+
     logo_white_path = os.path.join(assets_dir, "maaden_logo_white.png")
+    watermark_path = os.path.join(assets_dir, "maaden_watermark.png")
+
+    company_upper = (settings.get("company_name") or "MAADEN STEEL WORKS W.L.L.").upper()
+    tel = settings.get("tel") or "44724354"
+    fax = settings.get("fax") or "44724354"
+    mob = settings.get("signatory_mobile") or "50124500"
+    cr_no = settings.get("cr_no") or "138706"
+    po_box = settings.get("po_box") or "96224"
+    email = (settings.get("email") or "INFO@MAADENSTEEL.COM").upper()
+    footer_left = f"TEL : {tel}   FAX : {fax}   MOB : {mob}   C.R : {cr_no}   BOX : {po_box}"
+    footer_right = f"EMAIL : {email}"
+
+    def _poly(canv, pts, fill_color):
+        canv.setFillColor(fill_color)
+        path = canv.beginPath()
+        x0, y0 = pts[0]
+        path.moveTo(x0 * sx, page_h - y0 * sy)
+        for vx, vy in pts[1:]:
+            path.lineTo(vx * sx, page_h - vy * sy)
+        path.close()
+        canv.drawPath(path, stroke=0, fill=1)
+
+    def _draw_letterhead_bg(canv):
+        canv.saveState()
+
+        # Subtle outer sheet border
+        canv.setStrokeColor(frame_col)
+        canv.setLineWidth(0.9)
+        canv.rect(4 * sx, 5 * sy, 714 * sx, 1014 * sy, stroke=1, fill=0)
+
+        # Top accent strip & navy header banner
+        _poly(canv, [(270, 48), (564, 48), (549, 64), (254, 64)], accent_bar)
+        _poly(canv, [(4, 6), (718, 6), (718, 33), (579, 33), (564, 48), (275, 48), (242, 82), (4, 82)], navy_header)
+
+        # Top-left official white Maaden logo
+        if os.path.isfile(logo_white_path):
+            canv.drawImage(
+                logo_white_path,
+                20 * sx,
+                page_h - 80 * sy,
+                width=128 * sx,
+                height=73 * sy,
+                mask="auto",
+                preserveAspectRatio=True,
+            )
+
+        # Top-right company title
+        canv.setFont("Helvetica-Bold", 15)
+        canv.setFillColor(navy_header)
+        canv.drawRightString(688 * sx, page_h - 102 * sy, company_upper)
+
+        # Center watermark with soft transparency
+        if os.path.isfile(watermark_path):
+            canv.saveState()
+            canv.setFillAlpha(0.16)
+            canv.setStrokeAlpha(0.16)
+            canv.drawImage(
+                watermark_path,
+                96 * sx,
+                page_h - 659 * sy,
+                width=530 * sx,
+                height=319 * sy,
+                mask="auto",
+                preserveAspectRatio=True,
+            )
+            canv.restoreState()
+
+        # Bottom accent strip & navy footer banner
+        _poly(canv, [(194, 946), (486, 946), (472, 962), (180, 962)], accent_bar)
+        _poly(canv, [(4, 985), (160, 985), (175, 968), (476, 968), (507, 932), (718, 932), (718, 1019), (4, 1019)], navy_header)
+
+        # Footer contact text
+        canv.setFont("Helvetica-Bold", 8.6)
+        canv.setFillColor(colors.white)
+        canv.drawString(16 * sx, page_h - 1008 * sy, footer_left)
+        canv.setFont("Helvetica-Bold", 11)
+        canv.drawRightString(706 * sx, page_h - 1007 * sy, footer_right)
+
+        canv.restoreState()
+
+    class LetterheadDocTemplate(SimpleDocTemplate):
+        """Draw the letterhead at the start of every page BEFORE flowables."""
+
+        def handle_pageBegin(self):
+            super().handle_pageBegin()
+            _draw_letterhead_bg(self.canv)
 
     class NumberedCanvas(rl_canvas.Canvas):
+        """Only overlays 'Page | X of Y' after counting total pages."""
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self._saved_page_states = []
@@ -59,43 +150,16 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
             total_pages = len(self._saved_page_states)
             for state in self._saved_page_states:
                 self.__dict__.update(state)
-                self._draw_letterhead_and_page_num(total_pages)
+                self.saveState()
+                self.setFont("Helvetica-Bold", 8.5)
+                self.setFillColor(text_muted)
+                self.drawRightString(page_w - 15 * mm, 27.5 * mm, f"Page | {self._pageNumber} of {total_pages}")
+                self.restoreState()
                 super().showPage()
             super().save()
 
-        def _draw_letterhead_and_page_num(self, total_pages: int):
-            self.saveState()
-            # Draw full-bleed background letterhead if available
-            if os.path.isfile(letterhead_path):
-                self.drawImage(letterhead_path, 0, 0, width=page_w, height=page_h, preserveAspectRatio=False)
-            else:
-                # Vector fallback header/footer
-                self.setFillColor(navy_header)
-                self.rect(0, page_h - 24 * mm, page_w, 24 * mm, stroke=0, fill=1)
-                self.rect(0, 0, page_w, 20 * mm, stroke=0, fill=1)
-
-            # Overlay official white logo cleanly in top-left navy header
-            if os.path.isfile(logo_white_path):
-                self.setFillColor(navy_header)
-                self.rect(2 * mm, page_h - 23.5 * mm, 58 * mm, 21.5 * mm, stroke=0, fill=1)
-                self.drawImage(
-                    logo_white_path,
-                    5.5 * mm,
-                    page_h - 22.5 * mm,
-                    width=38 * mm,
-                    height=20 * mm,
-                    mask="auto",
-                    preserveAspectRatio=True,
-                )
-
-            # Page number right above bottom footer
-            self.setFont("Helvetica-Bold", 8.5)
-            self.setFillColor(text_muted)
-            self.drawRightString(page_w - 15 * mm, 27.5 * mm, f"Page | {self._pageNumber} of {total_pages}")
-            self.restoreState()
-
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(
+    doc = LetterheadDocTemplate(
         buf,
         pagesize=A4,
         leftMargin=15 * mm,
@@ -108,7 +172,6 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
     styles = getSampleStyleSheet()
     st_title = ParagraphStyle("MTitle", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=14, textColor=navy, alignment=TA_CENTER, spaceAfter=6)
     st_body = ParagraphStyle("MBody", parent=styles["Normal"], fontName="Helvetica", fontSize=9.2, leading=13, textColor=text_dark)
-    st_bold = ParagraphStyle("MBold", parent=st_body, fontName="Helvetica-Bold")
     st_small = ParagraphStyle("MSmall", parent=styles["Normal"], fontName="Helvetica", fontSize=8.8, leading=12, textColor=text_body)
     st_sec = ParagraphStyle("MSec", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=10, textColor=colors.white)
     st_th = ParagraphStyle("MTH", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=8.8, textColor=navy, alignment=TA_CENTER)
@@ -123,7 +186,6 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
     story = []
     story.append(Paragraph(f"<u>{p_esc(quotation.get('doc_title') or 'Proposal Offer')}</u>", st_title))
 
-    # Metadata table
     meta_pairs = [
         ("Date:", _format_date(quotation.get("quote_date", ""))),
         ("REF:", quotation.get("ref_no", "")),
@@ -155,13 +217,11 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
     story.append(meta_tbl)
     story.append(Spacer(1, 5))
 
-    # Greeting & intro
     story.append(Paragraph(f"<b>{p_esc(quotation.get('greeting') or 'Dear Sir,')}</b>", st_body))
     if (quotation.get("intro_text") or "").strip():
         story.append(Paragraph(p_esc(quotation.get("intro_text")), st_body))
     story.append(Spacer(1, 6))
 
-    # Total callout
     currency = quotation.get("currency") or settings.get("currency_symbol") or "Q.R."
     grand_total = float(quotation.get("grand_total") or 0)
     subtotal = float(quotation.get("subtotal") or 0)
@@ -185,7 +245,6 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
     story.append(callout_tbl)
     story.append(Spacer(1, 8))
 
-    # Sections & Items
     sections = quotation.get("sections") or []
     col_widths = [11 * mm, 93 * mm, 16 * mm, 15 * mm, 22 * mm, 23 * mm]
     for s_idx, sec in enumerate(sections, start=1):
@@ -241,7 +300,7 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
 
         footer_start = len(rows)
         if len(sections) > 1:
-            rows.append(["", "", "", "", Paragraph(f"<b>Section {s_idx} Subtotal ({p_esc(currency)})</b>", st_td_r), Paragraph(f"<b>{_fmt_money(sec.get('section_total', 0))}</b>", st_td_r)])
+            rows.append([Paragraph(f"<b>Section {s_idx} Subtotal ({p_esc(currency)})</b>", st_td_r), "", "", "", "", Paragraph(f"<b>{_fmt_money(sec.get('section_total', 0))}</b>", st_td_r)])
         if s_idx == len(sections):
             if discount > 0 or vat_percent > 0:
                 rows.append([Paragraph(f"<b>Subtotal ({p_esc(currency)})</b>", st_td_r), "", "", "", "", Paragraph(f"<b>{_fmt_money(subtotal)}</b>", st_td_r)])
@@ -270,7 +329,6 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
         story.append(t)
         story.append(Spacer(1, 8))
 
-    # Annexure
     annexure_num = len(sections) + 1
     ann_banner = Table([[Paragraph(f"Section {annexure_num}: ANNEXURE", st_sec)]], colWidths=[180 * mm])
     ann_banner.setStyle(TableStyle([
@@ -297,6 +355,17 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
             ]))
 
     notes_raw = (quotation.get("annexure_notes") or "").strip()
+    if not notes_raw and quotation.get("extra_clauses"):
+        legacy_lines = []
+        for extra in quotation.get("extra_clauses") or []:
+            t = (extra.get("title") or "").strip()
+            b = (extra.get("body") or "").strip()
+            if b and t and t.lower() != "note":
+                legacy_lines.append(f"{t}: {b}")
+            elif b:
+                legacy_lines.append(b)
+        notes_raw = "\n".join(legacy_lines)
+
     note_lines = [ln.strip() for ln in notes_raw.splitlines() if ln.strip()]
     if note_lines:
         story.append(Paragraph("<b>Notes:</b>", st_body))
@@ -305,7 +374,6 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
             story.append(Paragraph(f"{prefix}{p_esc(ln)}", ParagraphStyle("MNL", parent=st_small, leftIndent=10)))
         story.append(Spacer(1, 4))
 
-    # Sign-off
     sign_parts = [Spacer(1, 10)]
     if (quotation.get("signoff_closing") or "").strip():
         sign_parts.append(Paragraph(p_esc(quotation.get("signoff_closing")), st_body))
@@ -313,6 +381,7 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
     if sig_data.startswith("data:image/") and "," in sig_data:
         try:
             from reportlab.platypus import Image as RLImage
+
             b64_part = sig_data.split(",", 1)[1]
             img_bytes = base64.b64decode(b64_part)
             sign_parts.append(RLImage(io.BytesIO(img_bytes), width=38 * mm, height=14 * mm, kind="proportional"))

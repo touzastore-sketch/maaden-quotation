@@ -84,6 +84,16 @@ def run_smoke_test() -> int:
                 fb_pdf = generate_pdf_bytes(q1, s1, os.path.join(bundle_root, "assets"))
                 if not fb_pdf.startswith(b"%PDF-") or len(fb_pdf) < 5000:
                     raise RuntimeError("Invalid PDF output from ReportLab fallback")
+                if b"Proposal Offer" not in fb_pdf and b"Shelter Group" not in fb_pdf:
+                    # ReportLab compresses streams by default unless uncompressed; verify stream exists
+                    import re as _re, zlib as _zlib
+                    decoded = b"".join(
+                        _zlib.decompress(m.group(1).strip(b"\r\n"))
+                        for m in _re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", fb_pdf, _re.S)
+                        if m.group(1).strip(b"\r\n").startswith(b"x")
+                    )
+                    if b"Proposal Offer" not in decoded or b"Shelter Group" not in decoded:
+                        raise RuntimeError("ReportLab PDF missing quotation text content")
             except ImportError:
                 pass
         finally:
