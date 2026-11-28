@@ -9,11 +9,11 @@ def _esc(val: str) -> str:
     return html.escape(str(val or ""), quote=True)
 
 
-def _load_logo_data_uri(assets_dir: str = None) -> str:
+def _load_asset_data_uri(filename: str, assets_dir: str = None) -> str:
     candidates = []
     if assets_dir:
-        candidates.append(os.path.join(assets_dir, "maaden_logo_white.png"))
-    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "maaden_logo_white.png"))
+        candidates.append(os.path.join(assets_dir, filename))
+    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", filename))
     for p in candidates:
         if os.path.isfile(p):
             with open(p, "rb") as fh:
@@ -34,7 +34,8 @@ def build_letterhead_svg(settings: dict = None, assets_dir: str = None) -> str:
 
     footer_left = f"TEL : {tel}   FAX : {fax}   MOB : {mob}   C.R : {cr_no}   BOX : {po_box}"
     footer_right = f"EMAIL : {email}"
-    logo_uri = _load_logo_data_uri(assets_dir)
+    logo_uri = _load_asset_data_uri("maaden_logo_white.png", assets_dir)
+    watermark_uri = _load_asset_data_uri("maaden_watermark.png", assets_dir)
     if logo_uri:
         top_logo_svg = (
             f'<image href="{logo_uri}" x="20" y="7" width="128" height="73" '
@@ -48,6 +49,21 @@ def build_letterhead_svg(settings: dict = None, assets_dir: str = None) -> str:
     <circle cx="45.5" cy="52" r="2.0" fill="#ffffff"/>
     <text x="51" y="61" class="f-head" font-size="22.5" letter-spacing="0.4" fill="#ffffff">MAADEN</text>
     <text x="51" y="72.5" class="f-sans" font-size="8.6" font-weight="600" letter-spacing="0.25" fill="#e2e8f0">STEEL WORKS W.L.L.</text>
+  </g>"""
+
+    if watermark_uri:
+        watermark_svg = (
+            f'<image href="{watermark_uri}" x="96" y="340" width="530" height="319" '
+            f'opacity="0.16" preserveAspectRatio="xMidYMid meet"/>'
+        )
+    else:
+        watermark_svg = """<g transform="translate(96, 350)" opacity="0.16">
+    <polygon points="0,275 0,104 188,0 225,0 16,116 16,275" fill="#e08256"/>
+    <polygon points="56,275 56,136 240,34 265,34 72,146 72,275" fill="#bfa18f"/>
+    <polygon points="113,275 113,168 292,68 310,68 128,176 128,275" fill="#5d78a3"/>
+    <circle cx="180" cy="212" r="6.5" fill="#5d78a3"/>
+    <text x="196" y="242" class="f-head" font-size="80" letter-spacing="1.5" fill="#5d78a3">MAADEN</text>
+    <text x="184" y="280" class="f-sans" font-size="31" font-weight="600" letter-spacing="1.2" fill="#e08256">STEEL WORKS W.L.L.</text>
   </g>"""
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 722 1024" width="722" height="1024" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
@@ -74,22 +90,8 @@ def build_letterhead_svg(settings: dict = None, assets_dir: str = None) -> str:
   <!-- Top-Right Company Title -->
   <text x="688" y="102" text-anchor="end" class="f-sans" font-size="18.5" font-weight="800" letter-spacing="0.4" fill="#164478">{_esc(company_upper)}</text>
 
-  <!-- Center Watermark (Vector Soft Tint) -->
-  <g transform="translate(96, 350)" opacity="0.16">
-    <!-- Outer warm peach frame -->
-    <polygon points="0,275 0,104 188,0 225,0 16,116 16,275" fill="#e08256"/>
-    <!-- Middle warm taupe frame -->
-    <polygon points="56,275 56,136 240,34 265,34 72,146 72,275" fill="#bfa18f"/>
-    <!-- Inner steel navy frame -->
-    <polygon points="113,275 113,168 292,68 310,68 128,176 128,275" fill="#5d78a3"/>
-
-    <!-- Center dot -->
-    <circle cx="180" cy="212" r="6.5" fill="#5d78a3"/>
-
-    <!-- MAADEN Watermark Wordmark -->
-    <text x="196" y="242" class="f-head" font-size="80" letter-spacing="1.5" fill="#5d78a3">MAADEN</text>
-    <text x="184" y="280" class="f-sans" font-size="31" font-weight="600" letter-spacing="1.2" fill="#e08256">STEEL WORKS W.L.L.</text>
-  </g>
+  <!-- Center Official Watermark -->
+  {watermark_svg}
 
   <!-- Bottom accent bar -->
   <polygon points="194,946 486,946 472,962 180,962" fill="#eef2f7"/>
