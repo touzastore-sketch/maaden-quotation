@@ -69,51 +69,90 @@ DEFAULT_CATALOG_ITEMS = [
         "name": "Steel Frame",
         "unit": "NOS",
         "default_rate": 1800.0,
+        "notes": "Fabrication, supply and installation of Steel Frame",
         "dimensions": "3330X1200 mm",
         "sections": "SHS20X1.5",
         "anchors": "Expansion Bolts",
         "finish": "Epoxy Primer",
-        "notes": "",
+        "custom_specs": [],
     },
     {
-        "name": "Steel Staircase",
-        "unit": "NOS",
-        "default_rate": 4500.0,
-        "dimensions": "Custom as per site",
-        "sections": "IPE200 Stringers & Checkered Plate 5mm",
-        "anchors": "Chemical Anchors M12",
-        "finish": "Epoxy Primer + PU Topcoat",
-        "notes": "Including fabrication, supply & installation",
+        "name": "Steel Structure",
+        "unit": "TON",
+        "default_rate": 8500.0,
+        "notes": "Fabrication, supply and erection of Structural Steel Works",
+        "dimensions": "As per approved structural drawings",
+        "sections": "IPE / HEA / RHS Columns & Rafters",
+        "anchors": "Anchor Bolts & MS Base Plates",
+        "finish": "Shot Blasted + Epoxy Primer + PU Topcoat",
+        "custom_specs": [
+            {"label": "Steel Grade", "value": "S275JR / S355JR"},
+            {"label": "Connections", "value": "High Strength Bolts Grade 8.8"},
+        ],
     },
     {
-        "name": "Steel Canopy / Pergola",
+        "name": "Steel Warehouse",
         "unit": "SQM",
-        "default_rate": 420.0,
-        "dimensions": "As per approved drawing",
-        "sections": "RHS 100x50x3 mm & SHS 50x50x2 mm",
-        "anchors": "Base Plate 10mm with Anchor Bolts",
-        "finish": "Galvanized + Epoxy Paint",
-        "notes": "",
+        "default_rate": 450.0,
+        "notes": "Design, fabrication, supply and erection of Pre-Engineered Steel Warehouse",
+        "dimensions": "As per site layout",
+        "sections": "Built-up I-Sections & C/Z Purlins",
+        "anchors": "J-Type / L-Type Anchor Bolts",
+        "finish": "Epoxy Zinc Phosphate Primer + Enamel Topcoat",
+        "custom_specs": [
+            {"label": "Roof & Wall Cladding", "value": "50mm Insulated Sandwich Panel"},
+            {"label": "Accessories", "value": "Flashing, Gutters & Downspouts"},
+        ],
     },
     {
-        "name": "Mild Steel Handrail",
+        "name": "Steel Handrail",
         "unit": "LM",
         "default_rate": 280.0,
+        "notes": "Fabrication, supply and installation of Mild Steel Handrail",
         "dimensions": "Height 1000 mm",
         "sections": "Pipe 50mm Top Rail, SHS 40x40 Posts",
         "anchors": "Base Plate with Expansion Bolts",
         "finish": "Epoxy Primer + Gloss Paint",
-        "notes": "",
+        "custom_specs": [],
     },
     {
-        "name": "Heavy Duty Sliding Gate",
+        "name": "Steel Gates",
         "unit": "NOS",
         "default_rate": 6500.0,
+        "notes": "Fabrication, supply and installation of Heavy Duty Steel Gate",
         "dimensions": "4500X2200 mm",
         "sections": "RHS 80x40x3 mm Frame, SHS 25x25 Pickets",
-        "anchors": "Floor Track & Guide Rollers",
+        "anchors": "Floor Track, Guide Rollers & Hinges",
         "finish": "Red Oxide + Two Coats Enamel",
-        "notes": "",
+        "custom_specs": [
+            {"label": "Hardware", "value": "Heavy Duty Lockset & Stoppers"},
+        ],
+    },
+    {
+        "name": "Steel Shades",
+        "unit": "SQM",
+        "default_rate": 380.0,
+        "notes": "Fabrication, supply and installation of Steel Car Parking / Area Shade",
+        "dimensions": "As per site requirement",
+        "sections": "Cantilever Steel Columns & Curved Pipes",
+        "anchors": "Base Plates with Chemical Anchors",
+        "finish": "Galvanized + Epoxy Paint",
+        "custom_specs": [
+            {"label": "Shade Cover", "value": "HDPE / PVC Fabric"},
+        ],
+    },
+    {
+        "name": "Steel Canopy",
+        "unit": "SQM",
+        "default_rate": 420.0,
+        "notes": "Fabrication, supply and installation of Steel Canopy",
+        "dimensions": "As per approved drawing",
+        "sections": "RHS 100x50x3 mm & SHS 50x50x2 mm",
+        "anchors": "Base Plate 10mm with Anchor Bolts",
+        "finish": "Galvanized + Epoxy Paint",
+        "custom_specs": [
+            {"label": "Roofing", "value": "Polycarbonate / Cladding Sheet"},
+        ],
     },
 ]
 
@@ -172,6 +211,7 @@ def init_db(db_path: str = None) -> str:
                 anchors TEXT DEFAULT '',
                 finish TEXT DEFAULT '',
                 notes TEXT DEFAULT '',
+                custom_specs_json TEXT NOT NULL DEFAULT '[]',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
@@ -203,6 +243,7 @@ def init_db(db_path: str = None) -> str:
                 period_days INTEGER NOT NULL DEFAULT 10,
                 period_text TEXT NOT NULL DEFAULT '',
                 extra_clauses_json TEXT NOT NULL DEFAULT '[]',
+                annexure_notes TEXT NOT NULL DEFAULT '',
                 signoff_closing TEXT NOT NULL DEFAULT '',
                 signatory_name TEXT NOT NULL DEFAULT '',
                 signatory_title TEXT NOT NULL DEFAULT '',
@@ -232,10 +273,21 @@ def init_db(db_path: str = None) -> str:
                 qty REAL NOT NULL DEFAULT 1,
                 unit TEXT NOT NULL DEFAULT 'NOS',
                 rate REAL NOT NULL DEFAULT 0,
-                line_total REAL NOT NULL DEFAULT 0
+                line_total REAL NOT NULL DEFAULT 0,
+                custom_specs_json TEXT NOT NULL DEFAULT '[]'
             );
             """
         )
+
+        # Safe schema migrations for existing user databases
+        def _ensure_column(table: str, col: str, col_def: str):
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if col not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
+
+        _ensure_column("catalog_items", "custom_specs_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column("quotation_items", "custom_specs_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column("quotations", "annexure_notes", "TEXT NOT NULL DEFAULT ''")
 
         # Ensure all default settings keys exist
         for k, v in DEFAULT_SETTINGS.items():
@@ -244,19 +296,22 @@ def init_db(db_path: str = None) -> str:
                 (k, v),
             )
 
-        # Seed initial catalog & sample quotation only on brand new empty DB
         quote_count = conn.execute("SELECT COUNT(*) FROM quotations").fetchone()[0]
         client_count = conn.execute("SELECT COUNT(*) FROM clients").fetchone()[0]
-        catalog_count = conn.execute("SELECT COUNT(*) FROM catalog_items").fetchone()[0]
 
         ts = now_iso()
-        if catalog_count == 0:
-            for item in DEFAULT_CATALOG_ITEMS:
+        # Ensure all core Maaden Steel Works catalog items exist even on existing databases
+        for item in DEFAULT_CATALOG_ITEMS:
+            exists = conn.execute(
+                "SELECT id FROM catalog_items WHERE LOWER(name) = LOWER(?)",
+                (item["name"],),
+            ).fetchone()
+            if not exists:
                 conn.execute(
                     """
                     INSERT INTO catalog_items
-                        (name, unit, default_rate, dimensions, sections, anchors, finish, notes, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (name, unit, default_rate, dimensions, sections, anchors, finish, notes, custom_specs_json, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         item["name"],
@@ -267,6 +322,7 @@ def init_db(db_path: str = None) -> str:
                         item["anchors"],
                         item["finish"],
                         item["notes"],
+                        json.dumps(item.get("custom_specs") or [], ensure_ascii=False),
                         ts,
                         ts,
                     ),
@@ -413,6 +469,17 @@ def _hydrate_quotation(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     except json.JSONDecodeError:
         q["extra_clauses"] = []
 
+    if not (q.get("annexure_notes") or "").strip() and q["extra_clauses"]:
+        lines = []
+        for c in q["extra_clauses"]:
+            body = (c.get("body") or "").strip()
+            title = (c.get("title") or "").strip()
+            if body and title and title.lower() != "note":
+                lines.append(f"{title}: {body}")
+            elif body:
+                lines.append(body)
+        q["annexure_notes"] = "\n".join(lines)
+
     sec_rows = conn.execute(
         "SELECT * FROM quotation_sections WHERE quotation_id = ? ORDER BY sort_order ASC, id ASC",
         (q["id"],),
@@ -428,6 +495,10 @@ def _hydrate_quotation(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         sec_total = 0.0
         for it in item_rows:
             d = dict(it)
+            try:
+                d["custom_specs"] = json.loads(d.pop("custom_specs_json", "[]") or "[]")
+            except json.JSONDecodeError:
+                d["custom_specs"] = []
             sec_total += float(d["line_total"] or 0)
             items.append(d)
         sections.append(
@@ -482,6 +553,11 @@ def _compute_totals(payload: dict):
             rate = float(item.get("rate") or 0)
             line_total = round(qty * rate, 2)
             subtotal += line_total
+            custom_specs = [
+                {"label": (sp.get("label") or "").strip(), "value": (sp.get("value") or "").strip()}
+                for sp in (item.get("custom_specs") or [])
+                if (sp.get("label") or "").strip() or (sp.get("value") or "").strip()
+            ]
             items_out.append(
                 {
                     "title": (item.get("title") or "").strip(),
@@ -490,6 +566,7 @@ def _compute_totals(payload: dict):
                     "anchors": (item.get("anchors") or "").strip(),
                     "finish": (item.get("finish") or "").strip(),
                     "notes": (item.get("notes") or "").strip(),
+                    "custom_specs": custom_specs,
                     "qty": qty,
                     "unit": (item.get("unit") or "NOS").strip() or "NOS",
                     "rate": rate,
@@ -583,6 +660,7 @@ def save_quotation(conn: sqlite3.Connection, payload: dict, qid: int = None) -> 
         int(payload.get("period_days") or settings.get("default_period_days") or 10),
         _text("period_text", "default_period_text"),
         extra_json,
+        _text("annexure_notes"),
         _text("signoff_closing", "signoff_closing"),
         _text("signatory_name", "signatory_name"),
         _text("signatory_title", "signatory_title"),
@@ -598,9 +676,9 @@ def save_quotation(conn: sqlite3.Connection, payload: dict, qid: int = None) -> 
                 to_company, attn_name, from_company, project_name, location, subject,
                 greeting, intro_text, currency, discount_amount, vat_percent, subtotal, grand_total,
                 annexure_title, validity_days, validity_text, payment_text, period_days, period_text,
-                extra_clauses_json, signoff_closing, signatory_name, signatory_title, signatory_mobile,
+                extra_clauses_json, annexure_notes, signoff_closing, signatory_name, signatory_title, signatory_mobile,
                 internal_notes, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             fields + (ts, ts),
         )
@@ -613,7 +691,7 @@ def save_quotation(conn: sqlite3.Connection, payload: dict, qid: int = None) -> 
                 to_company=?, attn_name=?, from_company=?, project_name=?, location=?, subject=?,
                 greeting=?, intro_text=?, currency=?, discount_amount=?, vat_percent=?, subtotal=?, grand_total=?,
                 annexure_title=?, validity_days=?, validity_text=?, payment_text=?, period_days=?, period_text=?,
-                extra_clauses_json=?, signoff_closing=?, signatory_name=?, signatory_title=?, signatory_mobile=?,
+                extra_clauses_json=?, annexure_notes=?, signoff_closing=?, signatory_name=?, signatory_title=?, signatory_mobile=?,
                 internal_notes=?, updated_at=?
             WHERE id=?
             """,
@@ -631,8 +709,8 @@ def save_quotation(conn: sqlite3.Connection, payload: dict, qid: int = None) -> 
             conn.execute(
                 """
                 INSERT INTO quotation_items
-                    (section_id, sort_order, title, dimensions, sections_spec, anchors, finish, notes, qty, unit, rate, line_total)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (section_id, sort_order, title, dimensions, sections_spec, anchors, finish, notes, custom_specs_json, qty, unit, rate, line_total)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     sid,
@@ -643,6 +721,7 @@ def save_quotation(conn: sqlite3.Connection, payload: dict, qid: int = None) -> 
                     it["anchors"],
                     it["finish"],
                     it["notes"],
+                    json.dumps(it.get("custom_specs") or [], ensure_ascii=False),
                     it["qty"],
                     it["unit"],
                     it["rate"],
@@ -730,24 +809,38 @@ def delete_client(conn: sqlite3.Connection, cid: int) -> bool:
     return cur.rowcount > 0
 
 
+def _hydrate_catalog_row(row: sqlite3.Row) -> dict:
+    d = dict(row)
+    try:
+        d["custom_specs"] = json.loads(d.pop("custom_specs_json", "[]") or "[]")
+    except json.JSONDecodeError:
+        d["custom_specs"] = []
+    return d
+
+
 def list_catalog_items(conn: sqlite3.Connection, search: str = "") -> list:
     if search.strip():
         like = f"%{search.strip()}%"
         rows = conn.execute(
             """
             SELECT * FROM catalog_items
-            WHERE name LIKE ? OR dimensions LIKE ? OR sections LIKE ? OR finish LIKE ?
+            WHERE name LIKE ? OR dimensions LIKE ? OR sections LIKE ? OR finish LIKE ? OR notes LIKE ?
             ORDER BY name COLLATE NOCASE ASC
             """,
-            (like, like, like, like),
+            (like, like, like, like, like),
         ).fetchall()
     else:
         rows = conn.execute("SELECT * FROM catalog_items ORDER BY name COLLATE NOCASE ASC").fetchall()
-    return [dict(r) for r in rows]
+    return [_hydrate_catalog_row(r) for r in rows]
 
 
 def save_catalog_item(conn: sqlite3.Connection, data: dict, item_id: int = None) -> dict:
     ts = now_iso()
+    custom_specs = [
+        {"label": (sp.get("label") or "").strip(), "value": (sp.get("value") or "").strip()}
+        for sp in (data.get("custom_specs") or [])
+        if (sp.get("label") or "").strip() or (sp.get("value") or "").strip()
+    ]
     fields = (
         (data.get("name") or "").strip(),
         (data.get("unit") or "NOS").strip() or "NOS",
@@ -757,6 +850,7 @@ def save_catalog_item(conn: sqlite3.Connection, data: dict, item_id: int = None)
         (data.get("anchors") or "").strip(),
         (data.get("finish") or "").strip(),
         (data.get("notes") or "").strip(),
+        json.dumps(custom_specs, ensure_ascii=False),
     )
     if not fields[0]:
         raise ValueError("Item name is required")
@@ -765,8 +859,8 @@ def save_catalog_item(conn: sqlite3.Connection, data: dict, item_id: int = None)
         cur = conn.execute(
             """
             INSERT INTO catalog_items
-                (name, unit, default_rate, dimensions, sections, anchors, finish, notes, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (name, unit, default_rate, dimensions, sections, anchors, finish, notes, custom_specs_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             fields + (ts, ts),
         )
@@ -775,14 +869,14 @@ def save_catalog_item(conn: sqlite3.Connection, data: dict, item_id: int = None)
         conn.execute(
             """
             UPDATE catalog_items
-            SET name=?, unit=?, default_rate=?, dimensions=?, sections=?, anchors=?, finish=?, notes=?, updated_at=?
+            SET name=?, unit=?, default_rate=?, dimensions=?, sections=?, anchors=?, finish=?, notes=?, custom_specs_json=?, updated_at=?
             WHERE id=?
             """,
             fields + (ts, item_id),
         )
     conn.commit()
     row = conn.execute("SELECT * FROM catalog_items WHERE id = ?", (item_id,)).fetchone()
-    return dict(row) if row else None
+    return _hydrate_catalog_row(row) if row else None
 
 
 def delete_catalog_item(conn: sqlite3.Connection, item_id: int) -> bool:

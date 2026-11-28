@@ -216,6 +216,7 @@ async function startNewQuotation() {
     payment_text: s.default_payment_text || "100% Cash Payment.",
     period_days: Number(s.default_period_days || 10),
     period_text: s.default_period_text || "",
+    annexure_notes: "",
     extra_clauses: [],
     signoff_closing: s.signoff_closing || "Best regards,\nYours faithfully,",
     signatory_name: s.signatory_name || "",
@@ -228,11 +229,12 @@ async function startNewQuotation() {
         items: [
           {
             title: "Steel Frame",
+            notes: "",
             dimensions: "",
             sections_spec: "",
             anchors: "",
             finish: "",
-            notes: "",
+            custom_specs: [],
             qty: 1,
             unit: "NOS",
             rate: 0,
@@ -258,7 +260,7 @@ function loadEditorWithQuote(q, isDirty = false) {
     "doc_title", "currency", "quote_date", "ref_no", "to_company", "attn_name",
     "from_company", "project_name", "location", "subject", "greeting", "intro_text",
     "discount_amount", "vat_percent", "annexure_title", "validity_days",
-    "validity_text", "payment_text", "period_days", "period_text",
+    "validity_text", "payment_text", "period_days", "period_text", "annexure_notes",
     "signoff_closing", "signatory_name", "signatory_title", "signatory_mobile", "internal_notes",
   ];
   fieldIds.forEach((f) => {
@@ -270,7 +272,6 @@ function loadEditorWithQuote(q, isDirty = false) {
   $("editorRefBadge").textContent = state.currentQuote.ref_no || "New Quotation";
   setDirty(isDirty);
   renderSectionsEditor();
-  renderExtraClauses();
   updateTotalsAndPreview();
 }
 
@@ -285,7 +286,7 @@ function syncHeaderFieldsToState() {
     "doc_title", "currency", "quote_date", "ref_no", "to_company", "attn_name",
     "from_company", "project_name", "location", "subject", "greeting", "intro_text",
     "discount_amount", "vat_percent", "annexure_title", "validity_days",
-    "validity_text", "payment_text", "period_days", "period_text",
+    "validity_text", "payment_text", "period_days", "period_text", "annexure_notes",
     "signoff_closing", "signatory_name", "signatory_title", "signatory_mobile", "internal_notes",
   ];
   fieldIds.forEach((f) => {
@@ -343,7 +344,7 @@ function renderSectionsEditor() {
         <div class="item-calc-row">
           <label class="field">
             <span>Item Title *</span>
-            <input type="text" data-field="title" data-s="${sIdx}" data-i="${iIdx}" value="${esc(it.title)}" placeholder="e.g. Steel Frame" />
+            <input type="text" list="catalogTitlesDatalist" data-field="title" data-s="${sIdx}" data-i="${iIdx}" value="${esc(it.title)}" placeholder="e.g. Steel Frame" />
           </label>
           <label class="field">
             <span>Qty.</span>
@@ -363,6 +364,10 @@ function renderSectionsEditor() {
           </label>
         </div>
         <div class="item-specs-grid">
+          <label class="field span-2">
+            <span>Description</span>
+            <textarea rows="2" data-field="notes" data-s="${sIdx}" data-i="${iIdx}" placeholder="Clear work description for client...">${esc(it.notes)}</textarea>
+          </label>
           <label class="field">
             <span>Dimensions</span>
             <input type="text" data-field="dimensions" data-s="${sIdx}" data-i="${iIdx}" value="${esc(it.dimensions)}" placeholder="e.g. 3330X1200 mm" />
@@ -379,43 +384,56 @@ function renderSectionsEditor() {
             <span>Finish</span>
             <input type="text" data-field="finish" data-s="${sIdx}" data-i="${iIdx}" value="${esc(it.finish)}" placeholder="e.g. Epoxy Primer" />
           </label>
-          <label class="field span-2">
-            <span>Additional Description / Notes (Optional)</span>
-            <textarea rows="2" data-field="notes" data-s="${sIdx}" data-i="${iIdx}" placeholder="Optional extra details...">${esc(it.notes)}</textarea>
-          </label>
+        </div>
+        <div class="custom-specs-wrap">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:12px;font-weight:600;color:#475569;">Extra Specifications (e.g. Cladding, Steel Grade, Accessories)</span>
+            <button type="button" class="btn btn-sm btn-secondary" data-add-spec="${sIdx}:${iIdx}">+ Add Spec</button>
+          </div>
+          ${(it.custom_specs || [])
+            .map(
+              (sp, spIdx) => `
+              <div class="custom-spec-row">
+                <input type="text" data-spec-label="${sIdx}:${iIdx}:${spIdx}" value="${esc(sp.label)}" placeholder="Spec Name (e.g. Cladding)" />
+                <input type="text" data-spec-val="${sIdx}:${iIdx}:${spIdx}" value="${esc(sp.value)}" placeholder="Spec Details (e.g. 50mm Sandwich Panel)" />
+                <button type="button" class="btn btn-sm btn-danger" data-del-spec="${sIdx}:${iIdx}:${spIdx}">✕</button>
+              </div>`
+            )
+            .join("")}
         </div>
       `;
       listEl.appendChild(itemBox);
     });
   });
 
-  // Add shared units datalist if missing
+  // Add shared datalists if missing
   if (!document.getElementById("unitsDatalist")) {
     const dl = document.createElement("datalist");
     dl.id = "unitsDatalist";
-    ["NOS", "SQM", "LM", "M", "KG", "TON", "SET", "LS", "PCS"].forEach((u) => {
+    ["NOS", "SQ.M", "SQM", "LM", "M", "KG", "TON", "SET", "LS", "PCS"].forEach((u) => {
       const opt = document.createElement("option");
       opt.value = u;
       dl.appendChild(opt);
     });
     document.body.appendChild(dl);
   }
+  if (!document.getElementById("catalogTitlesDatalist")) {
+    const dl2 = document.createElement("datalist");
+    dl2.id = "catalogTitlesDatalist";
+    document.body.appendChild(dl2);
+  }
+  refreshCatalogTitlesDatalist();
 }
 
-function renderExtraClauses() {
-  const container = $("extraClausesContainer");
-  const clauses = state.currentQuote.extra_clauses || [];
-  container.innerHTML = "";
-  clauses.forEach((c, idx) => {
-    const row = document.createElement("div");
-    row.className = "clause-row";
-    row.innerHTML = `
-      <input type="text" data-clause-title="${idx}" value="${esc(c.title)}" placeholder="Heading (e.g. Exclusions)" />
-      <textarea rows="2" data-clause-body="${idx}" placeholder="Clause details...">${esc(c.body)}</textarea>
-      <button type="button" class="btn btn-sm btn-danger" data-del-clause="${idx}">✕</button>
-    `;
-    container.appendChild(row);
-  });
+function refreshCatalogTitlesDatalist() {
+  const dl = document.getElementById("catalogTitlesDatalist");
+  if (!dl) return;
+  const defaults = [
+    "Steel Frame", "Steel Structure", "Steel Warehouse",
+    "Steel Handrail", "Steel Gates", "Steel Shades", "Steel Canopy",
+  ];
+  const names = Array.from(new Set([...defaults, ...(state.catalog || []).map((c) => c.name)]));
+  dl.innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join("");
 }
 
 async function updateTotalsAndPreview() {
@@ -595,6 +613,7 @@ async function loadCatalog() {
   const q = $("catalogSearchInput") ? $("catalogSearchInput").value.trim() : "";
   const data = await api(`/api/catalog?search=${encodeURIComponent(q)}`);
   state.catalog = data.items || [];
+  refreshCatalogTitlesDatalist();
 
   const tbody = $("catalogTableBody");
   if (!state.catalog.length) {
@@ -607,10 +626,12 @@ async function loadCatalog() {
       <tr>
         <td><strong>${esc(it.name)}</strong></td>
         <td style="font-size:12px;color:#334155;">
+          ${it.notes ? `<div><strong>Description:</strong> ${esc(it.notes)}</div>` : ""}
           ${it.dimensions ? `<div><strong>Dimensions:</strong> ${esc(it.dimensions)}</div>` : ""}
           ${it.sections ? `<div><strong>Sections:</strong> ${esc(it.sections)}</div>` : ""}
           ${it.anchors ? `<div><strong>Anchors:</strong> ${esc(it.anchors)}</div>` : ""}
           ${it.finish ? `<div><strong>Finish:</strong> ${esc(it.finish)}</div>` : ""}
+          ${(it.custom_specs || []).map((sp) => `<div><strong>${esc(sp.label)}:</strong> ${esc(sp.value)}</div>`).join("")}
         </td>
         <td><strong>${esc(it.unit)}</strong></td>
         <td class="num"><strong>${fmtMoney(it.default_rate)}</strong></td>
@@ -634,7 +655,24 @@ window.removeCatalogItem = async (id, name) => {
 };
 
 window.openCatalogModal = (itemId = null) => {
-  const it = itemId ? state.catalog.find((x) => x.id === itemId) : { unit: "NOS", default_rate: 0 };
+  const it = itemId ? state.catalog.find((x) => x.id === itemId) : { unit: "NOS", default_rate: 0, custom_specs: [] };
+  const specs = JSON.parse(JSON.stringify(it?.custom_specs || []));
+
+  function renderModalSpecs() {
+    const wrap = $("m_cat_specs_wrap");
+    if (!wrap) return;
+    wrap.innerHTML = specs
+      .map(
+        (sp, idx) => `
+        <div class="custom-spec-row">
+          <input type="text" data-m-spl="${idx}" value="${esc(sp.label)}" placeholder="Spec Name" />
+          <input type="text" data-m-spv="${idx}" value="${esc(sp.value)}" placeholder="Spec Value" />
+          <button type="button" class="btn btn-sm btn-danger" data-m-spd="${idx}">✕</button>
+        </div>`
+      )
+      .join("");
+  }
+
   openModal(
     itemId ? "Edit Catalog Item" : "Add Catalog Item",
     `
@@ -642,11 +680,18 @@ window.openCatalogModal = (itemId = null) => {
       <label class="field span-2"><span>Item Name *</span><input id="m_cat_name" value="${esc(it?.name || "")}" /></label>
       <label class="field"><span>Unit</span><input id="m_cat_unit" value="${esc(it?.unit || "NOS")}" /></label>
       <label class="field"><span>Default Rate (Q.R.)</span><input id="m_cat_rate" type="number" step="0.01" value="${esc(it?.default_rate ?? 0)}" /></label>
+      <label class="field span-2"><span>Description</span><textarea id="m_cat_notes" rows="2">${esc(it?.notes || "")}</textarea></label>
       <label class="field"><span>Dimensions</span><input id="m_cat_dim" value="${esc(it?.dimensions || "")}" /></label>
       <label class="field"><span>Sections</span><input id="m_cat_sec" value="${esc(it?.sections || "")}" /></label>
       <label class="field"><span>Anchors</span><input id="m_cat_anc" value="${esc(it?.anchors || "")}" /></label>
       <label class="field"><span>Finish</span><input id="m_cat_fin" value="${esc(it?.finish || "")}" /></label>
-      <label class="field span-2"><span>Notes</span><textarea id="m_cat_notes" rows="2">${esc(it?.notes || "")}</textarea></label>
+      <div class="field span-2">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Extra Specifications</span>
+          <button type="button" id="m_cat_add_spec" class="btn btn-sm btn-secondary">+ Add Spec</button>
+        </div>
+        <div id="m_cat_specs_wrap"></div>
+      </div>
     </div>
     `,
     async () => {
@@ -654,11 +699,12 @@ window.openCatalogModal = (itemId = null) => {
         name: $("m_cat_name").value,
         unit: $("m_cat_unit").value,
         default_rate: Number($("m_cat_rate").value || 0),
+        notes: $("m_cat_notes").value,
         dimensions: $("m_cat_dim").value,
         sections: $("m_cat_sec").value,
         anchors: $("m_cat_anc").value,
         finish: $("m_cat_fin").value,
-        notes: $("m_cat_notes").value,
+        custom_specs: specs,
       };
       if (itemId) {
         await api(`/api/catalog/${itemId}`, { method: "PUT", body: JSON.stringify(payload) });
@@ -670,6 +716,21 @@ window.openCatalogModal = (itemId = null) => {
       await loadCatalog();
     }
   );
+  renderModalSpecs();
+  $("m_cat_add_spec").onclick = () => {
+    specs.push({ label: "", value: "" });
+    renderModalSpecs();
+  };
+  $("m_cat_specs_wrap").oninput = (e) => {
+    if (e.target.dataset.mSpl !== undefined) specs[Number(e.target.dataset.mSpl)].label = e.target.value;
+    if (e.target.dataset.mSpv !== undefined) specs[Number(e.target.dataset.mSpv)].value = e.target.value;
+  };
+  $("m_cat_specs_wrap").onclick = (e) => {
+    const btn = e.target.closest("[data-m-spd]");
+    if (!btn) return;
+    specs.splice(Number(btn.dataset.mSpd), 1);
+    renderModalSpecs();
+  };
 };
 
 /* ---------- Settings ---------- */
@@ -882,14 +943,16 @@ function bindEvents() {
       return;
     }
 
-    if (target.dataset.clauseTitle !== undefined) {
-      state.currentQuote.extra_clauses[Number(target.dataset.clauseTitle)].title = target.value;
+    if (target.dataset.specLabel !== undefined) {
+      const [s, i, sp] = target.dataset.specLabel.split(":").map(Number);
+      state.currentQuote.sections[s].items[i].custom_specs[sp].label = target.value;
       setDirty(true);
       updateTotalsAndPreview();
       return;
     }
-    if (target.dataset.clauseBody !== undefined) {
-      state.currentQuote.extra_clauses[Number(target.dataset.clauseBody)].body = target.value;
+    if (target.dataset.specVal !== undefined) {
+      const [s, i, sp] = target.dataset.specVal.split(":").map(Number);
+      state.currentQuote.sections[s].items[i].custom_specs[sp].value = target.value;
       setDirty(true);
       updateTotalsAndPreview();
     }
@@ -951,7 +1014,7 @@ function bindEvents() {
   $("btnAddSection").addEventListener("click", () => {
     state.currentQuote.sections.push({
       title: "Additional Works",
-      items: [{ title: "", dimensions: "", sections_spec: "", anchors: "", finish: "", notes: "", qty: 1, unit: "NOS", rate: 0 }],
+      items: [{ title: "", notes: "", dimensions: "", sections_spec: "", anchors: "", finish: "", custom_specs: [], qty: 1, unit: "NOS", rate: 0 }],
     });
     setDirty(true);
     renderSectionsEditor();
@@ -965,8 +1028,27 @@ function bindEvents() {
     if (btn.dataset.addItem !== undefined) {
       const s = Number(btn.dataset.addItem);
       state.currentQuote.sections[s].items.push({
-        title: "", dimensions: "", sections_spec: "", anchors: "", finish: "", notes: "", qty: 1, unit: "NOS", rate: 0,
+        title: "", notes: "", dimensions: "", sections_spec: "", anchors: "", finish: "", custom_specs: [], qty: 1, unit: "NOS", rate: 0,
       });
+      setDirty(true);
+      renderSectionsEditor();
+      updateTotalsAndPreview();
+      return;
+    }
+
+    if (btn.dataset.addSpec !== undefined) {
+      const [s, i] = btn.dataset.addSpec.split(":").map(Number);
+      const item = state.currentQuote.sections[s].items[i];
+      if (!Array.isArray(item.custom_specs)) item.custom_specs = [];
+      item.custom_specs.push({ label: "", value: "" });
+      setDirty(true);
+      renderSectionsEditor();
+      return;
+    }
+
+    if (btn.dataset.delSpec !== undefined) {
+      const [s, i, sp] = btn.dataset.delSpec.split(":").map(Number);
+      state.currentQuote.sections[s].items[i].custom_specs.splice(sp, 1);
       setDirty(true);
       renderSectionsEditor();
       updateTotalsAndPreview();
@@ -982,7 +1064,7 @@ function bindEvents() {
             <div class="picker-item" data-pick-cat="${cat.id}">
               <div>
                 <strong>${esc(cat.name)}</strong>
-                <div style="font-size:12px;color:#64748b;">${esc(cat.dimensions || "")} ${cat.sections ? `• ${esc(cat.sections)}` : ""}</div>
+                <div style="font-size:12px;color:#64748b;">${esc(cat.notes || cat.dimensions || "")} ${cat.sections ? `• ${esc(cat.sections)}` : ""}</div>
               </div>
               <div style="text-align:right;">
                 <strong>${fmtMoney(cat.default_rate)} Q.R.</strong>
@@ -1000,11 +1082,12 @@ function bindEvents() {
         if (!cat) return;
         state.currentQuote.sections[s].items.push({
           title: cat.name,
+          notes: cat.notes || "",
           dimensions: cat.dimensions || "",
           sections_spec: cat.sections || "",
           anchors: cat.anchors || "",
           finish: cat.finish || "",
-          notes: cat.notes || "",
+          custom_specs: JSON.parse(JSON.stringify(cat.custom_specs || [])),
           qty: 1,
           unit: cat.unit || "NOS",
           rate: Number(cat.default_rate || 0),
@@ -1057,31 +1140,17 @@ function bindEvents() {
           name: it.title,
           unit: it.unit || "NOS",
           default_rate: Number(it.rate || 0),
+          notes: it.notes || "",
           dimensions: it.dimensions || "",
           sections: it.sections_spec || "",
           anchors: it.anchors || "",
           finish: it.finish || "",
-          notes: it.notes || "",
+          custom_specs: it.custom_specs || [],
         }),
       });
       await loadCatalog();
       toast(`Saved "${it.title}" to Catalog`, "success");
     }
-  });
-
-  $("btnAddClause").addEventListener("click", () => {
-    state.currentQuote.extra_clauses.push({ title: "Note", body: "" });
-    setDirty(true);
-    renderExtraClauses();
-  });
-
-  $("extraClausesContainer").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-del-clause]");
-    if (!btn) return;
-    state.currentQuote.extra_clauses.splice(Number(btn.dataset.delClause), 1);
-    setDirty(true);
-    renderExtraClauses();
-    updateTotalsAndPreview();
   });
 
   $("btnSaveQuote").addEventListener("click", saveCurrentQuotation);

@@ -131,6 +131,54 @@ class TestDatabaseAndServer(unittest.TestCase):
         cat = json.loads(cat_body)
         self.assertEqual(cat["name"], "Louvers Panel")
 
+        # Verify all 7 core steel works items are seeded in catalog
+        _, _, all_cat_body = self._req("/api/catalog")
+        names = {x["name"] for x in json.loads(all_cat_body)["items"]}
+        for required in (
+            "Steel Frame",
+            "Steel Structure",
+            "Steel Warehouse",
+            "Steel Handrail",
+            "Steel Gates",
+            "Steel Shades",
+            "Steel Canopy",
+        ):
+            self.assertIn(required, names)
+
+    def test_description_before_dimensions_and_unnumbered_notes(self):
+        payload = {
+            "quote_date": "2026-11-28",
+            "to_company": "Pride Projects",
+            "annexure_notes": "Crane and lifting operations shall be provided by Client.\nWater and power at site by Client.",
+            "sections": [
+                {
+                    "title": "Steel Works",
+                    "items": [
+                        {
+                            "title": "Steel Structure",
+                            "notes": "Steel Frame for Roof",
+                            "dimensions": "2000X5000",
+                            "sections_spec": "SHS50X3",
+                            "anchors": "HIT HY200",
+                            "finish": "Epoxy Primer",
+                            "custom_specs": [{"label": "Steel Grade", "value": "S275JR"}],
+                            "qty": 50,
+                            "unit": "SQ.M",
+                            "rate": 500,
+                        }
+                    ],
+                }
+            ],
+        }
+        _, _, created_body = self._req("/api/quotations", method="POST", payload=payload)
+        qid = json.loads(created_body)["id"]
+        _, _, prev_bytes = self._req(f"/api/quotations/{qid}/preview")
+        html_text = prev_bytes.decode("utf-8")
+        self.assertLess(html_text.index("Description:</span> Steel Frame for Roof"), html_text.index("Dimensions:</span> 2000X5000"))
+        self.assertIn("Steel Grade:</span> S275JR", html_text)
+        self.assertIn("Notes:</div>", html_text)
+        self.assertNotIn("2.4 Note:", html_text)
+
     def test_backup_and_restore(self):
         # Create an extra quotation, back up DB, delete it, then restore and confirm it returns
         _, _, c_body = self._req(

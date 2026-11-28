@@ -83,6 +83,9 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
         item_rows = []
         for idx, it in enumerate(items, start=1):
             specs = []
+            if (it.get("notes") or "").strip():
+                notes_html = "<br>".join(_esc(line) for line in it["notes"].splitlines() if line.strip())
+                specs.append(f'<div class="spec-line"><span class="spec-k">Description:</span> {notes_html}</div>')
             if (it.get("dimensions") or "").strip():
                 specs.append(f'<div class="spec-line"><span class="spec-k">Dimensions:</span> {_esc(it["dimensions"])}</div>')
             if (it.get("sections_spec") or "").strip():
@@ -91,9 +94,13 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
                 specs.append(f'<div class="spec-line"><span class="spec-k">Anchors:</span> {_esc(it["anchors"])}</div>')
             if (it.get("finish") or "").strip():
                 specs.append(f'<div class="spec-line"><span class="spec-k">Finish:</span> {_esc(it["finish"])}</div>')
-            if (it.get("notes") or "").strip():
-                notes_html = "<br>".join(_esc(line) for line in it["notes"].splitlines() if line.strip())
-                specs.append(f'<div class="spec-notes">{notes_html}</div>')
+            for sp in it.get("custom_specs") or []:
+                lbl = (sp.get("label") or "").strip()
+                val = (sp.get("value") or "").strip()
+                if lbl and val:
+                    specs.append(f'<div class="spec-line"><span class="spec-k">{_esc(lbl)}:</span> {_esc(val)}</div>')
+                elif val:
+                    specs.append(f'<div class="spec-line">{_esc(val)}</div>')
 
             item_rows.append(
                 f"""
@@ -196,11 +203,6 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
         (f"{annexure_num}.2 Payment:", quotation.get("payment_text") or ""),
         (f"{annexure_num}.3 Project period:", quotation.get("period_text") or ""),
     ]
-    for idx, extra in enumerate(quotation.get("extra_clauses") or [], start=4):
-        title = (extra.get("title") or "").strip()
-        body = (extra.get("body") or "").strip()
-        if title or body:
-            clauses.append((f"{annexure_num}.{idx} {title or 'Additional Note'}:", body))
 
     clauses_html = "\n".join(
         f"""
@@ -212,6 +214,26 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
         for heading, body in clauses
         if body
     )
+
+    notes_raw = (quotation.get("annexure_notes") or "").strip()
+    if not notes_raw and quotation.get("extra_clauses"):
+        legacy_lines = []
+        for extra in quotation.get("extra_clauses") or []:
+            t = (extra.get("title") or "").strip()
+            b = (extra.get("body") or "").strip()
+            if b and t and t.lower() != "note":
+                legacy_lines.append(f"{t}: {b}")
+            elif b:
+                legacy_lines.append(b)
+        notes_raw = "\n".join(legacy_lines)
+
+    note_lines = [ln.strip() for ln in notes_raw.splitlines() if ln.strip()]
+    if note_lines:
+        notes_items_html = "\n".join(
+            f'<div class="clause-item note-line"><div class="clause-body">{"" if ln.startswith("-") else "- "}{_esc(ln)}</div></div>'
+            for ln in note_lines
+        )
+        clauses_html += f'\n<div class="clause-item notes-heading"><div class="clause-title">Notes:</div></div>\n{notes_items_html}'
 
     closing_lines = [line.strip() for line in (quotation.get("signoff_closing") or "").splitlines() if line.strip()]
     closing_html = "<br>".join(_esc(line) for line in closing_lines)
@@ -566,6 +588,15 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
         break-inside: avoid;
     }}
 
+    .notes-heading {{
+        margin-bottom: 2px;
+        break-after: avoid;
+    }}
+
+    .note-line {{
+        margin-bottom: 3px;
+    }}
+
     .clause-title {{
         font-weight: 700;
         color: #0f172a;
@@ -837,10 +868,15 @@ _SCREEN_PAGINATION_SCRIPT = """
                         aWrap.appendChild(cl);
                         if (!fitsInCurrent()) {
                             aWrap.removeChild(cl);
+                            var orphanHeading = null;
+                            if (aWrap.lastElementChild && aWrap.lastElementChild.classList.contains("notes-heading")) {
+                                orphanHeading = aWrap.removeChild(aWrap.lastElementChild);
+                            }
                             currentInner = createSheet();
                             aWrap = document.createElement("div");
                             aWrap.className = "annexure-block";
                             aWrap.style.marginTop = "0";
+                            if (orphanHeading) aWrap.appendChild(orphanHeading);
                             aWrap.appendChild(cl);
                             currentInner.appendChild(aWrap);
                         }

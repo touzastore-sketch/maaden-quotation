@@ -100,7 +100,8 @@ def render_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> bytes:
         )
 
     html_content = build_quotation_html(quotation, settings, assets_dir, for_print=True)
-    with tempfile.TemporaryDirectory(prefix="maaden_pdf_") as tmpdir:
+    tmpdir = tempfile.mkdtemp(prefix="maaden_pdf_")
+    try:
         html_path = os.path.join(tmpdir, "quotation.html")
         pdf_path = os.path.join(tmpdir, "quotation.pdf")
         user_data_dir = os.path.join(tmpdir, "profile")
@@ -114,6 +115,9 @@ def render_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> bytes:
             "--disable-gpu",
             "--no-first-run",
             "--no-default-browser-check",
+            "--disable-extensions",
+            "--disable-background-networking",
+            "--no-pings",
             f"--user-data-dir={user_data_dir}",
             "--no-pdf-header-footer",
             "--print-to-pdf-no-header",
@@ -137,6 +141,9 @@ def render_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> bytes:
 
         with open(pdf_path, "rb") as fh:
             return fh.read()
+    finally:
+        # Ignore transient Windows lockfile hold by background Edge helper processes
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def make_handler(db_path: str, bundle_root: str):
