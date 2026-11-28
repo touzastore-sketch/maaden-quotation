@@ -1315,6 +1315,7 @@ async function init() {
       showLockScreen();
       return;
     }
+    hideLockScreen();
     await loadAppData();
   } catch (err) {
     toast(err.message, "error");

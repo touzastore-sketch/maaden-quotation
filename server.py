@@ -232,7 +232,7 @@ def make_handler(db_path: str, bundle_root: str):
             mime, _ = mimetypes.guess_type(full_path)
             with open(full_path, "rb") as fh:
                 data = fh.read()
-            self._send_bytes(data, mime or "application/octet-stream")
+            self._send_bytes(data, mime or "application/octet-stream", extra_headers={"Cache-Control": "no-store"})
 
         def do_GET(self):
             parsed = urlparse(self.path)
