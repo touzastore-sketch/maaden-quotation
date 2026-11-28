@@ -1,6 +1,7 @@
 """HTTP API server, static file host, and A4 PDF generator for Maaden Quotation Studio."""
 
 import json
+import logging
 import mimetypes
 import os
 import re
@@ -45,8 +46,8 @@ def get_bundle_root() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
 
-def find_browser_binary() -> str:
-    """Locate Microsoft Edge or Google Chrome for headless PDF generation and app-mode UI."""
+def find_all_browser_binaries() -> list:
+    """Locate all installed Chromium-based browsers (Edge, Chrome, etc.) in priority order."""
     candidates = [os.environ.get("MAADEN_BROWSER_BIN", "")]
     if sys.platform == "win32":
         prog86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
@@ -84,66 +85,88 @@ def find_browser_binary() -> str:
             ]
         )
 
+    found = []
+    seen = set()
     for path in candidates:
         if path and os.path.exists(path):
-            return path
-    return ""
+            norm = os.path.normcase(os.path.abspath(path))
+            if norm not in seen:
+                seen.add(norm)
+                found.append(path)
+    return found
+
+
+def find_browser_binary() -> str:
+    browsers = find_all_browser_binaries()
+    return browsers[0] if browsers else ""
 
 
 def render_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> bytes:
-    """Render an A4 PDF of the quotation using Edge/Chrome headless print-to-pdf."""
-    browser = find_browser_binary()
-    if not browser:
-        raise RuntimeError(
-            "Microsoft Edge or Google Chrome was not found on this system. "
-            "Edge (built into Windows 10/11) or Chrome is required for PDF generation."
-        )
-
+    """Render an A4 PDF using Edge/Chrome headless, falling back to pure-Python ReportLab."""
+    browsers = find_all_browser_binaries()
     html_content = build_quotation_html(quotation, settings, assets_dir, for_print=True)
-    tmpdir = tempfile.mkdtemp(prefix="maaden_pdf_")
+    errors = []
+
+    if browsers:
+        tmpdir = tempfile.mkdtemp(prefix="maaden_pdf_")
+        try:
+            html_path = os.path.join(tmpdir, "quotation.html")
+            with open(html_path, "w", encoding="utf-8") as fh:
+                fh.write(html_content)
+
+            file_url = "file:///" + os.path.abspath(html_path).replace("\\", "/").lstrip("/")
+            kwargs = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "timeout": 35}
+            if sys.platform == "win32":
+                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+            for b_idx, browser in enumerate(browsers):
+                for mode_idx, headless_flag in enumerate(["--headless=new", "--headless"]):
+                    pdf_path = os.path.join(tmpdir, f"quotation_{b_idx}_{mode_idx}.pdf")
+                    user_data_dir = os.path.join(tmpdir, f"profile_{b_idx}_{mode_idx}")
+                    os.makedirs(user_data_dir, exist_ok=True)
+                    cmd = [
+                        browser,
+                        headless_flag,
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        "--disable-dev-shm-usage",
+                        "--no-first-run",
+                        "--no-default-browser-check",
+                        f"--user-data-dir={user_data_dir}",
+                        "--no-pdf-header-footer",
+                        "--print-to-pdf-no-header",
+                        f"--print-to-pdf={pdf_path}",
+                        file_url,
+                    ]
+                    try:
+                        proc = subprocess.run(cmd, **kwargs)
+                        if os.path.exists(pdf_path) and os.path.getsize(pdf_path) > 1000:
+                            with open(pdf_path, "rb") as fh:
+                                return fh.read()
+                        stderr_txt = proc.stderr.decode("utf-8", errors="ignore").strip()
+                        stdout_txt = proc.stdout.decode("utf-8", errors="ignore").strip()
+                        errors.append(
+                            f"{os.path.basename(browser)} ({headless_flag}) rc={proc.returncode}: "
+                            f"{stderr_txt or stdout_txt or 'no PDF produced'}"
+                        )
+                    except Exception as exc:
+                        errors.append(f"{os.path.basename(browser)} ({headless_flag}) exception: {exc}")
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    # Automatic offline fallback via ReportLab (never fails due to Windows Edge/Chrome issues)
+    if errors:
+        logging.warning("Headless browser PDF failed (%s); using ReportLab fallback.", " | ".join(errors))
     try:
-        html_path = os.path.join(tmpdir, "quotation.html")
-        pdf_path = os.path.join(tmpdir, "quotation.pdf")
-        user_data_dir = os.path.join(tmpdir, "profile")
-        with open(html_path, "w", encoding="utf-8") as fh:
-            fh.write(html_content)
+        from pdf_fallback import generate_pdf_bytes
 
-        file_url = "file:///" + os.path.abspath(html_path).replace("\\", "/").lstrip("/")
-        cmd = [
-            browser,
-            "--headless=new",
-            "--disable-gpu",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--disable-extensions",
-            "--disable-background-networking",
-            "--no-pings",
-            f"--user-data-dir={user_data_dir}",
-            "--no-pdf-header-footer",
-            "--print-to-pdf-no-header",
-            f"--print-to-pdf={pdf_path}",
-            file_url,
-        ]
-
-        kwargs = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "timeout": 35}
-        if sys.platform == "win32":
-            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-
-        proc = subprocess.run(cmd, **kwargs)
-        if proc.returncode != 0 or not os.path.exists(pdf_path):
-            # Retry with legacy --headless flag for older browser builds
-            cmd[1] = "--headless"
-            proc = subprocess.run(cmd, **kwargs)
-
-        if not os.path.exists(pdf_path):
-            err = proc.stderr.decode("utf-8", errors="ignore")
-            raise RuntimeError(f"Failed to generate PDF: {err or 'Unknown browser error'}")
-
-        with open(pdf_path, "rb") as fh:
-            return fh.read()
-    finally:
-        # Ignore transient Windows lockfile hold by background Edge helper processes
-        shutil.rmtree(tmpdir, ignore_errors=True)
+        return generate_pdf_bytes(quotation, settings, assets_dir)
+    except ImportError as imp_err:
+        if errors:
+            raise RuntimeError(f"Failed to generate PDF: {' | '.join(errors)}") from imp_err
+        raise RuntimeError(
+            "Microsoft Edge/Chrome failed or was not found, and ReportLab fallback is not installed."
+        ) from imp_err
 
 
 def make_handler(db_path: str, bundle_root: str):

@@ -16,9 +16,12 @@ hiddenimports = [
     "clr",
     "bottle",
     "proxy_tools",
+    "pdf_fallback",
+    "reportlab",
+    "PIL",
 ]
 
-for pkg in ("webview", "pythonnet", "clr_loader"):
+for pkg in ("webview", "pythonnet", "clr_loader", "reportlab", "PIL"):
     try:
         pkg_datas, pkg_bins, pkg_hidden = collect_all(pkg)
         datas += pkg_datas

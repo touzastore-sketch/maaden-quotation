@@ -73,6 +73,19 @@ def run_smoke_test() -> int:
                     pdf = resp.read()
                     if not pdf.startswith(b"%PDF-"):
                         raise RuntimeError("Invalid PDF output from frozen app")
+
+            # Also verify ReportLab fallback engine on Windows / when installed
+            try:
+                from pdf_fallback import generate_pdf_bytes
+
+                with get_connection(resolved_db) as conn:
+                    q1 = get_quotation(conn, 1)
+                    s1 = get_settings(conn)
+                fb_pdf = generate_pdf_bytes(q1, s1, os.path.join(bundle_root, "assets"))
+                if not fb_pdf.startswith(b"%PDF-") or len(fb_pdf) < 5000:
+                    raise RuntimeError("Invalid PDF output from ReportLab fallback")
+            except ImportError:
+                pass
         finally:
             server.shutdown()
             server.server_close()

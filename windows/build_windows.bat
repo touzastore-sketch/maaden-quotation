@@ -25,7 +25,7 @@ call .venv\Scripts\activate.bat
 
 echo [2/5] Installing Windows desktop packaging dependencies...
 python -m pip install --upgrade pip >nul
-pip install pywebview pyinstaller
+pip install pywebview pyinstaller reportlab pillow
 if errorlevel 1 (
     echo [ERROR] Failed to install dependencies. Check internet connection.
     pause
