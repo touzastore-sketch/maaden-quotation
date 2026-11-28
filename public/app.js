@@ -92,10 +92,6 @@ function hideLockScreen() {
   $("lockOverlay").classList.add("hidden");
   $("lockErrorMsg").classList.add("hidden");
 }
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data;
-}
 
 /* ---------- Navigation ---------- */
 function switchView(viewName) {
