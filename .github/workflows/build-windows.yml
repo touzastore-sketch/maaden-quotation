@@ -31,6 +31,12 @@ jobs:
         run: |
           pyinstaller --clean --noconfirm windows/MaadenQuotation.spec
 
+      - name: Smoke-test compiled MaadenQuotation.exe on Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\MaadenQuotation.exe" -ArgumentList "--smoke-test" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "MaadenQuotation.exe smoke test failed with exit code $($p.ExitCode)" }
+
       - name: Build Windows Setup Installer (Inno Setup)
         shell: pwsh
         run: |

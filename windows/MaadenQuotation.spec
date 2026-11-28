@@ -1,22 +1,38 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
+from PyInstaller.utils.hooks import collect_all
 
 project_root = os.path.abspath(os.path.join(SPECPATH, ".."))
+
+datas = [
+    (os.path.join(project_root, "assets"), "assets"),
+    (os.path.join(project_root, "public"), "public"),
+]
+binaries = []
+hiddenimports = [
+    "webview",
+    "webview.platforms.edgechromium",
+    "webview.platforms.winforms",
+    "clr",
+    "bottle",
+    "proxy_tools",
+]
+
+for pkg in ("webview", "pythonnet", "clr_loader"):
+    try:
+        pkg_datas, pkg_bins, pkg_hidden = collect_all(pkg)
+        datas += pkg_datas
+        binaries += pkg_bins
+        hiddenimports += pkg_hidden
+    except Exception:
+        pass
 
 a = Analysis(
     [os.path.join(project_root, "app_desktop.py")],
     pathex=[project_root],
-    binaries=[],
-    datas=[
-        (os.path.join(project_root, "assets"), "assets"),
-        (os.path.join(project_root, "public"), "public"),
-    ],
-    hiddenimports=[
-        "webview",
-        "clr",
-        "bottle",
-        "proxy_tools",
-    ],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
