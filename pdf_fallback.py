@@ -368,7 +368,7 @@ def generate_pdf_bytes(quotation: dict, settings: dict, assets_dir: str) -> byte
 
     note_lines = [ln.strip() for ln in notes_raw.splitlines() if ln.strip()]
     if note_lines:
-        story.append(Paragraph("<b>Notes:</b>", st_body))
+        story.append(Paragraph(f"<b>{annexure_num}.4 Notes:</b>", st_body))
         for ln in note_lines:
             prefix = "" if ln.startswith("-") else "- "
             story.append(Paragraph(f"{prefix}{p_esc(ln)}", ParagraphStyle("MNL", parent=st_small, leftIndent=10)))

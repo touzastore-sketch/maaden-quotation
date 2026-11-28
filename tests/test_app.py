@@ -181,8 +181,8 @@ class TestDatabaseAndServer(unittest.TestCase):
         html_text = prev_bytes.decode("utf-8")
         self.assertLess(html_text.index("Description:</span> Steel Frame for Roof"), html_text.index("Dimensions:</span> 2000X5000"))
         self.assertIn("Steel Grade:</span> S275JR", html_text)
-        self.assertIn("Notes:</div>", html_text)
-        self.assertNotIn("2.4 Note:", html_text)
+        self.assertIn("2.4 Notes:</div>", html_text)
+        self.assertNotIn("2.5", html_text)
 
     def test_backup_and_restore(self):
         # Create an extra quotation, back up DB, delete it, then restore and confirm it returns

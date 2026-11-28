@@ -233,7 +233,7 @@ def build_quotation_html(quotation: dict, settings: dict, assets_dir: str, for_p
             f'<div class="clause-item note-line"><div class="clause-body">{"" if ln.startswith("-") else "- "}{_esc(ln)}</div></div>'
             for ln in note_lines
         )
-        clauses_html += f'\n<div class="clause-item notes-heading"><div class="clause-title">Notes:</div></div>\n{notes_items_html}'
+        clauses_html += f'\n<div class="clause-item notes-heading"><div class="clause-title">{annexure_num}.4 Notes:</div></div>\n{notes_items_html}'
 
     closing_lines = [line.strip() for line in (quotation.get("signoff_closing") or "").splitlines() if line.strip()]
     closing_html = "<br>".join(_esc(line) for line in closing_lines)
