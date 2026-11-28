@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import webbrowser
 
@@ -62,10 +63,21 @@ def run_smoke_test() -> int:
                 if not os.path.isfile(full):
                     raise RuntimeError(f"Missing bundled file: {rel}")
 
-            # Verify HTTP server responds
+            # Verify HTTP server responds and lock screen is active before login
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=10) as resp:
                 if resp.status != 200:
                     raise RuntimeError(f"Health endpoint returned {resp.status}")
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=10) as idx_resp:
+                if b'id="lockOverlay"' not in idx_resp.read():
+                    raise RuntimeError("Lock screen overlay missing from index.html")
+
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/quotations", timeout=10)
+                raise RuntimeError("Expected 401 before login")
+            except urllib.error.HTTPError as auth_err:
+                if auth_err.code != 401:
+                    raise RuntimeError(f"Expected 401 before login, got {auth_err.code}")
 
             # Authenticate with default password
             import json as _json
