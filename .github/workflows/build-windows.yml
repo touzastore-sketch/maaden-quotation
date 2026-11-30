@@ -1,4 +1,4 @@
-name: Build Maaden Windows Executable
+name: Build Maaden Steel Works Executable
 
 on:
   workflow_dispatch:
@@ -23,20 +23,20 @@ jobs:
       - name: Install Electron dependencies
         run: npm install
 
-      - name: Build Maaden Setup & Portable .exe
+      - name: Build Maaden Steel Works Setup & Portable .exe
         run: npm run dist:win
 
       - name: Verify generated Windows .exe files
         shell: pwsh
         run: |
           Get-ChildItem dist\*.exe | Format-Table Name, Length
-          if (-not (Test-Path "dist\Maaden-Setup.exe")) { throw "Missing Setup EXE" }
-          if (-not (Test-Path "dist\Maaden-Portable.exe")) { throw "Missing Portable EXE" }
+          if (-not (Test-Path "dist\Maaden-Steel-Works-Setup.exe")) { throw "Missing Setup EXE" }
+          if (-not (Test-Path "dist\Maaden-Steel-Works-Portable.exe")) { throw "Missing Portable EXE" }
 
-      - name: Upload Maaden Windows EXEs
+      - name: Upload Maaden Steel Works EXEs
         uses: actions/upload-artifact@v4
         with:
-          name: Maaden-Windows-EXE
+          name: Maaden-Steel-Works-Windows-EXE
           path: maaden-quote-builder/dist/*.exe
 
   build-mac-app:
@@ -56,13 +56,13 @@ jobs:
       - name: Install Electron dependencies
         run: npm install
 
-      - name: Build Maaden Mac App (.dmg/.zip)
+      - name: Build Maaden Steel Works Mac App (.dmg/.zip)
         run: npm run dist:mac
 
-      - name: Upload Maaden Mac App
+      - name: Upload Maaden Steel Works Mac App
         uses: actions/upload-artifact@v4
         with:
-          name: Maaden-Mac-App
+          name: Maaden-Steel-Works-Mac-App
           path: |
             maaden-quote-builder/dist/*.dmg
             maaden-quote-builder/dist/*.zip

@@ -1,8 +1,8 @@
 {
-  "name": "maaden-quote-builder",
-  "productName": "Maaden",
+  "name": "maaden-steel-works",
+  "productName": "Maaden Steel Works",
   "version": "1.0.0",
-  "description": "Maaden Steel Works W.L.L. — Offline Quote Builder & Company Management",
+  "description": "Maaden Steel Works W.L.L. — Company Management & Quotations",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -14,8 +14,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.maadensteel.quotebuilder",
-    "productName": "Maaden",
+    "appId": "com.maadensteel.works",
+    "productName": "Maaden Steel Works",
     "directories": {
       "output": "dist",
       "buildResources": "icons"
@@ -30,13 +30,13 @@
         { "target": "nsis", "arch": ["x64"] },
         { "target": "portable", "arch": ["x64"] }
       ],
-      "artifactName": "Maaden-${version}-${arch}.${ext}"
+      "artifactName": "Maaden-Steel-Works-${version}-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "Maaden-Portable.exe"
+      "artifactName": "Maaden-Steel-Works-Portable.exe"
     },
     "nsis": {
-      "artifactName": "Maaden-Setup.exe",
+      "artifactName": "Maaden-Steel-Works-Setup.exe",
       "perMachine": false,
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,

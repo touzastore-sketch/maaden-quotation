@@ -14,7 +14,7 @@ if (!gotLock) {
       height: 860,
       minWidth: 1000,
       minHeight: 640,
-      title: "Maaden",
+      title: "Maaden Steel Works",
       icon: path.join(__dirname, "icons", process.platform === "win32" ? "icon.ico" : "icon.png"),
       autoHideMenuBar: true,
       backgroundColor: "#f0f4fa",
