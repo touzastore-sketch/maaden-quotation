@@ -121,18 +121,34 @@ html, body {
 .snav button {
   display: flex;
   align-items: center;
+  gap: 8px;
   width: 100%;
   text-align: left;
-  padding: 7px 10px;
+  padding: 7px 9px;
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgba(255,255,255,0.86);
+  color: rgba(255,255,255,0.88);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   border-left: 3px solid transparent;
   transition: background 0.12s, color 0.12s;
+}
+.snav .nav-ico {
+  width: 18px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.cat-group td {
+  background: #eaf0f9 !important;
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 13px;
+  border-top: 2px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 .snav button:hover {
   background: rgba(255,255,255,0.1);
@@ -744,6 +760,32 @@ const DEFAULT_CATS = [
   "Other",
 ];
 
+const DEFAULT_CATALOG = [
+  { c: "Structural Steel", t: "Steel Warehouse / Shed", u: "SQM", r: 450, s: { Description: "Design, fabrication, supply and erection of Pre-Engineered Steel Warehouse", Dimensions: "As per site layout & approved drawings", Sections: "Built-up I-sections columns/rafters, Z/C galvanized purlins", Plates: "Base plate 16 mm, end plates 12 mm, gussets 8-10 mm", Welding: "SAW/MIG structural welding, AWS D1.1 compliant", Anchors: "J/L type M20 high-tensile anchor bolts", Finish: "Blast clean + epoxy primer 75 micron + PU topcoat", Accessories: "50 mm insulated sandwich panel roofing & wall cladding, flashing, gutters" } },
+  { c: "Structural Steel", t: "Structural Steel Works (Tonnage)", u: "TON", r: 8500, s: { Description: "Fabrication, supply and erection of heavy structural steel works", Dimensions: "As per approved structural drawings", Sections: "IPE / HEA / HEB / RHS / CHS", Plates: "Base plates 16-20 mm, stiffeners & connection plates 10-12 mm", Welding: "MIG/MAG full penetration structural welds", Anchors: "M20 / M24 anchor bolts with grout pads", Finish: "Sandblasting Sa 2.5 + epoxy primer + polyurethane topcoat", Accessories: "High-strength ASTM A325 bolts, nuts and washers" } },
+  { c: "Structural Steel", t: "Steel Mezzanine Floor", u: "SQM", r: 520, s: { Description: "Fabrication, supply and installation of structural steel mezzanine floor", Dimensions: "As per site survey and span layout", Sections: "IPE main girders, IPE secondary joists, SHS/HEA columns", Plates: "Base plates 16 mm, splice & shear connection plates 10 mm", Welding: "MIG structural welding, inspected joints", Anchors: "M16 chemical / expansion anchor bolts", Finish: "Epoxy zinc phosphate primer + industrial enamel topcoat", Accessories: "3.0/4.5 mm MS chequered plate or galvanized steel decking, safety handrail" } },
+  { c: "Structural Steel", t: "Steel Truss & Roof Framing", u: "TON", r: 9200, s: { Description: "Fabrication, supply and installation of structural steel roof trusses", Dimensions: "As per span and architectural drawings", Sections: "SHS / RHS / Equal Angle chords & web members, C-purlins", Plates: "Gusset plates 10 mm, bearing base plates 12 mm", Welding: "All-round structural fillet & butt welds", Anchors: "M16 anchor bolts to concrete ring beam", Finish: "Red oxide / epoxy primer + PU topcoat", Accessories: "Sag rods, cross-bracing tie rods and eaves beams" } },
+  { c: "Structural Steel", t: "Steel Frame", u: "NOS", r: 1800, s: { Description: "Fabrication, supply and installation of Steel Frame", Dimensions: "3330x1200 mm", Sections: "SHS 50x50x3 mm / SHS 20x1.5 mm frame members", Plates: "Base & corner fixing plates 6 mm", Welding: "Continuous MIG welding, ground flush on visible faces", Anchors: "Heavy-duty M12 expansion bolts", Finish: "Epoxy primer + 2 coats PU enamel" } },
+
+  { c: "Canopies, Shades & Pergolas", t: "Steel Canopy", u: "SQM", r: 420, s: { Description: "Fabrication, supply and installation of Steel Canopy", Dimensions: "As per drawing", Sections: "RHS 100x50x3 mm beams, SHS 100x100x4 mm columns, purlins C 100x50x2 mm", Plates: "Base plate 10 mm, connection plates 8 mm", Welding: "MIG/MAG welding, full penetration where structural, welds ground smooth", Anchors: "Base plate with M16 chemical anchors", Finish: "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat", Accessories: "Polycarbonate 10 mm or aluminium composite cladding, gutter and downpipe" } },
+  { c: "Canopies, Shades & Pergolas", t: "Steel Pergola", u: "SQM", r: 380, s: { Description: "Fabrication, supply and installation of steel pergola", Dimensions: "As per approved drawing, height 2800 mm", Sections: "SHS 100x100x3 mm posts, RHS 100x50x3 mm main beams, RHS 50x25x2 mm slats at 200 c/c", Plates: "Base plate 200x200x10 mm", Welding: "Fillet welds, E7018/E6013 electrodes, all joints ground smooth", Anchors: "M12 chemical anchors", Finish: "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat, wood-effect option", Accessories: "Optional polycarbonate / louvers and perimeter trim flashing" } },
+  { c: "Canopies, Shades & Pergolas", t: "Car Parking Shade (Cantilever)", u: "SQM", r: 360, s: { Description: "Supply and installation of cantilever steel car parking shade", Dimensions: "5500x3000 mm per bay (or as per site)", Sections: "CHS/SHS cantilever columns & curved rafters, tension cables", Plates: "Heavy base plates 20 mm with triangular stiffeners 10 mm", Welding: "Full penetration structural welds at column-arm knuckle", Anchors: "Embedded cage J-bolts / M20 chemical anchors in concrete footing", Finish: "Epoxy primer + PU topcoat or hot-dip galvanized", Accessories: "HDPE 320 gsm / PVC Mehler waterproof membrane with SS tension hardware" } },
+
+  { c: "Gates, Doors & Fencing", t: "Heavy Duty Sliding Steel Gate", u: "NOS", r: 6500, s: { Description: "Fabrication, supply and installation of heavy duty sliding steel gate", Dimensions: "4500x2200 mm (clear opening)", Sections: "RHS 80x40x3 mm outer frame, SHS 25x25x2 mm infill bars / louvers", Plates: "Bottom guide box, catch plates & heavy duty wheel housings 6 mm", Welding: "Continuous MIG welding, welds ground smooth", Anchors: "Concrete-embedded bottom track angle + upper guide rollers", Finish: "Zinc-rich epoxy primer + PU topcoat", Accessories: "Heavy duty V-groove rollers, stopper, gear rack option for motorization" } },
+  { c: "Gates, Doors & Fencing", t: "Double Leaf Hinged Steel Gate", u: "NOS", r: 5500, s: { Description: "Fabrication, supply and installation of double leaf hinged steel gate", Dimensions: "4000x2200 mm overall", Sections: "SHS 150x150x5 mm gate posts, RHS 60x40x3 mm frame, SHS 20x20 mm pickets", Plates: "Base plates 10 mm, lock box & drop-bolt plates 6 mm", Welding: "All-round neat MIG/arc welds", Anchors: "M16 chemical anchors or grouted post pockets", Finish: "Epoxy primer + 2 coats PU paint", Accessories: "Heavy duty ball-bearing hinges, center cane bolt, heavy lockset" } },
+  { c: "Gates, Doors & Fencing", t: "Steel Service Door", u: "NOS", r: 2400, s: { Description: "Fabrication, supply and installation of flush/louvered steel service door", Dimensions: "1000x2100 mm", Sections: "Pressed steel 2.0 mm door frame, GI 1.5 mm double-skin shutter with stiffeners", Plates: "Hinge reinforcement plates 4 mm", Welding: "Spot & seam welded corners ground smooth", Anchors: "Wall sub-frame lugs / M10 frame anchors", Finish: "Epoxy primer + baked/PU topcoat", Accessories: "3 SS ball-bearing hinges, mortise lock, lever handle, closer option" } },
+  { c: "Gates, Doors & Fencing", t: "Boundary Security Fence / Grill", u: "LM", r: 320, s: { Description: "Fabrication, supply and installation of steel boundary grill fence", Dimensions: "Height 1800 mm, post spacing 2500 mm", Sections: "SHS 60x60x3 mm posts, Flat/RHS rails, SHS 20x20x1.5 mm vertical bars at 120 c/c", Plates: "Base plate 150x150x8 mm per post", Welding: "Neat fillet welds at all bar intersections", Anchors: "M12 expansion/chemical anchors on boundary wall", Finish: "Galvanized / epoxy primer + PU topcoat", Accessories: "Post plastic/steel caps and anti-climb top option" } },
+
+  { c: "Stairs, Handrails & Platforms", t: "Industrial Steel Staircase", u: "FLIGHT", r: 9500, s: { Description: "Fabrication, supply and erection of structural steel staircase", Dimensions: "Width 1200 mm, rise up to 3500 mm", Sections: "PFC / RHS stringers, SHS support columns", Plates: "5 mm chequered / anti-slip tread plates, 12 mm landing base plates", Welding: "Structural fillet & continuous stringer welds", Anchors: "M16 chemical / expansion bolts at floor & upper slab", Finish: "Epoxy primer + PU safety topcoat", Accessories: "Complete double-rail tubular safety handrail included" } },
+  { c: "Stairs, Handrails & Platforms", t: "Mild Steel Handrail / Balustrade", u: "LM", r: 280, s: { Description: "Fabrication, supply and installation of mild steel handrail", Dimensions: "Height 1000-1100 mm, stanchions at 1200 c/c", Sections: "Pipe 50 mm top/mid rails or SHS 40x40 posts with 20x20 infill", Plates: "Base flange 120x120x8 mm with cover cap", Welding: "Smooth ground seamless welds at all bends & joints", Anchors: "M10 / M12 expansion or chemical anchors", Finish: "Epoxy primer + PU architectural finish" } },
+  { c: "Stairs, Handrails & Platforms", t: "Cat Ladder with Safety Cage", u: "LM", r: 480, s: { Description: "Fabrication and installation of fixed roof access steel cat ladder with safety cage", Dimensions: "Width 450 mm, cage dia 750 mm from 2200 mm height", Sections: "Flat bar 50x8 mm stringers, Ø20 mm anti-slip solid bar rungs at 300 c/c, cage flats", Plates: "Wall stand-off brackets 8 mm every 1500 mm", Welding: "Full perimeter welds on every rung & hoop", Anchors: "M12 chemical/expansion wall anchors", Finish: "Hot-dip galvanized + safety yellow PU coat option", Accessories: "Lockable anti-climb bottom gate option" } },
+
+  { c: "Cladding & Miscellaneous", t: "Sandwich Panel Cladding & Flashing", u: "SQM", r: 165, s: { Description: "Supply and installation of insulated sandwich panel roof / wall cladding", Dimensions: "50 mm thick PU foam core, 0.5/0.5 mm PPGI skins", Sections: "Color-coated trapezoidal / standing seam profile", Plates: "GI ridge, barge, corner and drip flashings 0.7 mm", Anchors: "Self-drilling EPDM-washer TEK screws into purlins", Finish: "RAL off-white / grey oven-baked PVDF / polyester coating", Accessories: "Butyl tape sealants and silicone weatherproofing" } },
+  { c: "Cladding & Miscellaneous", t: "Heavy Duty Steel Bollards", u: "NOS", r: 450, s: { Description: "Fabrication, supply and installation of concrete-filled steel safety bollards", Dimensions: "Dia 114/168 mm x Height 1000 mm above ground", Sections: "Seamless/ERW Sch 40 MS pipe", Plates: "Base plate 250x250x10 mm (surface mount) + welded dome cap", Welding: "Continuous 6 mm fillet weld at base & domed top cap", Anchors: "4x M16 chemical anchors (or 400 mm below-grade embedment)", Finish: "Epoxy primer + high-visibility yellow & black reflective stripes", Accessories: "3M reflective safety bands" } },
+  { c: "Cladding & Miscellaneous", t: "MS Grating / Trench Drain Cover", u: "SQM", r: 390, s: { Description: "Fabrication and supply of heavy-duty steel floor grating / trench cover", Dimensions: "As per trench width (clear span up to 1000 mm)", Sections: "Bearing bars 40x5 mm at 30 c/c, twisted cross bars at 50/100 c/c, angle frame", Plates: "Perimeter L 50x50x6 mm curb angle frame with concrete lugs", Welding: "Pressure-locked / continuous MIG welded bearing bars", Anchors: "Concrete-embedded anchor lugs on frame", Finish: "Hot-dip galvanized 85 micron", Accessories: "Locking clips / lifting keys" } },
+];
+
+
 function def() {
   return {
     settings: {
@@ -782,6 +824,7 @@ function def() {
       signer: "",
       otMult: 1,
       otMultV2: true,
+      catalogV2: true,
       hoursDay: 8,
       mDays: 30,
       wkDays: 7,
@@ -798,15 +841,7 @@ function def() {
       cats: DEFAULT_CATS.slice(),
     },
     clients: [],
-    catalog: [
-      { c: "Steel Works", t: "Steel Frame", u: "NOS", r: 1800, s: { Description: "Fabrication, supply and installation of Steel Frame", Dimensions: "3330X1200 mm", Sections: "SHS20X1.5", Anchors: "Expansion Bolts", Finish: "Epoxy Primer" } },
-      { c: "Steel Works", t: "Steel Structure", u: "TON", r: 8500, s: { Description: "Fabrication, supply and erection of Structural Steel Works", Dimensions: "As per approved drawings", Sections: "IPE / HEA / RHS", Anchors: "Anchor Bolts & Base Plates", Finish: "Epoxy Primer + PU Topcoat" } },
-      { c: "Steel Works", t: "Steel Warehouse", u: "SQM", r: 450, s: { Description: "Pre-Engineered Steel Warehouse", Dimensions: "As per site layout", Sections: "Built-up I-Sections & Purlins", Anchors: "J/L Anchor Bolts", Finish: "Epoxy Primer + Enamel" } },
-      { c: "Steel Works", t: "Steel Handrail", u: "LM", r: 280, s: { Description: "Mild Steel Handrail", Dimensions: "Height 1000 mm", Sections: "Pipe 50mm & SHS 40x40", Anchors: "Expansion Bolts", Finish: "Epoxy Primer + Paint" } },
-      { c: "Steel Works", t: "Steel Gates", u: "NOS", r: 6500, s: { Description: "Heavy Duty Steel Gate", Dimensions: "4500X2200 mm", Sections: "RHS 80x40x3 & SHS 25x25", Anchors: "Track & Rollers", Finish: "Red Oxide + Enamel" } },
-      { c: "Steel Works", t: "Steel Shades", u: "SQM", r: 380, s: { Description: "Steel Car Parking / Area Shade", Dimensions: "As per site", Sections: "Cantilever Columns & Pipes", Anchors: "Chemical Anchors", Finish: "Galvanized + Epoxy" } },
-      { c: "Steel Works", t: "Steel Canopy", u: "SQM", r: 420, s: { Description: "Steel Canopy", Dimensions: "As per drawing", Sections: "RHS 100x50 & SHS 50x50", Anchors: "Base Plate + Anchor Bolts", Finish: "Galvanized + Epoxy" } },
-    ],
+    catalog: JSON.parse(JSON.stringify(DEFAULT_CATALOG)),
     quotes: [],
     projects: [],
     invoices: [],
@@ -856,6 +891,12 @@ function ensure() {
   if (!db.settings.pinDefV1) {
     if (!db.settings.pin) db.settings.pin = "Maaden123@";
     db.settings.pinDefV1 = true;
+  }
+  if (!db.settings.catalogV2) {
+    if (!Array.isArray(db.catalog) || db.catalog.length <= 7) {
+      db.catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+    }
+    db.settings.catalogV2 = true;
   }
   for (const k of Object.keys(base.settings)) {
     if (db.settings[k] === undefined || db.settings[k] === null) {
@@ -981,25 +1022,25 @@ function openModal(title, html, footHtml) {
 function closeModal() { $("modal").classList.add("hidden"); }
 
 const NAV_ITEMS = [
-  ["home", "Overview"],
-  ["dash", "Quotations"],
-  ["studio", "Quote Studio"],
-  ["projects", "Projects"],
-  ["purchases", "Purchases"],
-  ["suppliers", "Suppliers"],
-  ["invoices", "Invoices"],
-  ["statements", "Statements"],
-  ["petty", "Petty Cash & Costs"],
-  ["reports", "Reports"],
-  ["workers", "Workers"],
-  ["clients", "Clients"],
-  ["catalog", "Item Catalog"],
-  ["settings", "Settings"],
+  ["home", "🏠", "Overview"],
+  ["dash", "📄", "Quotations"],
+  ["studio", "✏️", "Quote Studio"],
+  ["projects", "💼", "Projects"],
+  ["purchases", "🛒", "Purchases"],
+  ["suppliers", "🚚", "Suppliers"],
+  ["invoices", "🧾", "Invoices"],
+  ["statements", "📊", "Statements"],
+  ["petty", "💰", "Petty Cash & Costs"],
+  ["reports", "📈", "Reports"],
+  ["workers", "👷", "Workers"],
+  ["clients", "👥", "Clients"],
+  ["catalog", "📦", "Item Catalog"],
+  ["settings", "⚙️", "Settings"],
 ];
 
 function renderNav() {
   $("snav").innerHTML = NAV_ITEMS.map(
-    ([id, label]) => `<button type="button" class="${view === id || (view === "projdetail" && id === "projects") || (view === "invedit" && id === "invoices") || (view === "puredit" && id === "purchases") ? "act" : ""}" onclick="go('${id}')">${esc(label)}</button>`
+    ([id, ico, label]) => `<button type="button" class="${view === id || (view === "projdetail" && id === "projects") || (view === "invedit" && id === "invoices") || (view === "puredit" && id === "purchases") ? "act" : ""}" onclick="go('${id}')"><span class="nav-ico">${ico}</span><span>${esc(label)}</span></button>`
   ).join("");
 }
 
@@ -1571,7 +1612,12 @@ function renderStudio(m) {
     openModal("Pick Client", rows);
   };
   $("qPickCat").onclick = () => {
-    const rows = db.catalog.map((c, idx) => `<div style="padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;" onclick="pickCatForQuote(${idx})"><div><strong>${esc(c.t)}</strong><div class="sub">${esc(c.u)}</div></div><strong>${money(c.r)} ${esc(S().currency)}</strong></div>`).join("") || `<p class="sub">No catalog items yet.</p>`;
+    const groups = [...new Set(db.catalog.map((c) => c.c || "Steel Works"))];
+    const rows = groups.map((g) => {
+      const items = db.catalog.map((c, idx) => ({ c, idx })).filter((x) => (x.c.c || "Steel Works") === g);
+      return `<div class="notice n-info" style="margin:8px 0 6px;padding:5px 10px;font-weight:700;">${esc(g)}</div>` +
+        items.map(({ c, idx }) => `<div style="padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="pickCatForQuote(${idx})"><div><strong>${esc(c.t)}</strong><div class="sub">${esc(c.s?.Description || "")} (${esc(c.u)})</div></div><strong>${money(c.r)} ${esc(S().currency)}</strong></div>`).join("");
+    }).join("") || `<p class="sub">No catalog items yet.</p>`;
     openModal("Insert from Item Catalog", rows);
   };
   window.pickClientForQuote = (idx) => {
@@ -1587,10 +1633,16 @@ function renderStudio(m) {
     const c = db.catalog[idx];
     if (!c) return;
     const specs = c.s || {};
+    const ex = [];
+    for (const [k, v] of Object.entries(specs)) {
+      if (!["Description", "Dimensions", "Sections", "Anchors", "Finish"].includes(k) && v) {
+        ex.push([k, v]);
+      }
+    }
     const item = {
       t: c.t, u: c.u || "NOS", q: 1, r: Number(c.r || 0),
       desc: specs.Description || "", dim: specs.Dimensions || "", sec: specs.Sections || "",
-      anc: specs.Anchors || "", fin: specs.Finish || "", ex: [],
+      anc: specs.Anchors || "", fin: specs.Finish || "", ex,
     };
     q.items.push(item);
     save();
@@ -3635,11 +3687,15 @@ function wEOS() {
   const lvRows = db.leave.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((l) => {
     const w = db.workers.find((x) => x.id === l.workerId);
     const ded = w ? lvRes(w, l.over || 0) : 0;
+    const notBack = !l.ret2;
     return `<tr>
       <td><strong>${esc(w ? w.name : "Deleted")}</strong></td>
       <td>${dstr(l.last)}</td>
       <td>${dstr(l.date)}</td>
-      <td>${dstr(l.ret2 || addDays(l.date, l.days))}</td>
+      <td>
+        <input type="date" data-lvret="${l.id}" value="${esc(l.ret2 || "")}" style="width:142px">
+        ${notBack ? `<div style="color:var(--red);font-size:11px;font-weight:700;margin-top:2px">Not back yet</div>` : ""}
+      </td>
       <td class="num">${Number(l.ent || 0).toFixed(1)}</td>
       <td class="num">${Number(l.days || 0).toFixed(1)}</td>
       <td class="num" style="color:${Number(l.over || 0) > 0 ? "var(--red)" : "inherit"}">${Number(l.over || 0).toFixed(1)}</td>
@@ -3672,12 +3728,13 @@ function wEOS() {
         <div class="fld"><label>Worker</label><select id="lvWorker">${db.workers.map((w) => `<option value="${w.id}">${esc(w.name)}</option>`).join("")}</select></div>
         <div class="fld"><label>Last Return Date</label><input type="date" id="lvLast"></div>
         <div class="fld"><label>Departure Date</label><input type="date" id="lvDep" value="${todayS()}"></div>
-        <div class="fld"><label>Return Date</label><input type="date" id="lvRet" value="${addDays(todayS(), 21)}"></div>
+        <div class="fld"><label>Return Date (blank = not back yet)</label><input type="date" id="lvRet" value="${addDays(todayS(), 21)}"></div>
         <div class="fld"><label>Actual Days Away</label><input type="number" step="0.5" id="lvDays" value="21"></div>
+        <div class="fld"><label>Residency Cost / yr</label><input type="number" step="0.01" id="lvResid" value="0"></div>
         <div class="fld"><label>Note</label><input id="lvNote" placeholder="Annual leave note"></div>
-        <div class="fld span-2"><span>Leave Preview</span><div id="lvPreview" class="totbox" style="margin:0;padding:7px 10px;font-size:12px">-</div></div>
+        <div class="fld"><span>&nbsp;</span><button class="btn btn-org btn-full" id="lvAddBtn">+ Log Leave</button></div>
+        <div class="fld span-full"><div id="lvPreview" class="totbox" style="margin:0;padding:8px 12px;font-size:12.5px">-</div></div>
       </div>
-      <div style="margin-top:10px;text-align:right"><button class="btn btn-org" id="lvAddBtn">+ Log Leave</button></div>
     </div>
 
     <div class="card">
@@ -3697,7 +3754,32 @@ function wireWEOS(m) {
     $("eosAsOf").addEventListener("change", () => { curAsOf = $("eosAsOf").value || todayS(); render(); });
   }
   m.querySelectorAll("[data-resid]").forEach((el) => {
-    el.addEventListener("input", () => setResid(el.dataset.resid, el.value));
+    el.addEventListener("input", () => {
+      setResid(el.dataset.resid, el.value);
+      if ($("lvWorker") && $("lvWorker").value === el.dataset.resid && $("lvResid")) {
+        $("lvResid").value = el.value;
+        lvCalc();
+      }
+    });
+  });
+  m.querySelectorAll("[data-lvret]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const l = db.leave.find((x) => x.id === el.dataset.lvret);
+      if (!l) return;
+      const w = db.workers.find((x) => x.id === l.workerId);
+      l.ret2 = el.value || "";
+      if (l.ret2 && l.date) {
+        l.days = lvDiff(l.date, l.ret2);
+        const ent = w ? lvEnt(l.last || w.start, l.date, w) : Number(l.ent || 0);
+        l.ent = ent;
+        l.over = Math.max(0, Math.round((l.days - ent) * 10) / 10);
+      } else {
+        l.days = 0;
+        l.over = 0;
+      }
+      save();
+      render();
+    });
   });
 
   if (!$("lvWorker") || !db.workers.length) return;
@@ -3706,6 +3788,7 @@ function wireWEOS(m) {
     const w = getSelWorker();
     if (!w) return;
     $("lvLast").value = lvLastOf(w);
+    if ($("lvResid")) $("lvResid").value = Number(w.resid || 0);
     lvRc();
   }
   function lvCalc() {
@@ -3713,15 +3796,17 @@ function wireWEOS(m) {
     if (!w) return;
     const last = $("lvLast").value;
     const dep = $("lvDep").value;
-    const actual = Number($("lvDays").value || 0);
+    const ret = $("lvRet").value;
+    const actual = ret ? Number($("lvDays").value || 0) : 0;
     const since = lvDiff(last, dep);
     const ent = lvEnt(last, dep, w);
-    const over = Math.max(0, Math.round((actual - ent) * 10) / 10);
+    const over = ret ? Math.max(0, Math.round((actual - ent) * 10) / 10) : 0;
     const ded = lvRes(w, over);
-    $("lvPreview").innerHTML = `Since last: <strong>${since}d</strong> &bull; Entitled: <strong>${ent.toFixed(1)}d</strong> &bull; Excess: <strong style="color:${over > 0 ? "var(--red)" : "inherit"}">${over.toFixed(1)}d</strong> &bull; Residency Ded: <strong>${money(ded)}</strong>`;
+    $("lvPreview").innerHTML = `Since last: <strong>${since}d</strong> &bull; Entitled: <strong>${ent.toFixed(1)}d</strong> &bull; Actual: <strong>${actual.toFixed(1)}d</strong> &bull; Excess: <strong style="color:${over > 0 ? "var(--red)" : "inherit"}">${over.toFixed(1)}d</strong> &bull; Residency Ded: <strong>${money(ded)}</strong>`;
   }
   function lvRc() {
-    $("lvDays").value = lvDiff($("lvDep").value, $("lvRet").value);
+    const ret = $("lvRet").value;
+    $("lvDays").value = ret ? lvDiff($("lvDep").value, ret) : 0;
     lvCalc();
   }
   function lvSetBack() {
@@ -3735,6 +3820,16 @@ function wireWEOS(m) {
   $("lvDep").addEventListener("change", lvRc);
   $("lvRet").addEventListener("change", lvRc);
   $("lvDays").addEventListener("input", lvSetBack);
+  if ($("lvResid")) {
+    $("lvResid").addEventListener("input", () => {
+      const w = getSelWorker();
+      if (!w) return;
+      setResid(w.id, $("lvResid").value);
+      const tblIn = m.querySelector(`input[data-resid="${w.id}"]`);
+      if (tblIn) tblIn.value = $("lvResid").value;
+      lvCalc();
+    });
+  }
   lvAuto();
 
   $("lvAddBtn").onclick = () => {
@@ -3742,10 +3837,10 @@ function wireWEOS(m) {
     if (!w) return;
     const last = $("lvLast").value || w.start || todayS();
     const dep = $("lvDep").value || todayS();
-    const ret = $("lvRet").value || addDays(dep, Number($("lvDays").value || 0));
-    const days = Number($("lvDays").value || 0);
+    const ret = $("lvRet").value || "";
+    const days = ret ? Number($("lvDays").value || 0) : 0;
     const ent = lvEnt(last, dep, w);
-    const over = Math.max(0, Math.round((days - ent) * 10) / 10);
+    const over = ret ? Math.max(0, Math.round((days - ent) * 10) / 10) : 0;
     db.leave.push({
       id: uid(),
       workerId: w.id,
@@ -3882,39 +3977,48 @@ function renderClients(m) {
 }
 
 /* ---------- Item Catalog ---------- */
+let curCatGroup = "All";
+let curCatSearch = "";
+
 function editCatItem(idx = null) {
   const existing = idx !== null ? db.catalog[idx] : null;
-  const it = existing ? JSON.parse(JSON.stringify(existing)) : { c: "Steel Works", t: "", u: "NOS", r: 0, s: { Description: "", Dimensions: "", Sections: "", Anchors: "", Finish: "" } };
+  const it = existing ? JSON.parse(JSON.stringify(existing)) : {
+    c: "Structural Steel", t: "", u: "SQM", r: 0,
+    s: { Description: "", Dimensions: "", Sections: "", Plates: "", Welding: "", Anchors: "", Finish: "", Accessories: "" }
+  };
   const s = it.s || {};
+  const knownCats = [...new Set(["Structural Steel", "Canopies, Shades & Pergolas", "Gates, Doors & Fencing", "Stairs, Handrails & Platforms", "Cladding & Miscellaneous", ...db.catalog.map((x) => x.c).filter(Boolean)])];
   const html = `
     <div class="grid">
       <div class="fld"><label>Item Name *</label><input id="ciName" value="${esc(it.t)}"></div>
-      <div class="fld"><label>Category</label><input id="ciCat" value="${esc(it.c || "Steel Works")}"></div>
+      <div class="fld"><label>Category</label><input id="ciCat" list="ciCatDl" value="${esc(it.c || "Structural Steel")}"><datalist id="ciCatDl">${knownCats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
       <div class="fld"><label>Unit</label><input id="ciUnit" value="${esc(it.u || "NOS")}"></div>
       <div class="fld"><label>Default Rate</label><input type="number" step="0.01" id="ciRate" value="${it.r || 0}"></div>
       <div class="fld span-2"><label>Description</label><input id="ciDesc" value="${esc(s.Description || "")}"></div>
       <div class="fld"><label>Dimensions</label><input id="ciDim" value="${esc(s.Dimensions || "")}"></div>
       <div class="fld"><label>Sections</label><input id="ciSec" value="${esc(s.Sections || "")}"></div>
+      <div class="fld"><label>Plates</label><input id="ciPlt" value="${esc(s.Plates || "")}"></div>
+      <div class="fld"><label>Welding</label><input id="ciWld" value="${esc(s.Welding || "")}"></div>
       <div class="fld"><label>Anchors</label><input id="ciAnc" value="${esc(s.Anchors || "")}"></div>
       <div class="fld"><label>Finish</label><input id="ciFin" value="${esc(s.Finish || "")}"></div>
+      <div class="fld span-2"><label>Accessories</label><input id="ciAcc" value="${esc(s.Accessories || "")}"></div>
     </div>
   `;
   openModal(existing ? "Edit Catalog Item" : "New Catalog Item", html, `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-org" id="ciSave">Save Item</button>`);
   $("ciSave").onclick = () => {
     const t = $("ciName").value.trim();
     if (!t) return alert("Item name is required.");
+    const sOut = {};
+    [["Description", "ciDesc"], ["Dimensions", "ciDim"], ["Sections", "ciSec"], ["Plates", "ciPlt"], ["Welding", "ciWld"], ["Anchors", "ciAnc"], ["Finish", "ciFin"], ["Accessories", "ciAcc"]].forEach(([lbl, id]) => {
+      const val = $(id).value.trim();
+      if (val) sOut[lbl] = val;
+    });
     const rec = {
-      c: $("ciCat").value.trim() || "Steel Works",
+      c: $("ciCat").value.trim() || "Structural Steel",
       t,
       u: $("ciUnit").value.trim() || "NOS",
       r: round2(Number($("ciRate").value || 0)),
-      s: {
-        Description: $("ciDesc").value.trim(),
-        Dimensions: $("ciDim").value.trim(),
-        Sections: $("ciSec").value.trim(),
-        Anchors: $("ciAnc").value.trim(),
-        Finish: $("ciFin").value.trim(),
-      },
+      s: sOut,
     };
     if (existing) db.catalog[idx] = rec;
     else db.catalog.push(rec);
@@ -3924,29 +4028,96 @@ function editCatItem(idx = null) {
   };
 }
 
+function resetDefaultCatalog() {
+  if (!confirm("Restore default divided steel fabrication Item Catalog? Existing custom prices will be replaced.")) return;
+  db.catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+  S().catalogV2 = true;
+  save();
+  render();
+}
+
 function renderCatalog(m) {
   const cur = S().currency || "Q.R.";
+  const groups = [...new Set(db.catalog.map((it) => it.c || "General"))];
+  if (curCatGroup !== "All" && !groups.includes(curCatGroup)) curCatGroup = "All";
+
+  function catalogRowsHtml() {
+    const q = curCatSearch.trim().toLowerCase();
+    const visibleGroups = curCatGroup === "All" ? groups : [curCatGroup];
+    let out = "";
+    for (const grp of visibleGroups) {
+      const matched = db.catalog
+        .map((it, idx) => ({ it, idx }))
+        .filter(({ it }) => (it.c || "General") === grp && (!q || `${it.t} ${it.c} ${it.u} ${Object.values(it.s || {}).join(" ")}`.toLowerCase().includes(q)));
+      if (!matched.length) continue;
+      out += `<tr class="cat-group"><td colspan="5">${esc(grp)} <span class="muted" style="font-weight:400;margin-left:6px">(${matched.length})</span></td></tr>`;
+      for (const { it, idx } of matched) {
+        const specHtml = Object.entries(it.s || {})
+          .filter(([, v]) => String(v || "").trim() !== "")
+          .map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`)
+          .join("");
+        out += `<tr>
+          <td style="width:170px"><strong>${esc(it.t)}</strong><div style="margin-top:6px"><button class="btn btn-sm" onclick="editCatItem(${idx})">Edit</button></div></td>
+          <td style="line-height:1.45">${specHtml || `<span class="muted">-</span>`}</td>
+          <td style="width:76px;font-weight:700">${esc(it.u || "NOS")}</td>
+          <td style="width:118px"><input type="number" step="0.01" data-catrate="${idx}" value="${Number(it.r || 0)}" style="width:102px;text-align:right"></td>
+          <td class="ctr" style="width:44px"><button class="btn btn-red btn-sm" title="Delete" onclick="if(confirm('Delete item?')){db.catalog.splice(${idx},1);save();render();}">&times;</button></td>
+        </tr>`;
+      }
+    }
+    return out || `<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">No matching catalog items.</td></tr>`;
+  }
+
   m.innerHTML = `
     <div class="ph">
-      <div><h1>Item Catalog</h1><p class="sub">Standard steel fabrication templates for rapid quoting.</p></div>
-      <div class="ph-actions"><button class="btn btn-org" onclick="editCatItem()">+ Add Catalog Item</button></div>
+      <div><h1>Item Catalog</h1><p class="sub">${db.catalog.length} steel fabrication items organized across ${groups.length} categories (${cur})</p></div>
+      <div class="ph-actions">
+        <button class="btn" onclick="resetDefaultCatalog()">Restore Defaults</button>
+        <button class="btn btn-org" onclick="editCatItem()">+ Add Catalog Item</button>
+      </div>
     </div>
     <div class="card">
+      <div class="toolbar">
+        <input id="catSearch" class="sbox" placeholder="Search items, sections, plates, finish..." value="${esc(curCatSearch)}">
+        <div class="tabs" id="catPills" style="margin:0;">
+          ${["All", ...groups].map((g) => `<button type="button" class="pill ${curCatGroup === g ? "act" : ""}" data-cgrp="${esc(g)}">${esc(g)}</button>`).join("")}
+        </div>
+      </div>
       <div class="tscroll">
         <table class="tbl">
-          <thead><tr><th>Item</th><th>Category</th><th>Unit</th><th class="num">Default Rate (${cur})</th><th>Specs</th><th>Actions</th></tr></thead>
-          <tbody>${db.catalog.map((it, idx) => `<tr>
-            <td><strong>${esc(it.t)}</strong></td>
-            <td>${esc(it.c || "-")}</td>
-            <td>${esc(it.u || "NOS")}</td>
-            <td class="num">${money(it.r)}</td>
-            <td class="muted">${esc(it.s?.Description || "")}</td>
-            <td><div class="rowflex"><button class="btn btn-sm" onclick="editCatItem(${idx})">Edit</button><button class="btn btn-red btn-sm" onclick="if(confirm('Delete item?')){db.catalog.splice(${idx},1);save();render();}">Del</button></div></td>
-          </tr>`).join("")}</tbody>
+          <thead><tr><th>Item</th><th>Specifications</th><th>Unit</th><th class="num">Rate (${cur})</th><th></th></tr></thead>
+          <tbody id="catBody">${catalogRowsHtml()}</tbody>
         </table>
       </div>
     </div>
   `;
+
+  function wireRates() {
+    $("catBody").querySelectorAll("[data-catrate]").forEach((el) => {
+      el.addEventListener("input", () => {
+        const idx = Number(el.dataset.catrate);
+        if (db.catalog[idx]) {
+          db.catalog[idx].r = round2(Number(el.value || 0));
+          save();
+        }
+      });
+    });
+  }
+  wireRates();
+
+  $("catSearch").addEventListener("input", (e) => {
+    curCatSearch = e.target.value;
+    $("catBody").innerHTML = catalogRowsHtml();
+    wireRates();
+  });
+  $("catPills").onclick = (e) => {
+    const b = e.target.closest("[data-cgrp]");
+    if (!b) return;
+    curCatGroup = b.dataset.cgrp;
+    $("catPills").querySelectorAll(".pill").forEach((p) => p.classList.toggle("act", p.dataset.cgrp === curCatGroup));
+    $("catBody").innerHTML = catalogRowsHtml();
+    wireRates();
+  };
 }
 
 /* ---------- Settings & Backup ---------- */
@@ -3986,6 +4157,7 @@ function renderSettings(m) {
     <div class="ph">
       <div><h1>Settings &amp; Backup</h1><p class="sub">Company defaults, PIN lock, payroll rules &amp; offline JSON backup.</p></div>
       <div class="ph-actions">
+        <button class="btn btn-grn" id="btnSaveSettings">Save Settings</button>
         <button class="btn btn-pri" onclick="exportBackup()">Export Backup (.json)</button>
         <label class="btn btn-org" style="cursor:pointer">Import Backup (.json)<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label>
       </div>
@@ -4003,6 +4175,10 @@ function renderSettings(m) {
         <div class="fld"><label>C.R.</label><input data-set="cr" value="${esc(s.cr)}"></div>
         <div class="fld"><label>P.O. Box</label><input data-set="pobox" value="${esc(s.pobox)}"></div>
         <div class="fld"><label>Currency</label><input data-set="currency" value="${esc(s.currency)}"></div>
+      </div>
+      <div class="rowflex" style="margin-top:10px;flex-wrap:wrap">
+        <label class="btn btn-sm" style="cursor:pointer">Upload Custom Logo<input type="file" id="setLogoIn" accept="image/*" style="display:none"></label>
+        ${s.logo ? `<button class="btn btn-sm btn-red" id="btnResetLogo">Reset Default Logo</button>` : `<span class="muted">Using embedded Maaden logo</span>`}
       </div>
     </div>
 
@@ -4059,6 +4235,32 @@ function renderSettings(m) {
   };
   $("setPinIn").addEventListener("input", savePin);
   $("setPinIn").addEventListener("change", savePin);
+  $("btnSaveSettings").onclick = () => {
+    save();
+    alert("Settings saved.");
+  };
+  if ($("setLogoIn")) {
+    $("setLogoIn").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        S().logo = rd.result;
+        save();
+        applyLogos();
+        render();
+      };
+      rd.readAsDataURL(f);
+    });
+  }
+  if ($("btnResetLogo")) {
+    $("btnResetLogo").onclick = () => {
+      S().logo = "";
+      save();
+      applyLogos();
+      render();
+    };
+  }
   $("impFile").addEventListener("change", (e) => {
     if (e.target.files && e.target.files[0]) impBackup(e.target.files[0]);
   });
@@ -4112,8 +4314,12 @@ function checkLock() {
   }
 }
 
-$("sideLogo").src = LOGO_WHITE;
-$("lockLogo").src = LOGO_WHITE;
+function applyLogos() {
+  const src = S().logo || LOGO_WHITE;
+  $("sideLogo").src = src;
+  $("lockLogo").src = src;
+}
+applyLogos();
 $("mclose").onclick = closeModal;
 $("mbarBtn").onclick = () => toggleDrawer(true);
 $("mbackdrop").onclick = () => toggleDrawer(false);

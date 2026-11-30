@@ -33,12 +33,15 @@
       "artifactName": "Maaden-${version}-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "Maaden-Portable-${version}-${arch}.exe"
+      "artifactName": "Maaden-Portable.exe"
     },
     "nsis": {
+      "artifactName": "Maaden-Setup.exe",
+      "perMachine": false,
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "mac": {
       "icon": "icons/icon.png",

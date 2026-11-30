@@ -30,8 +30,8 @@ jobs:
         shell: pwsh
         run: |
           Get-ChildItem dist\*.exe | Format-Table Name, Length
-          if (-not (Test-Path "dist\Maaden-1.0.0-x64.exe")) { throw "Missing Setup EXE" }
-          if (-not (Test-Path "dist\Maaden-Portable-1.0.0-x64.exe")) { throw "Missing Portable EXE" }
+          if (-not (Test-Path "dist\Maaden-Setup.exe")) { throw "Missing Setup EXE" }
+          if (-not (Test-Path "dist\Maaden-Portable.exe")) { throw "Missing Portable EXE" }
 
       - name: Upload Maaden Windows EXEs
         uses: actions/upload-artifact@v4
