@@ -1,0 +1,50 @@
+{
+  "name": "maaden-quote-builder",
+  "productName": "Maaden",
+  "version": "1.0.0",
+  "description": "Maaden Steel Works W.L.L. — Offline Quote Builder & Company Management",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.maadensteel.quotebuilder",
+    "productName": "Maaden",
+    "directories": {
+      "output": "dist",
+      "buildResources": "icons"
+    },
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "win": {
+      "icon": "icons/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "Maaden-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Maaden-Portable-${version}-${arch}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "icon": "icons/icon.png",
+      "target": ["dmg", "zip"],
+      "category": "public.app-category.business",
+      "identity": null
+    }
+  }
+}
