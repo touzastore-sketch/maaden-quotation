@@ -763,30 +763,1131 @@ const DEFAULT_CATS = [
 ];
 
 const DEFAULT_CATALOG = [
-  { c: "Structural Steel", t: "Steel Warehouse / Shed", u: "SQM", r: 450, s: { Description: "Design, fabrication, supply and erection of Pre-Engineered Steel Warehouse", Dimensions: "As per site layout & approved drawings", Sections: "Built-up I-sections columns/rafters, Z/C galvanized purlins", Plates: "Base plate 16 mm, end plates 12 mm, gussets 8-10 mm", Welding: "SAW/MIG structural welding, AWS D1.1 compliant", Anchors: "J/L type M20 high-tensile anchor bolts", Finish: "Blast clean + epoxy primer 75 micron + PU topcoat", Accessories: "50 mm insulated sandwich panel roofing & wall cladding, flashing, gutters" } },
-  { c: "Structural Steel", t: "Structural Steel Works (Tonnage)", u: "TON", r: 8500, s: { Description: "Fabrication, supply and erection of heavy structural steel works", Dimensions: "As per approved structural drawings", Sections: "IPE / HEA / HEB / RHS / CHS", Plates: "Base plates 16-20 mm, stiffeners & connection plates 10-12 mm", Welding: "MIG/MAG full penetration structural welds", Anchors: "M20 / M24 anchor bolts with grout pads", Finish: "Sandblasting Sa 2.5 + epoxy primer + polyurethane topcoat", Accessories: "High-strength ASTM A325 bolts, nuts and washers" } },
-  { c: "Structural Steel", t: "Steel Mezzanine Floor", u: "SQM", r: 520, s: { Description: "Fabrication, supply and installation of structural steel mezzanine floor", Dimensions: "As per site survey and span layout", Sections: "IPE main girders, IPE secondary joists, SHS/HEA columns", Plates: "Base plates 16 mm, splice & shear connection plates 10 mm", Welding: "MIG structural welding, inspected joints", Anchors: "M16 chemical / expansion anchor bolts", Finish: "Epoxy zinc phosphate primer + industrial enamel topcoat", Accessories: "3.0/4.5 mm MS chequered plate or galvanized steel decking, safety handrail" } },
-  { c: "Structural Steel", t: "Steel Truss & Roof Framing", u: "TON", r: 9200, s: { Description: "Fabrication, supply and installation of structural steel roof trusses", Dimensions: "As per span and architectural drawings", Sections: "SHS / RHS / Equal Angle chords & web members, C-purlins", Plates: "Gusset plates 10 mm, bearing base plates 12 mm", Welding: "All-round structural fillet & butt welds", Anchors: "M16 anchor bolts to concrete ring beam", Finish: "Red oxide / epoxy primer + PU topcoat", Accessories: "Sag rods, cross-bracing tie rods and eaves beams" } },
-  { c: "Structural Steel", t: "Steel Frame", u: "NOS", r: 1800, s: { Description: "Fabrication, supply and installation of Steel Frame", Dimensions: "3330x1200 mm", Sections: "SHS 50x50x3 mm / SHS 20x1.5 mm frame members", Plates: "Base & corner fixing plates 6 mm", Welding: "Continuous MIG welding, ground flush on visible faces", Anchors: "Heavy-duty M12 expansion bolts", Finish: "Epoxy primer + 2 coats PU enamel" } },
-
-  { c: "Canopies, Shades & Pergolas", t: "Steel Canopy", u: "SQM", r: 420, s: { Description: "Fabrication, supply and installation of Steel Canopy", Dimensions: "As per drawing", Sections: "RHS 100x50x3 mm beams, SHS 100x100x4 mm columns, purlins C 100x50x2 mm", Plates: "Base plate 10 mm, connection plates 8 mm", Welding: "MIG/MAG welding, full penetration where structural, welds ground smooth", Anchors: "Base plate with M16 chemical anchors", Finish: "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat", Accessories: "Polycarbonate 10 mm or aluminium composite cladding, gutter and downpipe" } },
-  { c: "Canopies, Shades & Pergolas", t: "Steel Pergola", u: "SQM", r: 380, s: { Description: "Fabrication, supply and installation of steel pergola", Dimensions: "As per approved drawing, height 2800 mm", Sections: "SHS 100x100x3 mm posts, RHS 100x50x3 mm main beams, RHS 50x25x2 mm slats at 200 c/c", Plates: "Base plate 200x200x10 mm", Welding: "Fillet welds, E7018/E6013 electrodes, all joints ground smooth", Anchors: "M12 chemical anchors", Finish: "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat, wood-effect option", Accessories: "Optional polycarbonate / louvers and perimeter trim flashing" } },
-  { c: "Canopies, Shades & Pergolas", t: "Car Parking Shade (Cantilever)", u: "SQM", r: 360, s: { Description: "Supply and installation of cantilever steel car parking shade", Dimensions: "5500x3000 mm per bay (or as per site)", Sections: "CHS/SHS cantilever columns & curved rafters, tension cables", Plates: "Heavy base plates 20 mm with triangular stiffeners 10 mm", Welding: "Full penetration structural welds at column-arm knuckle", Anchors: "Embedded cage J-bolts / M20 chemical anchors in concrete footing", Finish: "Epoxy primer + PU topcoat or hot-dip galvanized", Accessories: "HDPE 320 gsm / PVC Mehler waterproof membrane with SS tension hardware" } },
-
-  { c: "Gates, Doors & Fencing", t: "Heavy Duty Sliding Steel Gate", u: "NOS", r: 6500, s: { Description: "Fabrication, supply and installation of heavy duty sliding steel gate", Dimensions: "4500x2200 mm (clear opening)", Sections: "RHS 80x40x3 mm outer frame, SHS 25x25x2 mm infill bars / louvers", Plates: "Bottom guide box, catch plates & heavy duty wheel housings 6 mm", Welding: "Continuous MIG welding, welds ground smooth", Anchors: "Concrete-embedded bottom track angle + upper guide rollers", Finish: "Zinc-rich epoxy primer + PU topcoat", Accessories: "Heavy duty V-groove rollers, stopper, gear rack option for motorization" } },
-  { c: "Gates, Doors & Fencing", t: "Double Leaf Hinged Steel Gate", u: "NOS", r: 5500, s: { Description: "Fabrication, supply and installation of double leaf hinged steel gate", Dimensions: "4000x2200 mm overall", Sections: "SHS 150x150x5 mm gate posts, RHS 60x40x3 mm frame, SHS 20x20 mm pickets", Plates: "Base plates 10 mm, lock box & drop-bolt plates 6 mm", Welding: "All-round neat MIG/arc welds", Anchors: "M16 chemical anchors or grouted post pockets", Finish: "Epoxy primer + 2 coats PU paint", Accessories: "Heavy duty ball-bearing hinges, center cane bolt, heavy lockset" } },
-  { c: "Gates, Doors & Fencing", t: "Steel Service Door", u: "NOS", r: 2400, s: { Description: "Fabrication, supply and installation of flush/louvered steel service door", Dimensions: "1000x2100 mm", Sections: "Pressed steel 2.0 mm door frame, GI 1.5 mm double-skin shutter with stiffeners", Plates: "Hinge reinforcement plates 4 mm", Welding: "Spot & seam welded corners ground smooth", Anchors: "Wall sub-frame lugs / M10 frame anchors", Finish: "Epoxy primer + baked/PU topcoat", Accessories: "3 SS ball-bearing hinges, mortise lock, lever handle, closer option" } },
-  { c: "Gates, Doors & Fencing", t: "Boundary Security Fence / Grill", u: "LM", r: 320, s: { Description: "Fabrication, supply and installation of steel boundary grill fence", Dimensions: "Height 1800 mm, post spacing 2500 mm", Sections: "SHS 60x60x3 mm posts, Flat/RHS rails, SHS 20x20x1.5 mm vertical bars at 120 c/c", Plates: "Base plate 150x150x8 mm per post", Welding: "Neat fillet welds at all bar intersections", Anchors: "M12 expansion/chemical anchors on boundary wall", Finish: "Galvanized / epoxy primer + PU topcoat", Accessories: "Post plastic/steel caps and anti-climb top option" } },
-
-  { c: "Stairs, Handrails & Platforms", t: "Industrial Steel Staircase", u: "FLIGHT", r: 9500, s: { Description: "Fabrication, supply and erection of structural steel staircase", Dimensions: "Width 1200 mm, rise up to 3500 mm", Sections: "PFC / RHS stringers, SHS support columns", Plates: "5 mm chequered / anti-slip tread plates, 12 mm landing base plates", Welding: "Structural fillet & continuous stringer welds", Anchors: "M16 chemical / expansion bolts at floor & upper slab", Finish: "Epoxy primer + PU safety topcoat", Accessories: "Complete double-rail tubular safety handrail included" } },
-  { c: "Stairs, Handrails & Platforms", t: "Mild Steel Handrail / Balustrade", u: "LM", r: 280, s: { Description: "Fabrication, supply and installation of mild steel handrail", Dimensions: "Height 1000-1100 mm, stanchions at 1200 c/c", Sections: "Pipe 50 mm top/mid rails or SHS 40x40 posts with 20x20 infill", Plates: "Base flange 120x120x8 mm with cover cap", Welding: "Smooth ground seamless welds at all bends & joints", Anchors: "M10 / M12 expansion or chemical anchors", Finish: "Epoxy primer + PU architectural finish" } },
-  { c: "Stairs, Handrails & Platforms", t: "Cat Ladder with Safety Cage", u: "LM", r: 480, s: { Description: "Fabrication and installation of fixed roof access steel cat ladder with safety cage", Dimensions: "Width 450 mm, cage dia 750 mm from 2200 mm height", Sections: "Flat bar 50x8 mm stringers, Ø20 mm anti-slip solid bar rungs at 300 c/c, cage flats", Plates: "Wall stand-off brackets 8 mm every 1500 mm", Welding: "Full perimeter welds on every rung & hoop", Anchors: "M12 chemical/expansion wall anchors", Finish: "Hot-dip galvanized + safety yellow PU coat option", Accessories: "Lockable anti-climb bottom gate option" } },
-
-  { c: "Cladding & Miscellaneous", t: "Sandwich Panel Cladding & Flashing", u: "SQM", r: 165, s: { Description: "Supply and installation of insulated sandwich panel roof / wall cladding", Dimensions: "50 mm thick PU foam core, 0.5/0.5 mm PPGI skins", Sections: "Color-coated trapezoidal / standing seam profile", Plates: "GI ridge, barge, corner and drip flashings 0.7 mm", Anchors: "Self-drilling EPDM-washer TEK screws into purlins", Finish: "RAL off-white / grey oven-baked PVDF / polyester coating", Accessories: "Butyl tape sealants and silicone weatherproofing" } },
-  { c: "Cladding & Miscellaneous", t: "Heavy Duty Steel Bollards", u: "NOS", r: 450, s: { Description: "Fabrication, supply and installation of concrete-filled steel safety bollards", Dimensions: "Dia 114/168 mm x Height 1000 mm above ground", Sections: "Seamless/ERW Sch 40 MS pipe", Plates: "Base plate 250x250x10 mm (surface mount) + welded dome cap", Welding: "Continuous 6 mm fillet weld at base & domed top cap", Anchors: "4x M16 chemical anchors (or 400 mm below-grade embedment)", Finish: "Epoxy primer + high-visibility yellow & black reflective stripes", Accessories: "3M reflective safety bands" } },
-  { c: "Cladding & Miscellaneous", t: "MS Grating / Trench Drain Cover", u: "SQM", r: 390, s: { Description: "Fabrication and supply of heavy-duty steel floor grating / trench cover", Dimensions: "As per trench width (clear span up to 1000 mm)", Sections: "Bearing bars 40x5 mm at 30 c/c, twisted cross bars at 50/100 c/c, angle frame", Plates: "Perimeter L 50x50x6 mm curb angle frame with concrete lugs", Welding: "Pressure-locked / continuous MIG welded bearing bars", Anchors: "Concrete-embedded anchor lugs on frame", Finish: "Hot-dip galvanized 85 micron", Accessories: "Locking clips / lifting keys" } },
+  {
+    "c": "Gates & Fences",
+    "t": "Heavy Duty Sliding Gate",
+    "u": "NOS",
+    "r": 6500,
+    "s": {
+      "Description": "Fabrication, supply and installation of heavy duty sliding gate",
+      "Dimensions": "4500 x 2200 mm",
+      "Sections": "RHS 80x40x3 mm frame, SHS 25x25x1.5 mm pickets at 120 mm c/c",
+      "Plates": "Base plates 200x200x10 mm for guide posts",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Floor track 40x40 mm, guide rollers, M16 chemical anchors",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Heavy duty lockset, stoppers, top guide"
+    }
+  },
+  {
+    "c": "Gates & Fences",
+    "t": "Swing Gate (Double Leaf)",
+    "u": "NOS",
+    "r": 5200,
+    "s": {
+      "Description": "Fabrication, supply and installation of double leaf swing gate",
+      "Dimensions": "4000 x 2100 mm (2 leaves)",
+      "Sections": "RHS 60x40x3 mm frame, SHS 20x20x1.5 mm pickets",
+      "Plates": "Hinge plates 100x100x8 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Heavy duty hinges on 100x100x4 mm posts, drop bolt, M12 anchors",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Lockset, drop bolt, door stopper"
+    }
+  },
+  {
+    "c": "Gates & Fences",
+    "t": "Pedestrian Gate",
+    "u": "NOS",
+    "r": 1800,
+    "s": {
+      "Description": "Fabrication, supply and installation of pedestrian gate",
+      "Dimensions": "1000 x 2100 mm",
+      "Sections": "RHS 50x30x2 mm frame, SHS 16x16x1.2 mm pickets",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Hinges welded to SHS 80x80x3 mm post, M12 anchors",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Lockset and handle"
+    }
+  },
+  {
+    "c": "Gates & Fences",
+    "t": "Automatic Sliding Gate Frame",
+    "u": "NOS",
+    "r": 8800,
+    "s": {
+      "Description": "Gate leaf prepared for motor automation (motor by others)",
+      "Dimensions": "5000 x 2000 mm",
+      "Sections": "RHS 100x50x3 mm frame, SHS 25x25x1.5 mm pickets, gear rack 30x12 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Foundation plate 400x300x12 mm, M16 anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Gear rack, guide rollers, end stoppers"
+    }
+  },
+  {
+    "c": "Gates & Fences",
+    "t": "Boundary Wall Steel Fence",
+    "u": "LM",
+    "r": 320,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel fence panels",
+      "Dimensions": "Height 2000 mm, panel width 2400 mm",
+      "Sections": "SHS 80x80x3 mm posts at 2400 c/c, RHS 50x30x2 mm rails, SHS 20x20x1.5 mm pickets",
+      "Plates": "Base plates 200x200x10 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M16 chemical anchors, 4 per post",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Spear tops, end caps"
+    }
+  },
+  {
+    "c": "Gates & Fences",
+    "t": "Chain Link Fence",
+    "u": "LM",
+    "r": 140,
+    "s": {
+      "Description": "Supply and installation of chain link fence",
+      "Dimensions": "Height 2000 mm",
+      "Sections": "GI pipe 2\" posts at 3000 c/c, GI pipe 1.5\" top and bottom rails",
+      "Anchors": "Concrete footing 300x300x600 mm",
+      "Finish": "PVC coated chain link 50x50x3 mm, galvanized posts",
+      "Accessories": "Barbed wire 3 strands on top, tension wire"
+    }
+  },
+  {
+    "c": "Gates & Fences",
+    "t": "Security Window Grill",
+    "u": "SQM",
+    "r": 260,
+    "s": {
+      "Description": "Fabrication, supply and installation of window security grill",
+      "Dimensions": "As per opening size",
+      "Sections": "Flat bar 40x5 mm frame, square bar 12x12 mm at 120 mm c/c",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Anchor lugs, M10 expansion bolts",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Optional openable section with lock"
+    }
+  },
+  {
+    "c": "Handrails & Stairs",
+    "t": "Mild Steel Handrail",
+    "u": "LM",
+    "r": 280,
+    "s": {
+      "Description": "Fabrication, supply and installation of mild steel handrail",
+      "Dimensions": "Height 1000 mm",
+      "Sections": "Pipe 50 mm top rail, SHS 40x40x2 mm posts at 1200 c/c, pipe 25 mm mid rails (2 nos)",
+      "Plates": "Base plate 120x120x8 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Base plate with M10 expansion bolts",
+      "Finish": "Epoxy primer + gloss paint"
+    }
+  },
+  {
+    "c": "Handrails & Stairs",
+    "t": "Balcony Railing with Pickets",
+    "u": "LM",
+    "r": 360,
+    "s": {
+      "Description": "Fabrication, supply and installation of balcony railing",
+      "Dimensions": "Height 1100 mm",
+      "Sections": "SHS 50x50x2 mm posts at 1500 c/c, top rail RHS 50x30x2 mm, SHS 16x16x1.2 mm pickets at 110 mm",
+      "Plates": "Base plate 130x130x8 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M12 chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat"
+    }
+  },
+  {
+    "c": "Handrails & Stairs",
+    "t": "Staircase Steel Structure (Straight)",
+    "u": "NOS",
+    "r": 9500,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel staircase",
+      "Dimensions": "Width 1200 mm, rise 170 mm, going 280 mm, floor height as per site",
+      "Sections": "Stringers C-channel 200x75 mm, chequered plate 4 mm treads, landing frame RHS 100x50x3 mm",
+      "Plates": "Top and bottom connection plates 10 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M16 anchors to slab, bolts to beam",
+      "Finish": "Epoxy primer + gloss paint",
+      "Accessories": "Handrail both sides, non-slip nosing"
+    }
+  },
+  {
+    "c": "Handrails & Stairs",
+    "t": "Spiral Staircase",
+    "u": "NOS",
+    "r": 16500,
+    "s": {
+      "Description": "Fabrication, supply and installation of spiral staircase",
+      "Dimensions": "Diameter 1600 mm, height up to 3200 mm",
+      "Sections": "Central pipe 168x6 mm, plate treads 5 mm, SHS 20x20 mm balusters",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Base flange 350x350x15 mm, M16 anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Wooden or chequered tread covers, handrail"
+    }
+  },
+  {
+    "c": "Handrails & Stairs",
+    "t": "Industrial Ladder with Safety Cage",
+    "u": "NOS",
+    "r": 2400,
+    "s": {
+      "Description": "Fabrication, supply and installation of fixed ladder with cage",
+      "Dimensions": "Width 500 mm, height up to 6000 mm",
+      "Sections": "Flat bar 50x8 mm stringers, round bar 20 mm rungs at 300 c/c, cage hoops 40x6 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Wall brackets every 1500 mm, M12 anchors",
+      "Finish": "Red oxide primer + two coats enamel"
+    }
+  },
+  {
+    "c": "Handrails & Stairs",
+    "t": "Walkway Platform with Grating",
+    "u": "SQM",
+    "r": 620,
+    "s": {
+      "Description": "Fabrication, supply and installation of access platform",
+      "Dimensions": "As per drawing, live load 5 kN/m2",
+      "Sections": "IPE 160 beams, RHS 100x100x4 mm columns, bracing L50x50x5 mm",
+      "Plates": "Base plates 250x250x12 mm, gusset 8 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M16 chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Galvanized grating 30x3 mm, toe plate 100 mm, handrail"
+    }
+  },
+  {
+    "c": "Canopies, Pergolas & Shades",
+    "t": "Steel Canopy",
+    "u": "SQM",
+    "r": 420,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel canopy",
+      "Dimensions": "As per approved drawing",
+      "Sections": "RHS 100x50x3 mm beams, SHS 100x100x4 mm columns, purlins C 100x50x2 mm",
+      "Plates": "Base plate 10 mm, connection plates 8 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Base plate with M16 chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Polycarbonate 10 mm or aluminium composite cladding, gutter and downpipe"
+    }
+  },
+  {
+    "c": "Canopies, Pergolas & Shades",
+    "t": "Steel Pergola",
+    "u": "SQM",
+    "r": 380,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel pergola",
+      "Dimensions": "As per approved drawing, height 2800 mm",
+      "Sections": "SHS 100x100x3 mm posts, RHS 100x50x3 mm main beams, RHS 50x25x2 mm slats at 200 c/c",
+      "Plates": "Base plate 200x200x10 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M12 chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat, wood-effect option",
+      "Accessories": "End caps"
+    }
+  },
+  {
+    "c": "Canopies, Pergolas & Shades",
+    "t": "Car Parking Shade (Cantilever)",
+    "u": "SQM",
+    "r": 380,
+    "s": {
+      "Description": "Fabrication, supply and installation of cantilever car shade",
+      "Dimensions": "Bay 2500 x 5000 mm, clear height 2400 mm",
+      "Sections": "Cantilever column pipe 219x6 mm, curved rafters pipe 114x4 mm, purlins C 100x50x2 mm",
+      "Plates": "Base plate 400x400x20 mm with stiffeners",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Chemical anchors M24, 4 per column",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "HDPE fabric or PVC membrane, 5 year UV warranty"
+    }
+  },
+  {
+    "c": "Canopies, Pergolas & Shades",
+    "t": "Entrance Canopy (Glass / Cladding)",
+    "u": "NOS",
+    "r": 7200,
+    "s": {
+      "Description": "Entrance canopy with tie rods",
+      "Dimensions": "3000 x 1500 mm",
+      "Sections": "RHS 100x50x4 mm beams, tie rods 16 mm stainless",
+      "Plates": "Wall plates 200x200x12 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M16 through bolts or chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Laminated glass 10+10 mm or ACP cladding"
+    }
+  },
+  {
+    "c": "Canopies, Pergolas & Shades",
+    "t": "Tensile Membrane Structure",
+    "u": "SQM",
+    "r": 520,
+    "s": {
+      "Description": "Steel frame and tensile membrane shade",
+      "Dimensions": "As per approved drawing",
+      "Sections": "Pipe masts 168x5 mm, pipe arches 114x4 mm, cables 12 mm",
+      "Plates": "Base plates 350x350x16 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Chemical anchors M20",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "PVDF coated membrane, stainless fittings"
+    }
+  },
+  {
+    "c": "Sheds, Warehouses & Portal Frames",
+    "t": "Portal Frame Steel Building",
+    "u": "SQM",
+    "r": 520,
+    "s": {
+      "Description": "Design, fabrication, supply and erection of portal frame building",
+      "Dimensions": "Span 20000 mm, eave height 6000 mm, bay 6000 mm",
+      "Sections": "Built-up I-sections (web 6 mm, flange 10 mm), purlins Z 200x2 mm, girts Z 200x2 mm",
+      "Plates": "Base plates 20 mm, end plates 16-20 mm",
+      "Welding": "Automatic submerged arc welding for built-up sections, MIG for secondary",
+      "Anchors": "M24 anchor bolts (Grade 8.8) in RC footings by others",
+      "Finish": "Primer 75 micron + intermediate coat, or hot-dip galvanized",
+      "Accessories": "Bracing, sag rods, eave struts, high-strength bolts"
+    }
+  },
+  {
+    "c": "Sheds, Warehouses & Portal Frames",
+    "t": "Steel Shed / Workshop",
+    "u": "SQM",
+    "r": 350,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel shed",
+      "Dimensions": "As per approved drawing, eave height 4500 mm",
+      "Sections": "RHS 150x100x4 mm columns, IPE 200 rafters, purlins C 100x50x2 mm",
+      "Plates": "Base plates 300x300x16 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M20 anchors",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Roof sheet 0.5 mm, ridge cap, flashing"
+    }
+  },
+  {
+    "c": "Sheds, Warehouses & Portal Frames",
+    "t": "Labour Camp / Storage Shed Frame",
+    "u": "SQM",
+    "r": 280,
+    "s": {
+      "Description": "Light steel frame shed",
+      "Dimensions": "As per site requirement",
+      "Sections": "SHS 100x100x3 mm columns, C-sections 150x50x2 mm rafters",
+      "Plates": "Base plates 200x200x10 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M16 anchors",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Sandwich panel or sheet roofing"
+    }
+  },
+  {
+    "c": "Sheds, Warehouses & Portal Frames",
+    "t": "Steel Mezzanine Floor",
+    "u": "SQM",
+    "r": 480,
+    "s": {
+      "Description": "Fabrication, supply and installation of mezzanine floor",
+      "Dimensions": "As per drawing, live load 5 kN/m2",
+      "Sections": "Main beams IPE 300, secondary beams IPE 200, columns HEB 160 or SHS 150x150x6 mm",
+      "Plates": "Base plates 300x300x16 mm, cleats 10 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M20 chemical anchors",
+      "Finish": "Red oxide primer + two coats enamel or fire protection paint",
+      "Accessories": "Metal deck 0.9 mm with concrete topping by others, staircase and handrail separately"
+    }
+  },
+  {
+    "c": "Sheds, Warehouses & Portal Frames",
+    "t": "Steel Trusses",
+    "u": "TON",
+    "r": 9800,
+    "s": {
+      "Description": "Fabrication and supply of roof trusses",
+      "Dimensions": "Span up to 24000 mm, pitch 10 degrees",
+      "Sections": "Top and bottom chords RHS 100x100x5 mm, web members SHS 60x60x3 mm",
+      "Plates": "Gusset plates 10 mm, bearing plates 16 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Bearing on RC, M20 bolts",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Purlin cleats, lifting lugs"
+    }
+  },
+  {
+    "c": "Sheds, Warehouses & Portal Frames",
+    "t": "Truss Roof Structure for Hall",
+    "u": "SQM",
+    "r": 410,
+    "s": {
+      "Description": "Truss roof structure",
+      "Dimensions": "As per drawing",
+      "Sections": "Space truss pipes 76x3 mm chords, 48x3 mm webs",
+      "Plates": "End plates 10 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Bearing plates M16",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat"
+    }
+  },
+  {
+    "c": "Structural Steel",
+    "t": "Structural Steel Supply & Fabrication",
+    "u": "TON",
+    "r": 7200,
+    "s": {
+      "Description": "Fabrication and supply of structural steel works",
+      "Dimensions": "As per approved shop drawings",
+      "Sections": "Beams IPE/HEA/HEB, columns HEB, channels UPN, angles, plates (grade S275 / S355)",
+      "Plates": "Base, cap, end and stiffener plates as per design",
+      "Welding": "MIG/MAG and SMAW as per AWS D1.1, 100% visual inspection, NDT on request",
+      "Anchors": "Bolts Grade 8.8, anchor bolts by others",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Mill certificates, shop drawings"
+    }
+  },
+  {
+    "c": "Structural Steel",
+    "t": "Steel Beams (IPE / HEA / HEB)",
+    "u": "TON",
+    "r": 6500,
+    "s": {
+      "Description": "Supply and fabrication of steel beams",
+      "Dimensions": "As per drawing, length up to 12000 mm",
+      "Sections": "IPE 200 to 500, HEA/HEB 200 to 400, grade S275JR / S355JR",
+      "Plates": "End plates 12-20 mm, stiffeners 10 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "High strength bolts M16-M24 Grade 8.8",
+      "Finish": "Red oxide primer + two coats enamel"
+    }
+  },
+  {
+    "c": "Structural Steel",
+    "t": "Steel Columns (HEB / Built-up)",
+    "u": "TON",
+    "r": 6800,
+    "s": {
+      "Description": "Supply and fabrication of steel columns",
+      "Dimensions": "As per drawing",
+      "Sections": "HEB 160-400 or box sections built up from 10-20 mm plate",
+      "Plates": "Base plates 20-30 mm, cap plates 16 mm, stiffeners",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Anchor bolts M24 with leveling nuts and grout by others",
+      "Finish": "Red oxide primer + two coats enamel"
+    }
+  },
+  {
+    "c": "Structural Steel",
+    "t": "Steel Frame",
+    "u": "NOS",
+    "r": 1800,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel frame",
+      "Dimensions": "3330 x 1200 mm",
+      "Sections": "SHS 20x20x1.5 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Expansion bolts M10",
+      "Finish": "Epoxy primer"
+    }
+  },
+  {
+    "c": "Structural Steel",
+    "t": "Embedded Plates / Base Plates",
+    "u": "NOS",
+    "r": 210,
+    "s": {
+      "Description": "Fabrication and supply of embedded plates",
+      "Dimensions": "300 x 300 x 16 mm",
+      "Sections": "Plate S275 with 4 headed studs 16 x 150 mm",
+      "Welding": "Stud welding, fillet welds",
+      "Finish": "Hot-dip galvanized"
+    }
+  },
+  {
+    "c": "Structural Steel",
+    "t": "Steel Bracing & Connections",
+    "u": "TON",
+    "r": 8200,
+    "s": {
+      "Description": "Bracing, cleats and connections",
+      "Dimensions": "As per drawing",
+      "Sections": "Angles L75x75x6 mm to L100x100x10 mm, round bars 20-32 mm with turnbuckles",
+      "Plates": "Gusset plates 10-12 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Bolts Grade 8.8",
+      "Finish": "Red oxide primer + two coats enamel"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Metal Roof Sheeting",
+    "u": "SQM",
+    "r": 65,
+    "s": {
+      "Description": "Supply and installation of metal roof sheets",
+      "Dimensions": "Effective cover 1000 mm, length as required",
+      "Sections": "Trapezoidal profile 0.5 mm TCT, Z275 galvanized or PPGI",
+      "Anchors": "Self-drilling screws with EPDM washers, 5 per sqm",
+      "Finish": "PPGI 25 micron polyester",
+      "Accessories": "Ridge cap, flashing, end laps with sealant"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Insulated Sandwich Panel Roof",
+    "u": "SQM",
+    "r": 130,
+    "s": {
+      "Description": "Supply and installation of PU/PIR sandwich panel roof",
+      "Dimensions": "Panel thickness 50 mm, width 1000 mm",
+      "Sections": "Steel skins 0.5 mm, PIR core density 40 kg/m3",
+      "Anchors": "Self-drilling screws with cap",
+      "Finish": "PPGI polyester",
+      "Accessories": "Ridge, flashing, gutters, skylight strips"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Wall Cladding",
+    "u": "SQM",
+    "r": 75,
+    "s": {
+      "Description": "Supply and installation of wall cladding",
+      "Dimensions": "Height as per site",
+      "Sections": "Profiled sheet 0.5 mm over girts Z 150x2 mm",
+      "Anchors": "Self-drilling screws",
+      "Finish": "PPGI polyester",
+      "Accessories": "Corner trims, base flashing, door and window trims"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Polycarbonate Roofing",
+    "u": "SQM",
+    "r": 110,
+    "s": {
+      "Description": "Supply and installation of polycarbonate sheets",
+      "Dimensions": "Thickness 10 mm",
+      "Sections": "Twin wall UV protected, aluminium H and U profiles",
+      "Anchors": "Fixing screws with neoprene washers",
+      "Accessories": "Aluminium capping, sealant"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Aluminium Composite Panel (ACP) Cladding",
+    "u": "SQM",
+    "r": 185,
+    "s": {
+      "Description": "Supply and installation of ACP cladding",
+      "Dimensions": "4 mm panel, as per elevation drawing",
+      "Sections": "Aluminium sub-frame 40x40x2 mm",
+      "Anchors": "Stainless steel brackets and fasteners",
+      "Finish": "PVDF coated",
+      "Accessories": "Silicone joints, flashing"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Gutters & Downpipes",
+    "u": "LM",
+    "r": 70,
+    "s": {
+      "Description": "Gutter and downpipe supply and installation",
+      "Dimensions": "Gutter 300 x 150 mm, downpipe 100 mm",
+      "Sections": "Galvanized sheet 1.2 mm",
+      "Anchors": "Brackets at 1000 mm c/c",
+      "Finish": "Galvanized or PPGI"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Steel Door",
+    "u": "NOS",
+    "r": 1500,
+    "s": {
+      "Description": "Fabrication, supply and installation of steel door",
+      "Dimensions": "1000 x 2100 mm",
+      "Sections": "Frame 100x50x1.5 mm, leaf 1.2 mm sheet with stiffeners",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Frame fixed with 4 anchors per side",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Mortise lock, 3 hinges, door closer"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Fire Rated Steel Door",
+    "u": "NOS",
+    "r": 2800,
+    "s": {
+      "Description": "Fire rated steel door",
+      "Dimensions": "1000 x 2100 mm, 2 hour rating",
+      "Sections": "Frame 1.5 mm, leaf 1.2 mm with mineral wool core",
+      "Anchors": "Fixing lugs",
+      "Finish": "Powder coated",
+      "Accessories": "Panic bar, closer, intumescent seals"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Rolling Shutter",
+    "u": "SQM",
+    "r": 390,
+    "s": {
+      "Description": "Rolling shutter",
+      "Dimensions": "As per opening size",
+      "Sections": "Galvanized slats 0.8 mm, guide rails, barrel 100 mm",
+      "Anchors": "Brackets to wall",
+      "Finish": "Powder coated",
+      "Accessories": "Motor or chain operator, lock"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Steel Gate Frame (Garage Door)",
+    "u": "NOS",
+    "r": 3600,
+    "s": {
+      "Description": "Sectional or tilting garage door frame",
+      "Dimensions": "3000 x 2400 mm",
+      "Sections": "RHS 60x40x2 mm frame, 1.2 mm cladding",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Chemical anchors",
+      "Finish": "Red oxide primer + two coats enamel"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Louvres",
+    "u": "SQM",
+    "r": 290,
+    "s": {
+      "Description": "Fixed steel louvres",
+      "Dimensions": "As per opening",
+      "Sections": "Blades 100x1.5 mm at 75 mm pitch in angle frame",
+      "Anchors": "Fixing lugs",
+      "Finish": "Galvanized + powder coat"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Steel Shelving / Racks",
+    "u": "NOS",
+    "r": 950,
+    "s": {
+      "Description": "Heavy duty steel rack",
+      "Dimensions": "2400 x 600 x 2400 mm, 4 levels",
+      "Sections": "Upright 75x40x2 mm, beams 90x40x1.5 mm, shelves 0.8 mm",
+      "Anchors": "Floor plate with M10 anchors",
+      "Finish": "Powder coated"
+    }
+  },
+  {
+    "c": "Supports & Services",
+    "t": "Cable Tray",
+    "u": "LM",
+    "r": 65,
+    "s": {
+      "Description": "Supply and installation of perforated cable tray",
+      "Dimensions": "Width 300 mm, height 50 mm",
+      "Sections": "Galvanized 1.5 mm",
+      "Anchors": "Brackets at 1500 mm, threaded rods",
+      "Finish": "Hot-dip galvanized",
+      "Accessories": "Covers, bends, tees"
+    }
+  },
+  {
+    "c": "Supports & Services",
+    "t": "Duct / Pipe Support Frames",
+    "u": "TON",
+    "r": 9500,
+    "s": {
+      "Description": "Support frames for ducts, pipes and tanks",
+      "Dimensions": "As per drawing",
+      "Sections": "Angles, channels, RHS",
+      "Plates": "Base plates 10-12 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M12 chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Clamps, rollers, guides"
+    }
+  },
+  {
+    "c": "Supports & Services",
+    "t": "Equipment / Tank Support Structure",
+    "u": "TON",
+    "r": 9200,
+    "s": {
+      "Description": "Structural supports for equipment",
+      "Dimensions": "As per vendor load data",
+      "Sections": "HEB columns, IPE beams, bracing angles",
+      "Plates": "Base plates 20 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M20 anchor bolts",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat"
+    }
+  },
+  {
+    "c": "Supports & Services",
+    "t": "AC Unit Support Frame",
+    "u": "NOS",
+    "r": 420,
+    "s": {
+      "Description": "AC condenser support frame",
+      "Dimensions": "1000 x 600 x 500 mm",
+      "Sections": "Angle L50x50x5 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M12 expansion bolts",
+      "Finish": "Hot-dip galvanized",
+      "Accessories": "Rubber pads"
+    }
+  },
+  {
+    "c": "Supports & Services",
+    "t": "Signage / Billboard Structure",
+    "u": "NOS",
+    "r": 6800,
+    "s": {
+      "Description": "Steel structure for signage",
+      "Dimensions": "6000 x 3000 mm, height up to 9000 mm",
+      "Sections": "Pipe 168x6 mm column, RHS 100x50x3 mm frame",
+      "Plates": "Base plate 500x500x20 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M24 anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat"
+    }
+  },
+  {
+    "c": "Surface Treatment",
+    "t": "Sandblasting & Painting (Epoxy System)",
+    "u": "SQM",
+    "r": 48,
+    "s": {
+      "Description": "Surface preparation and painting",
+      "Dimensions": "Surface area as measured",
+      "Sections": "Sa 2.5 sandblasting",
+      "Finish": "Sandblasted Sa 2.5 + epoxy zinc-rich primer 75 micron + epoxy intermediate 100 micron + PU topcoat 50 micron",
+      "Accessories": "DFT check, certificates"
+    }
+  },
+  {
+    "c": "Surface Treatment",
+    "t": "Hot-Dip Galvanizing",
+    "u": "TON",
+    "r": 2300,
+    "s": {
+      "Description": "Hot-dip galvanizing",
+      "Dimensions": "Dipping tank size up to 12000 mm",
+      "Sections": "As per ISO 1461",
+      "Finish": "Zinc coating 85 micron minimum",
+      "Accessories": "Transport to and from galvanizing plant"
+    }
+  },
+  {
+    "c": "Surface Treatment",
+    "t": "Powder Coating",
+    "u": "SQM",
+    "r": 55,
+    "s": {
+      "Description": "Electrostatic powder coating",
+      "Dimensions": "As per item size",
+      "Finish": "Polyester powder 60-80 micron, colour as RAL chart, 200 C baking"
+    }
+  },
+  {
+    "c": "Surface Treatment",
+    "t": "Fire Proofing Paint (Intumescent)",
+    "u": "SQM",
+    "r": 90,
+    "s": {
+      "Description": "Intumescent fire proofing",
+      "Dimensions": "Fire rating 60 / 90 / 120 min",
+      "Finish": "Intumescent coating DFT as per rating"
+    }
+  },
+  {
+    "c": "Erection & Site Works",
+    "t": "Steel Erection (Labour & Crane)",
+    "u": "TON",
+    "r": 950,
+    "s": {
+      "Description": "Erection of structural steel",
+      "Dimensions": "As per drawing",
+      "Welding": "Site welding and bolting",
+      "Anchors": "Bolt tightening and grout by others",
+      "Accessories": "Crane up to 50 ton, scaffolding, touch-up paint"
+    }
+  },
+  {
+    "c": "Erection & Site Works",
+    "t": "Transportation",
+    "u": "TRIP",
+    "r": 900,
+    "s": {
+      "Description": "Transportation of fabricated steel to site",
+      "Dimensions": "Trailer up to 12000 mm"
+    }
+  },
+  {
+    "c": "Erection & Site Works",
+    "t": "Shop Drawings & Engineering",
+    "u": "LS",
+    "r": 3500,
+    "s": {
+      "Description": "Shop drawings and structural design",
+      "Accessories": "Calculation, approval drawings, as-built drawings"
+    }
+  },
+  {
+    "c": "Erection & Site Works",
+    "t": "Dismantling & Removal",
+    "u": "LS",
+    "r": 2500,
+    "s": {
+      "Description": "Dismantling and removal of existing steel",
+      "Accessories": "Cutting, loading, disposal"
+    }
+  },
+  {
+    "c": "Erection & Site Works",
+    "t": "Site Welding & Repair Works",
+    "u": "HR",
+    "r": 85,
+    "s": {
+      "Description": "Welding and repair work at site by certified welder",
+      "Welding": "Certified welder, equipment included"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Wrought Iron Decorative Gate",
+    "u": "NOS",
+    "r": 7800,
+    "s": {
+      "Description": "Fabrication, supply and installation of ornamental wrought iron gate",
+      "Dimensions": "3500 x 2200 mm",
+      "Sections": "SHS 60x60x3 mm frame, solid square bar 16x16 mm, forged scrolls and rosettes",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Heavy duty hinges on SHS 100x100x4 mm posts, M16 anchors",
+      "Finish": "Zinc primer + two coats enamel, gold or antique bronze highlights",
+      "Accessories": "Forged leaves, lockset, door stopper"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Wrought Iron Railing (Decorative)",
+    "u": "LM",
+    "r": 480,
+    "s": {
+      "Description": "Ornamental wrought iron railing",
+      "Dimensions": "Height 1000 mm",
+      "Sections": "SHS 40x40x2 mm posts at 1200 c/c, flat bar scrolls 20x6 mm, square bar 12x12 mm",
+      "Plates": "Base plate 120x120x8 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M12 chemical anchors",
+      "Finish": "Zinc primer + enamel, antique finish"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Decorative Door (Wrought Iron + Glass)",
+    "u": "NOS",
+    "r": 4200,
+    "s": {
+      "Description": "Wrought iron entrance door with glass",
+      "Dimensions": "1200 x 2400 mm",
+      "Sections": "Frame RHS 60x40x3 mm, decorative bars 12 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Frame to opening with 6 anchors",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Tempered glass 8 mm, mortise lock, handles"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Metal Wall Art / Laser Cut Panel",
+    "u": "SQM",
+    "r": 650,
+    "s": {
+      "Description": "Laser cut decorative metal panel",
+      "Dimensions": "As per design, max panel 1500 x 3000 mm",
+      "Sections": "Mild steel sheet 3 mm",
+      "Finish": "Powder coated or rust effect, optional LED backlight",
+      "Accessories": "Mounting frame and standoffs"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Garden Gazebo",
+    "u": "NOS",
+    "r": 9500,
+    "s": {
+      "Description": "Steel gazebo",
+      "Dimensions": "3000 x 3000 mm, height 3000 mm",
+      "Sections": "SHS 75x75x3 mm columns, RHS 100x50x3 mm beams, curved roof ribs",
+      "Plates": "Base plate 200x200x10 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "M12 anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Roof cover polycarbonate or fabric"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Garden Bench / Planter (Steel)",
+    "u": "NOS",
+    "r": 850,
+    "s": {
+      "Description": "Steel garden furniture",
+      "Dimensions": "1500 x 500 x 450 mm",
+      "Sections": "SHS 40x40x2 mm frame, flat bar slats 40x5 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Finish": "Galvanized + powder coat"
+    }
+  },
+  {
+    "c": "Decorative & Wrought Iron",
+    "t": "Barbecue Stand / Fireplace Hood",
+    "u": "NOS",
+    "r": 2600,
+    "s": {
+      "Description": "Steel barbecue hood or stand",
+      "Dimensions": "1500 x 800 x 2200 mm",
+      "Sections": "MS sheet 3 mm, SHS 40x40 mm frame",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Finish": "Heat resistant paint 600 C"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Window Frame (Steel)",
+    "u": "SQM",
+    "r": 420,
+    "s": {
+      "Description": "Steel window frame",
+      "Dimensions": "As per opening size",
+      "Sections": "Steel window sections 40x40 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Fixing lugs",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Glass by others, handles and hinges"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Skylight Steel Frame",
+    "u": "SQM",
+    "r": 560,
+    "s": {
+      "Description": "Skylight frame",
+      "Dimensions": "As per drawing",
+      "Sections": "RHS 60x40x3 mm frame, sloped",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "Fixing to curb, M12",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "Tempered laminated glass by others"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Collapsible / Scissor Gate",
+    "u": "SQM",
+    "r": 240,
+    "s": {
+      "Description": "Collapsible steel gate",
+      "Dimensions": "As per opening size",
+      "Sections": "Channel 20x10 mm, rivets",
+      "Anchors": "Top and bottom guide channels",
+      "Finish": "Red oxide primer + two coats enamel",
+      "Accessories": "Lock and handle"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Manhole / Trench Cover",
+    "u": "NOS",
+    "r": 420,
+    "s": {
+      "Description": "Steel manhole cover",
+      "Dimensions": "600 x 600 mm, load rated for light vehicles",
+      "Sections": "Chequered plate 6 mm with angle frame L50x50x5 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Finish": "Hot-dip galvanized",
+      "Accessories": "Lifting handles"
+    }
+  },
+  {
+    "c": "Doors, Windows & Metal Works",
+    "t": "Steel Water Tank (Rectangular)",
+    "u": "NOS",
+    "r": 8800,
+    "s": {
+      "Description": "Mild steel tank fabrication",
+      "Dimensions": "2000 x 1500 x 1500 mm, 4500 L",
+      "Sections": "MS plate 5 mm with stiffeners L50x50x5 mm",
+      "Welding": "Continuous welds, tested for leaks",
+      "Finish": "Internal epoxy food-grade, external epoxy",
+      "Accessories": "Inlet, outlet, overflow, vent and ladder"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Kitchen Steel Work (Frame / Hood)",
+    "u": "LM",
+    "r": 650,
+    "s": {
+      "Description": "Steel kitchen frame, hood or shelving",
+      "Dimensions": "As per design, depth 600 mm",
+      "Sections": "SHS 40x40x2 mm frame, SS 304 sheet 1.2 mm where specified",
+      "Welding": "TIG welding for stainless, ground and polished",
+      "Finish": "Powder coat or brushed stainless",
+      "Accessories": "Adjustable legs, edge trims"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Stainless Steel Handrail",
+    "u": "LM",
+    "r": 720,
+    "s": {
+      "Description": "Stainless steel handrail",
+      "Dimensions": "Height 1000 mm",
+      "Sections": "SS 304 pipe 50.8x1.5 mm, posts 50x50x1.5 mm, rods 12 mm",
+      "Welding": "TIG welding, polished",
+      "Anchors": "Base plate 120x120x6 mm, chemical anchors",
+      "Finish": "Satin brushed #4 or mirror #8"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Metal Table / Console Frame",
+    "u": "NOS",
+    "r": 680,
+    "s": {
+      "Description": "Steel table base",
+      "Dimensions": "1600 x 800 x 750 mm",
+      "Sections": "SHS 40x40x2 mm legs, RHS 50x25x2 mm frame",
+      "Welding": "MIG welding, ground smooth",
+      "Finish": "Powder coat, matte black",
+      "Accessories": "Leveling feet, top by others"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Metal Partition / Screen",
+    "u": "SQM",
+    "r": 480,
+    "s": {
+      "Description": "Decorative steel partition",
+      "Dimensions": "Height 2400 mm",
+      "Sections": "RHS 40x20x2 mm frame, laser cut panel 2 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Anchors": "Floor and ceiling fixings",
+      "Finish": "Powder coat"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Shop Display / Gondola Rack",
+    "u": "NOS",
+    "r": 1100,
+    "s": {
+      "Description": "Retail display rack",
+      "Dimensions": "1200 x 450 x 1800 mm",
+      "Sections": "Slotted uprights 40x40 mm, shelves 0.8 mm",
+      "Finish": "Powder coat",
+      "Accessories": "Adjustable shelves, end panels"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Reception Counter Frame",
+    "u": "NOS",
+    "r": 2400,
+    "s": {
+      "Description": "Steel counter structure",
+      "Dimensions": "2400 x 700 x 1100 mm",
+      "Sections": "SHS 50x50x2 mm frame, plates 2 mm",
+      "Welding": "Fillet welds, E7018/E6013 electrodes, all joints ground smooth",
+      "Finish": "Powder coat or SS cladding",
+      "Accessories": "Top by others"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Staircase Handrail with Glass Balustrade",
+    "u": "LM",
+    "r": 950,
+    "s": {
+      "Description": "Steel and glass balustrade",
+      "Dimensions": "Height 1000 mm",
+      "Sections": "SS or MS posts 50x50 mm, top rail 50 mm, glass 12 mm tempered clamps",
+      "Anchors": "Base plate, M12 chemical anchors",
+      "Finish": "Powder coat or SS satin"
+    }
+  },
+  {
+    "c": "Interior & Furniture Metalwork",
+    "t": "Wardrobe / Closet Steel Frame",
+    "u": "NOS",
+    "r": 1800,
+    "s": {
+      "Description": "Steel wardrobe frame",
+      "Dimensions": "2400 x 600 x 2400 mm",
+      "Sections": "SHS 25x25x1.5 mm, MS sheet 1 mm",
+      "Finish": "Powder coat",
+      "Accessories": "Hanging rail, shelves"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Parking Shade (Pyramid / Umbrella)",
+    "u": "NOS",
+    "r": 4200,
+    "s": {
+      "Description": "Single post umbrella shade",
+      "Dimensions": "4000 x 4000 mm",
+      "Sections": "Pipe 168x5 mm post, RHS 50x50 mm arms",
+      "Plates": "Base plate 400x400x16 mm",
+      "Welding": "MIG/MAG welding, full penetration where structural, welds ground smooth",
+      "Anchors": "M20 chemical anchors",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat",
+      "Accessories": "HDPE or PVC membrane"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Steel Awning (Window / Door)",
+    "u": "NOS",
+    "r": 1500,
+    "s": {
+      "Description": "Window or door awning",
+      "Dimensions": "1500 x 800 mm",
+      "Sections": "Angle L40x40x4 mm frame, sheet 1.2 mm",
+      "Anchors": "M10 anchors",
+      "Finish": "Epoxy primer + gloss paint"
+    }
+  },
+  {
+    "c": "Roofing & Cladding",
+    "t": "Roof Access Hatch & Ladder",
+    "u": "NOS",
+    "r": 3200,
+    "s": {
+      "Description": "Roof hatch with fixed ladder",
+      "Dimensions": "800 x 800 mm",
+      "Sections": "MS plate 3 mm, ladder flat bar 50x8 mm",
+      "Finish": "Hot-dip galvanized 85 micron + epoxy primer + PU topcoat"
+    }
+  }
 ];
-
 
 function def() {
   return {
@@ -816,7 +1917,7 @@ function def() {
       notes: [
         "Crane and lifting operations shall be provided and carried out by the Client.",
         "Water and electricity at the site shall be provided by the Client.",
-        "All other civil works, including concrete works, excavation, backfilling, foundations, grouting, and any related civil activities, are excluded from this quotation and shall be carried out by the Client.",
+        "All other civil works, including concrete works, excavation, backfilling, foundations, grouting, and any related civil activities, are excluded from this quotation and shall be under the Client's responsibility.",
       ].join("\n"),
       intro: "With reference to the above subject, we are very pleased to submit our offer for fabrication, supplying and installation of Steel Works.",
       sigCo: "Maaden Steel Works W.L.L.",
@@ -826,7 +1927,7 @@ function def() {
       signer: "",
       otMult: 1,
       otMultV2: true,
-      catalogV2: true,
+      catalogV3: true,
       hoursDay: 8,
       mDays: 30,
       wkDays: 7,
@@ -894,11 +1995,11 @@ function ensure() {
     if (!db.settings.pin) db.settings.pin = "Maaden123@";
     db.settings.pinDefV1 = true;
   }
-  if (!db.settings.catalogV2) {
-    if (!Array.isArray(db.catalog) || db.catalog.length <= 7) {
+  if (!db.settings.catalogV3) {
+    if (!Array.isArray(db.catalog) || db.catalog.length <= 20) {
       db.catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
     }
-    db.settings.catalogV2 = true;
+    db.settings.catalogV3 = true;
   }
   for (const k of Object.keys(base.settings)) {
     if (db.settings[k] === undefined || db.settings[k] === null) {
@@ -1530,7 +2631,7 @@ function renderStudio(m) {
         <td><input class="qi-q" data-idx="${idx}" type="number" step="0.01" min="0" value="${esc(it.q ?? 1)}" /></td>
         <td><input class="qi-r" data-idx="${idx}" type="number" step="0.01" min="0" value="${esc(it.r ?? 0)}" /></td>
         <td class="num" id="qRowTot_${idx}"><strong>${money(rowTot)}</strong></td>
-        <td class="ctr"><button type="button" class="btn btn-sm btn-red qi-del" data-idx="${idx}">&times;</button></td>
+        <td class="ctr"><div class="rowflex" style="justify-content:center"><button type="button" class="btn btn-sm qi-savecat" data-idx="${idx}" title="Save to catalog">Cat</button><button type="button" class="btn btn-sm btn-red qi-del" data-idx="${idx}">&times;</button></div></td>
       </tr>`;
     }).join("");
     updateQTotalsOnly();
@@ -1561,6 +2662,21 @@ function renderStudio(m) {
   };
 
   $("qItemsBody").onclick = (e) => {
+    const sc = e.target.closest(".qi-savecat");
+    if (sc) {
+      const it = q.items[Number(sc.dataset.idx)];
+      if (!it || !(it.t || "").trim()) return alert("Enter item description/title first.");
+      db.catalog.push({
+        c: "Structural Steel",
+        t: it.t.trim(),
+        u: it.u || "NOS",
+        r: round2(Number(it.r || 0)),
+        s: { Description: it.desc || it.t.trim(), Dimensions: it.dim || "", Sections: it.sec || "", Anchors: it.anc || "", Finish: it.fin || "" },
+      });
+      save();
+      alert(`Saved "${it.t.trim()}" to Item Catalog.`);
+      return;
+    }
     const b = e.target.closest(".qi-del");
     if (!b) return;
     q.items.splice(Number(b.dataset.idx), 1);
@@ -2108,7 +3224,7 @@ function renderInvEdit(m) {
       </div>
     </div>
     <div class="card">
-      <div class="toolbar"><h3 style="margin:0;">Invoice Items</h3><button class="btn btn-sm btn-pri" id="ivAddRow">+ Add Row</button></div>
+      <div class="toolbar"><h3 style="margin:0;">Invoice Items</h3><div class="rowflex">${inv.projectId ? `<button class="btn btn-sm" id="ivPctBtn">Add % of contract</button><button class="btn btn-sm" id="ivCopyQBtn">Copy quotation items</button>` : ""}<button class="btn btn-sm btn-pri" id="ivAddRow">+ Add Row</button></div></div>
       <div class="tscroll"><table class="tbl"><thead><tr><th style="width:40px;">No.</th><th>Description</th><th style="width:90px;">Unit</th><th style="width:90px;">Qty</th><th style="width:110px;">Unit Price</th><th class="num" style="width:110px;">Total</th><th style="width:50px;"></th></tr></thead><tbody id="ivBody"></tbody></table></div>
       <div class="totbox" id="ivTotBox"></div>
     </div>
@@ -2150,6 +3266,28 @@ function renderInvEdit(m) {
     paintInvRows();
   };
   $("ivAddRow").onclick = () => { inv.items.push({ t: "", u: "NOS", q: 1, r: 0 }); save(); paintInvRows(); };
+  if ($("ivPctBtn")) {
+    $("ivPctBtn").onclick = () => {
+      const pr = db.projects.find((p) => p.id === inv.projectId);
+      if (!pr) return;
+      const pct = Number(prompt("Percentage of net contract value (e.g. 40):", "40") || 0);
+      if (pct <= 0) return;
+      const net = Number(pr.net ?? pr.value ?? 0);
+      inv.items.push({ t: `${pct}% of contract value (${pr.quoteRef || pr.name})`, u: "LS", q: 1, r: round2((net * pct) / 100) });
+      save();
+      paintInvRows();
+    };
+  }
+  if ($("ivCopyQBtn")) {
+    $("ivCopyQBtn").onclick = () => {
+      const pr = db.projects.find((p) => p.id === inv.projectId);
+      const q = pr && db.quotes.find((x) => x.id === pr.quoteId);
+      if (!q || !q.items || !q.items.length) return alert("No linked quotation items found for this project.");
+      inv.items.push(...q.items.map((it) => ({ t: it.t || itemDescText(it).split("\n")[0], u: it.u || "NOS", q: Number(it.q || 1), r: Number(it.r || 0) })));
+      save();
+      paintInvRows();
+    };
+  }
   [["iv_title", "title"], ["iv_no", "no"], ["iv_type", "type"], ["iv_date", "date"], ["iv_client", "client"], ["iv_proj", "projectId"], ["iv_days", "days", 1], ["iv_vat", "vat", 1], ["iv_disc", "disc", 1], ["iv_notes", "notes"]].forEach(([id, k, num]) => {
     $(id).oninput = () => {
       inv[k] = num ? Number($(id).value || 0) : ($(id).value || (k === "projectId" ? null : ""));
@@ -2780,6 +3918,36 @@ function manageCats() {
   };
 }
 
+function printPettyStmt() {
+  const cur = S().currency || "Q.R.";
+  const pb = pettyBalance();
+  const list = [];
+  for (const e of db.expenses) {
+    if (e.kind === "topup" || e.src === "Petty cash") {
+      list.push({ date: e.date || "", desc: e.desc || e.kind, cat: e.kind === "topup" ? "Top-up" : (e.cat || "Other"), inAmt: e.kind === "topup" ? Number(e.amount || 0) : 0, outAmt: e.kind === "topup" ? 0 : Number(e.amount || 0) });
+    }
+  }
+  for (const p of db.purchases) {
+    if (p.type === "cash" && p.src === "Petty cash") list.push({ date: p.date, desc: `${p.no} (${p.supplier || ""})`, cat: p.cat || "Materials", inAmt: 0, outAmt: purTotals(p).tot });
+  }
+  for (const sp of db.spay) {
+    if (sp.src === "Petty cash") list.push({ date: sp.date, desc: `Supplier payment (${sp.supplier || ""})`, cat: "Supplier Pay", inAmt: 0, outAmt: Number(sp.amount || 0) });
+  }
+  for (const pr of db.payroll) {
+    if (pr.paid && pr.src === "Petty cash" && pr.snap) {
+      const w = db.workers.find((x) => x.id === pr.workerId);
+      list.push({ date: pr.paidDate || (pr.month + "-28"), desc: `Salary ${pr.month} (${w ? w.name : "Worker"})`, cat: "Salaries", inAmt: 0, outAmt: Number(pr.snap.net || 0) });
+    }
+  }
+  list.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  let run = 0;
+  const rows = list.map((x) => {
+    run = round2(run + x.inAmt - x.outAmt);
+    return [dstr(x.date), esc(x.cat), esc(x.desc), x.inAmt ? money(x.inAmt) : "-", x.outAmt ? money(x.outAmt) : "-", `<strong>${money(run)}</strong>`];
+  });
+  printDoc(`<div class="p-title">Petty Cash Statement</div>${infoTbl([["Date:", dstr(todayS())], ["Currency:", cur]])}${ledgerTbl([{ label: "Date" }, { label: "Category" }, { label: "Description" }, { label: "In", cls: "num" }, { label: "Out", cls: "num" }, { label: "Balance", cls: "num" }], rows.length ? rows : [["-", "-", "No petty cash movements", "-", "-", "0.00"]], ["", "", "Closing Petty Cash Balance", "", "", money(pb)])}`);
+}
+
 function renderPetty(m) {
   const cur = S().currency || "Q.R.";
   const pb = pettyBalance();
@@ -2846,6 +4014,7 @@ function renderPetty(m) {
       <div class="ph-actions">
         <button class="btn btn-grn" onclick="editExp('topup')">+ Top up Petty Cash</button>
         <button class="btn btn-org" onclick="editExp('expense')">+ New Expense</button>
+        <button class="btn btn-pri" onclick="printPettyStmt()">Print petty cash statement</button>
         <button class="btn" onclick="manageCats()">Manage Categories</button>
       </div>
     </div>
@@ -3013,6 +4182,31 @@ function computeReportData() {
   };
 }
 
+function exportReportCsv() {
+  const r = computeReportData();
+  const lines = [
+    ["Metric", `Amount (${r.cur})`],
+    ["Sales Invoiced", r.salesTotal.toFixed(2)],
+    ["Total Company Costs", r.costsTotal.toFixed(2)],
+    ["Net Profit", r.netProfit.toFixed(2)],
+    ["Cash Received", r.cashInCo.toFixed(2)],
+    ["Cash Out (Company + Petty)", (r.outCo + r.outPetty).toFixed(2)],
+    [],
+    ["Cost Category", `Amount (${r.cur})`],
+    ...Object.entries(r.catMap).map(([c, v]) => [c, Number(v).toFixed(2)]),
+    [],
+    ["Client", "Invoices", "Billed", "Collected", "Balance"],
+    ...Object.entries(r.byClient).map(([cl, v]) => [cl, v.count, v.billed.toFixed(2), v.paid.toFixed(2), v.bal.toFixed(2)]),
+  ];
+  const csv = "\uFEFF" + lines.map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `maaden-report-${todayS()}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
 function renderReports(m) {
   const r = computeReportData();
   const margin = r.salesTotal > 0 ? round2((r.netProfit / r.salesTotal) * 100) : 0;
@@ -3020,7 +4214,7 @@ function renderReports(m) {
   m.innerHTML = `
     <div class="ph">
       <div><h1>Accounting Reports</h1><div class="sub">Company Profit &amp; Loss, Cash Flow, Receivables &amp; Supplier Payables (${r.cur})</div></div>
-      <div class="ph-actions"><button class="btn btn-pri" onclick="printReport()">Print Report PDF</button></div>
+      <div class="ph-actions"><button class="btn" onclick="exportReportCsv()">Export CSV</button><button class="btn btn-pri" onclick="printReport()">Print / PDF</button></div>
     </div>
 
     <div class="card">
@@ -3438,6 +4632,22 @@ function unpayPayroll(wid, mo) {
   render();
 }
 
+function markAllPaid(mo) {
+  const unpaid = db.workers.filter((w) => !getOrMakePayroll(w.id, mo).paid);
+  if (!unpaid.length) return alert("All workers are already marked paid for this month.");
+  const src = confirm("Pay all unpaid salaries from Company account? (Cancel to pay from Petty cash)") ? "Company" : "Petty cash";
+  const pd = todayS();
+  for (const w of unpaid) {
+    const pr = getOrMakePayroll(w.id, mo);
+    pr.paid = true;
+    pr.paidDate = pd;
+    pr.src = src;
+    pr.snap = calcPayRow(w, pr, mo);
+  }
+  save();
+  render();
+}
+
 function wPayroll() {
   const cur = S().currency || "Q.R.";
   const mo = curPayMonth;
@@ -3489,6 +4699,7 @@ function wPayroll() {
         </div>
         <div class="ph-actions">
           <strong style="margin-right:8px">Total Net: <span id="prTotNet" style="color:var(--navy)">${money(totNet)} ${cur}</span></strong>
+          <button class="btn btn-grn" onclick="markAllPaid('${mo}')">Mark all unpaid as paid</button>
           <button class="btn btn-pri" onclick="printPaySheet('${mo}')">Print Month Payroll</button>
         </div>
       </div>
@@ -4033,7 +5244,7 @@ function editCatItem(idx = null) {
 function resetDefaultCatalog() {
   if (!confirm("Restore default divided steel fabrication Item Catalog? Existing custom prices will be replaced.")) return;
   db.catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
-  S().catalogV2 = true;
+  S().catalogV3 = true;
   save();
   render();
 }
