@@ -763,7 +763,8 @@ function def() {
       invNotes: "Payment due within credit terms.",
       pay: "40% Advance Payment, 40% Upon Delivery, 20% Upon Installation.",
       terms: "",
-      pin: "",
+      pin: "Maaden123@",
+      pinDefV1: true,
       logo: "",
       valid: "This proposal is valid for 10 days from the above noted date. Any extension of validity by MAADEN must be in writing.",
       payment: "40% Advance Payment, 40% Upon Delivery, 20% Upon Installation.",
@@ -845,12 +846,16 @@ function ensure() {
   const base = def();
   if (!db || typeof db !== "object") db = base;
   if (!db.settings || typeof db.settings !== "object") db.settings = {};
-  // One-time migration MUST run before copying otMultV2 default from def()
+  // One-time migration MUST run before copying otMultV2/pinDefV1 defaults from def()
   if (!db.settings.otMultV2) {
     if (Number(db.settings.otMult) === 1.25 || db.settings.otMult === undefined) {
       db.settings.otMult = 1;
     }
     db.settings.otMultV2 = true;
+  }
+  if (!db.settings.pinDefV1) {
+    if (!db.settings.pin) db.settings.pin = "Maaden123@";
+    db.settings.pinDefV1 = true;
   }
   for (const k of Object.keys(base.settings)) {
     if (db.settings[k] === undefined || db.settings[k] === null) {
@@ -4048,10 +4053,12 @@ function renderSettings(m) {
       save();
     });
   });
-  $("setPinIn").addEventListener("change", () => {
+  const savePin = () => {
     S().pin = $("setPinIn").value.trim();
     save();
-  });
+  };
+  $("setPinIn").addEventListener("input", savePin);
+  $("setPinIn").addEventListener("change", savePin);
   $("impFile").addEventListener("change", (e) => {
     if (e.target.files && e.target.files[0]) impBackup(e.target.files[0]);
   });
