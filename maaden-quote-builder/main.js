@@ -149,6 +149,32 @@ if (!gotLock) {
     }
   });
 
+  ipcMain.handle("maaden-save-file", async (event, opts) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    if (!win) return { ok: false };
+    const ext = String((opts && opts.ext) || "json").replace(/[^a-z0-9]/gi, "") || "json";
+    const filterName = String((opts && opts.filterName) || "File");
+    const clean =
+      String((opts && opts.defaultName) || `maaden-export.${ext}`)
+        .replace(/[\\/:*?"<>|]+/g, "-")
+        .trim() || `maaden-export.${ext}`;
+    const defaultPath = path.join(app.getPath("downloads"), clean);
+    const saveRes = await dialog.showSaveDialog(win, {
+      title: `Save ${filterName}`,
+      defaultPath,
+      filters: [{ name: filterName, extensions: [ext] }],
+    });
+    if (saveRes.canceled || !saveRes.filePath) return { ok: false, canceled: true };
+    try {
+      fs.writeFileSync(saveRes.filePath, String((opts && opts.content) || ""), "utf8");
+      shell.showItemInFolder(saveRes.filePath);
+      return { ok: true, filePath: saveRes.filePath };
+    } catch (err) {
+      await dialog.showErrorBox("Save File Error", String(err && err.message ? err.message : err));
+      return { ok: false, error: String(err) };
+    }
+  });
+
   function setupMenu() {
     if (process.platform === "darwin") {
       const tpl = [
