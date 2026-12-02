@@ -89,17 +89,24 @@ if (!gotLock) {
       const s = S();
       return { head: ART_HEAD(LOGO_WHITE), foot: ART_FOOT(s) };
     })()`);
-    const headerTemplate = `<!DOCTYPE html><html><head><style>*{margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;width:100%;height:37mm;background:transparent}svg{width:100%;height:35mm;display:block}</style></head><body>${art.head}</body></html>`;
-    const footerTemplate = `<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;width:100%;height:36mm;position:relative;font-family:Arial,Helvetica,sans-serif;background:transparent}.pgnum{position:absolute;top:2mm;right:14mm;font-size:9pt;font-weight:700;color:#1b4a8a;z-index:2}svg{position:absolute;left:0;bottom:0;width:100%;height:36mm;display:block;z-index:1}</style></head><body><div class="pgnum">Page | <span class="pageNumber"></span> of <span class="totalPages"></span></div>${art.foot}</body></html>`;
-    return win.webContents.printToPDF({
-      printBackground: true,
-      pageSize: "A4",
-      preferCSSPageSize: false,
-      margins: { top: 37 / 25.4, bottom: 36 / 25.4, left: 0, right: 0 },
-      displayHeaderFooter: true,
-      headerTemplate,
-      footerTemplate,
-    });
+    const headSvg = art.head.replace("<svg ", '<svg style="width:100%;height:35mm;display:block" ');
+    const footSvg = art.foot.replace("<svg ", '<svg style="width:100%;height:34mm;display:block;position:absolute;left:0;bottom:0" ');
+    const headerTemplate = `<div style="width:100%;height:35mm;margin:0;padding:0;background:transparent;-webkit-print-color-adjust:exact;print-color-adjust:exact">${headSvg}</div>`;
+    const footerTemplate = `<div style="width:100%;height:36mm;margin:0;padding:0;position:relative;background:transparent;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="position:absolute;top:0.5mm;right:14mm;font-size:9pt;font-weight:700;color:#1b4a8a;z-index:2">Page | <span class="pageNumber"></span> of <span class="totalPages"></span></div>${footSvg}</div>`;
+    win.setBackgroundColor("#ffffff");
+    try {
+      return await win.webContents.printToPDF({
+        printBackground: true,
+        pageSize: "A4",
+        preferCSSPageSize: false,
+        margins: { top: 42 / 25.4, bottom: 38 / 25.4, left: 0, right: 0 },
+        displayHeaderFooter: true,
+        headerTemplate,
+        footerTemplate,
+      });
+    } finally {
+      win.setBackgroundColor("#f0f4fa");
+    }
   }
 
   ipcMain.handle("maaden-save-pdf", async (event, suggestedName) => {
