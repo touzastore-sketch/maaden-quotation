@@ -84,6 +84,24 @@ if (!gotLock) {
     pWin.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(buildPromptHtml(arg.message, arg.defaultValue)));
   });
 
+  async function renderMaadenPDF(win) {
+    const art = await win.webContents.executeJavaScript(`(() => {
+      const s = S();
+      return { head: ART_HEAD(LOGO_WHITE), foot: ART_FOOT(s) };
+    })()`);
+    const headerTemplate = `<!DOCTYPE html><html><head><style>*{margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;width:100%;height:37mm;background:transparent}svg{width:100%;height:35mm;display:block}</style></head><body>${art.head}</body></html>`;
+    const footerTemplate = `<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;width:100%;height:36mm;position:relative;font-family:Arial,Helvetica,sans-serif;background:transparent}.pgnum{position:absolute;top:2mm;right:14mm;font-size:9pt;font-weight:700;color:#1b4a8a;z-index:2}svg{position:absolute;left:0;bottom:0;width:100%;height:36mm;display:block;z-index:1}</style></head><body><div class="pgnum">Page | <span class="pageNumber"></span> of <span class="totalPages"></span></div>${art.foot}</body></html>`;
+    return win.webContents.printToPDF({
+      printBackground: true,
+      pageSize: "A4",
+      preferCSSPageSize: false,
+      margins: { top: 37 / 25.4, bottom: 36 / 25.4, left: 0, right: 0 },
+      displayHeaderFooter: true,
+      headerTemplate,
+      footerTemplate,
+    });
+  }
+
   ipcMain.handle("maaden-save-pdf", async (event, suggestedName) => {
     const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
     if (!win) return { ok: false };
@@ -114,10 +132,7 @@ if (!gotLock) {
     });
     if (saveRes.canceled || !saveRes.filePath) return { ok: false, canceled: true };
     try {
-      const pdfBuf = await win.webContents.printToPDF({
-        printBackground: true,
-        preferCSSPageSize: true,
-      });
+      const pdfBuf = await renderMaadenPDF(win);
       fs.writeFileSync(saveRes.filePath, pdfBuf);
       await shell.openPath(saveRes.filePath);
       return { ok: true, filePath: saveRes.filePath };
@@ -196,10 +211,7 @@ if (!gotLock) {
             })()
           `);
           await new Promise((r) => setTimeout(r, 400));
-          const buf = await mainWindow.webContents.printToPDF({
-            printBackground: true,
-            preferCSSPageSize: true,
-          });
+          const buf = await renderMaadenPDF(mainWindow);
           fs.writeFileSync(process.env.MAADEN_TEST_PDF_OUT, buf);
           console.log("MAADEN_TEST_PDF_OUT_OK", buf.length);
           app.exit(0);
