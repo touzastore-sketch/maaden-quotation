@@ -6,3 +6,7 @@ contextBridge.exposeInMainWorld("__maadenPrompt", (message, defaultValue) =>
     defaultValue: String(defaultValue ?? ""),
   })
 );
+
+contextBridge.exposeInMainWorld("__maadenSavePDF", (suggestedName) =>
+  ipcRenderer.invoke("maaden-save-pdf", String(suggestedName || "Maaden-Document"))
+);

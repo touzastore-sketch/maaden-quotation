@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require("electron");
+const fs = require("fs");
 const path = require("path");
 
 const gotLock = app.requestSingleInstanceLock();
@@ -83,6 +84,49 @@ if (!gotLock) {
     pWin.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(buildPromptHtml(arg.message, arg.defaultValue)));
   });
 
+  ipcMain.handle("maaden-save-pdf", async (event, suggestedName) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    if (!win) return { ok: false };
+    const clean = String(suggestedName || "Maaden-Document")
+      .replace(/[\\/:*?"<>|]+/g, "-")
+      .replace(/\s+/g, " ")
+      .trim() || "Maaden-Document";
+    const fileName = clean.toLowerCase().endsWith(".pdf") ? clean : clean + ".pdf";
+    const choice = await dialog.showMessageBox(win, {
+      type: "question",
+      title: "Maaden Steel Works — PDF / Print",
+      message: `Export "${fileName}"`,
+      detail: "Choose whether to save directly as a PDF file or send to a printer.",
+      buttons: ["Save as PDF", "Print to Printer", "Cancel"],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    if (choice.response === 2) return { ok: false, canceled: true };
+    if (choice.response === 1) {
+      win.webContents.print({ silent: false, printBackground: true });
+      return { ok: true, printed: true };
+    }
+    const defaultPath = path.join(app.getPath("downloads"), fileName);
+    const saveRes = await dialog.showSaveDialog(win, {
+      title: "Save PDF",
+      defaultPath,
+      filters: [{ name: "PDF Document", extensions: ["pdf"] }],
+    });
+    if (saveRes.canceled || !saveRes.filePath) return { ok: false, canceled: true };
+    try {
+      const pdfBuf = await win.webContents.printToPDF({
+        printBackground: true,
+        preferCSSPageSize: true,
+      });
+      fs.writeFileSync(saveRes.filePath, pdfBuf);
+      await shell.openPath(saveRes.filePath);
+      return { ok: true, filePath: saveRes.filePath };
+    } catch (err) {
+      await dialog.showErrorBox("PDF Export Error", String(err && err.message ? err.message : err));
+      return { ok: false, error: String(err) };
+    }
+  });
+
   function setupMenu() {
     if (process.platform === "darwin") {
       const tpl = [
@@ -107,7 +151,9 @@ if (!gotLock) {
 
   function createWindow() {
     setupMenu();
+    const isPdfTest = Boolean(process.env.MAADEN_TEST_PDF_OUT);
     mainWindow = new BrowserWindow({
+      show: !isPdfTest,
       width: 1366,
       height: 860,
       minWidth: 1000,
@@ -125,13 +171,44 @@ if (!gotLock) {
       },
     });
     mainWindow.setMenuBarVisibility(false);
-    mainWindow.maximize();
+    if (!isPdfTest) mainWindow.maximize();
     mainWindow.on("page-title-updated", (e) => e.preventDefault());
     mainWindow.webContents.on("will-navigate", (e, url) => {
       if (!url.startsWith("file:")) e.preventDefault();
     });
     mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     mainWindow.loadFile(path.join(__dirname, "index.html"));
+    if (isPdfTest) {
+      mainWindow.webContents.once("did-finish-load", async () => {
+        try {
+          await mainWindow.webContents.executeJavaScript(`
+            (() => {
+              window.__maadenSavePDF = null;
+              window.print = () => {};
+              db.quotes.push({
+                id: 1, ref: 'MQS-TEST-01', date: '2026-12-02', client: 'Al Wakra Trading W.L.L.',
+                project: 'Steel Warehouse', loc: 'Doha', subject: 'Steel Works',
+                title: 'Proposal Offer', currency: 'Q.R.', vat: 0, disc: 500, discNote: 'Special Discount',
+                items: [{ t: 'HEB 200 Steel Beams', desc: 'Fabrication and installation', u: 'TON', q: 10, r: 4500 }],
+                status: 'Draft'
+              });
+              pdf(1);
+            })()
+          `);
+          await new Promise((r) => setTimeout(r, 400));
+          const buf = await mainWindow.webContents.printToPDF({
+            printBackground: true,
+            preferCSSPageSize: true,
+          });
+          fs.writeFileSync(process.env.MAADEN_TEST_PDF_OUT, buf);
+          console.log("MAADEN_TEST_PDF_OUT_OK", buf.length);
+          app.exit(0);
+        } catch (err) {
+          console.error("MAADEN_TEST_PDF_OUT_ERR", err);
+          app.exit(1);
+        }
+      });
+    }
   }
 
   app.on("second-instance", () => {
