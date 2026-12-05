@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-windows-exe:
     runs-on: windows-latest
@@ -33,13 +36,26 @@ jobs:
           if (-not (Test-Path "dist\Maaden-Steel-Works-Setup.exe")) { throw "Missing Setup EXE" }
           if (-not (Test-Path "dist\Maaden-Steel-Works-Portable.exe")) { throw "Missing Portable EXE" }
 
-      - name: Upload Maaden Steel Works EXEs
-        uses: actions/upload-artifact@v4
-        with:
-          name: Maaden-Steel-Works-Windows-EXE
-          path: maaden-quote-builder/dist/*.exe
+      - name: Publish EXEs to GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "latest"
+          $notes = "Updated build from commit $env:GITHUB_SHA"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
+            gh release upload $tag "dist\Maaden-Steel-Works-Setup.exe" "dist\Maaden-Steel-Works-Portable.exe" --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
+          } else {
+            gh release create $tag "dist\Maaden-Steel-Works-Setup.exe" "dist\Maaden-Steel-Works-Portable.exe" --title "Maaden Steel Works Latest" --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          }
 
   build-mac-app:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     defaults:
       run:
@@ -59,10 +75,13 @@ jobs:
       - name: Build Maaden Steel Works Mac App (.dmg/.zip)
         run: npm run dist:mac
 
-      - name: Upload Maaden Steel Works Mac App
-        uses: actions/upload-artifact@v4
-        with:
-          name: Maaden-Steel-Works-Mac-App
-          path: |
-            maaden-quote-builder/dist/*.dmg
-            maaden-quote-builder/dist/*.zip
+      - name: Publish Mac App to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest dist/*.dmg dist/*.zip --clobber
+          else
+            gh release create latest dist/*.dmg dist/*.zip --title "Maaden Steel Works Latest" --notes "Updated build from commit $GITHUB_SHA"
+          fi
