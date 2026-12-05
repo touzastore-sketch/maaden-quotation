@@ -41,6 +41,46 @@ if (!gotLock) {
     </body></html>`;
   }
 
+  ipcMain.on("maaden-alert", (event, msg) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    try {
+      dialog.showMessageBoxSync(win || undefined, {
+        type: "info",
+        title: "Maaden Steel Works",
+        message: String(msg || ""),
+        buttons: ["OK"],
+      });
+    } finally {
+      if (win && !win.isDestroyed()) {
+        win.focus();
+        event.sender.focus();
+      }
+      event.returnValue = true;
+    }
+  });
+
+  ipcMain.on("maaden-confirm", (event, msg) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    let ok = false;
+    try {
+      const idx = dialog.showMessageBoxSync(win || undefined, {
+        type: "question",
+        title: "Maaden Steel Works",
+        message: String(msg || ""),
+        buttons: ["OK", "Cancel"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      ok = idx === 0;
+    } finally {
+      if (win && !win.isDestroyed()) {
+        win.focus();
+        event.sender.focus();
+      }
+      event.returnValue = ok;
+    }
+  });
+
   ipcMain.on("maaden-prompt", (event, arg) => {
     const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
     let result = null;
@@ -78,6 +118,10 @@ if (!gotLock) {
     pWin.once("closed", () => {
       if (!done) {
         done = true;
+        if (win && !win.isDestroyed()) {
+          win.focus();
+          event.sender.focus();
+        }
         event.returnValue = result;
       }
     });

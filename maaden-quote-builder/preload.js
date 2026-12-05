@@ -1,5 +1,13 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
+contextBridge.exposeInMainWorld("__maadenAlert", (message) =>
+  ipcRenderer.sendSync("maaden-alert", String(message || ""))
+);
+
+contextBridge.exposeInMainWorld("__maadenConfirm", (message) =>
+  ipcRenderer.sendSync("maaden-confirm", String(message || ""))
+);
+
 contextBridge.exposeInMainWorld("__maadenPrompt", (message, defaultValue) =>
   ipcRenderer.sendSync("maaden-prompt", {
     message: String(message || ""),
