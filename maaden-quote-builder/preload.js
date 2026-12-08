@@ -27,3 +27,12 @@ contextBridge.exposeInMainWorld("__maadenSaveFile", (opts) =>
     ext: String((opts && opts.ext) || "json"),
   })
 );
+
+contextBridge.exposeInMainWorld("__maadenScanInvoice", (opts) =>
+  ipcRenderer.invoke("maaden-scan-invoice", {
+    dataUrl: String((opts && opts.dataUrl) || ""),
+    fileName: String((opts && opts.fileName) || "invoice.jpg"),
+    mime: String((opts && opts.mime) || "image/jpeg"),
+    aiKey: String((opts && opts.aiKey) || ""),
+  })
+);

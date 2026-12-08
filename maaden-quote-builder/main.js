@@ -1,5 +1,8 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require("electron");
+const { execFile } = require("child_process");
 const fs = require("fs");
+const https = require("https");
+const os = require("os");
 const path = require("path");
 
 const gotLock = app.requestSingleInstanceLock();
@@ -216,6 +219,237 @@ if (!gotLock) {
     } catch (err) {
       await dialog.showErrorBox("Save File Error", String(err && err.message ? err.message : err));
       return { ok: false, error: String(err) };
+    }
+  });
+
+  function execAsync(cmd, args, timeoutMs = 45000) {
+    return new Promise((resolve, reject) => {
+      execFile(cmd, args, { maxBuffer: 12 * 1024 * 1024, timeout: timeoutMs }, (err, stdout, stderr) => {
+        if (err) reject(new Error(stderr || err.message));
+        else resolve(String(stdout || "").trim());
+      });
+    });
+  }
+
+  function scanWithGemini(base64Data, mimeType, apiKey) {
+    return new Promise((resolve, reject) => {
+      const prompt =
+        'Extract supplier invoice fields as pure JSON (no markdown) with keys: ' +
+        '{"supplier":"","phone":"","no":"","date":"YYYY-MM-DD","type":"cash or credit",' +
+        '"category":"Materials|Labour|Subcontract|Transport|Equipment & tools|Fuel|Site expenses|Office|Other",' +
+        '"vat":0,"items":[{"t":"","u":"NOS","q":1,"r":0}],"total":0,"notes":""}. ' +
+        'Normalize dates to YYYY-MM-DD, ensure q*r equals line amount, and handle Arabic/English handwritten text carefully.';
+      const body = JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType || "image/jpeg", data: base64Data } },
+            ],
+          },
+        ],
+        generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+      });
+      const req = https.request(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        { method: "POST", headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) }, timeout: 20000 },
+        (res) => {
+          let raw = "";
+          res.on("data", (d) => (raw += d));
+          res.on("end", () => {
+            try {
+              const j = JSON.parse(raw);
+              const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+              const clean = txt.replace(/^```json\s*|```$/gi, "").trim();
+              resolve(JSON.parse(clean));
+            } catch (e) {
+              reject(e);
+            }
+          });
+        }
+      );
+      req.on("error", reject);
+      req.on("timeout", () => { req.destroy(new Error("AI request timeout")); });
+      req.write(body);
+      req.end();
+    });
+  }
+
+  async function scanMacVision(filePath, isPdf) {
+    const jxaPath = path.join(os.tmpdir(), `maaden_ocr_${process.pid}_${Date.now()}.jxa`);
+    const jxaCode = `
+ObjC.import('Foundation'); ObjC.import('AppKit'); ObjC.import('CoreImage'); ObjC.import('Vision'); ObjC.import('PDFKit');
+function run(argv) {
+  var fp = argv[0], isPdf = argv[1] === '1', ctx = $.CIContext.context, out = [], embeddedText = '';
+  function ocrCG(cg) {
+    var req = $.VNRecognizeTextRequest.alloc.initWithCompletionHandler(function(r) {
+      var res = r.results, n = res ? res.count : 0;
+      for (var i = 0; i < n; i++) {
+        var o = res.objectAtIndex(i), cand = o.topCandidates(1);
+        if (cand && cand.count > 0) {
+          var b = o.boundingBox;
+          out.push({ text: ObjC.unwrap(cand.objectAtIndex(0).string), x: +b.origin.x.toFixed(3), y: +b.origin.y.toFixed(3), w: +b.size.width.toFixed(3), h: +b.size.height.toFixed(3) });
+        }
+      }
+    });
+    req.recognitionLevel = 0; req.usesLanguageCorrection = false; req.recognitionLanguages = $(['en-US', 'ar-SA']);
+    $.VNImageRequestHandler.alloc.initWithCGImageOptions(cg, $({})).performRequestsError($([req]), null);
+  }
+  function boostAndOcr(ci) {
+    var ext = ci.extent, maxDim = Math.max(ext.size.width, ext.size.height);
+    var sc = Math.max(1.0, 1800.0 / Math.max(1, maxDim));
+    ci = ci.imageByApplyingTransform($.CGAffineTransformMakeScale(sc, sc));
+    var f = $.CIFilter.filterWithName('CIColorControls');
+    f.setValueForKey(ci, 'inputImage'); f.setValueForKey(1.35, 'inputContrast'); f.setValueForKey(0.0, 'inputSaturation');
+    ci = f.outputImage || ci;
+    var cg = ctx.createCGImageFromRect(ci, ci.extent);
+    if (cg) ocrCG(cg);
+  }
+  if (isPdf) {
+    var doc = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(fp));
+    if (doc && doc.pageCount > 0) {
+      var pg = doc.pageAtIndex(0);
+      embeddedText = ObjC.unwrap(pg.string) || '';
+      var nsImg = pg.thumbnailOfSizeForBox($.NSMakeSize(1800, 2400), 0);
+      var tiff = nsImg ? nsImg.TIFFRepresentation : null;
+      if (tiff) { var ci = $.CIImage.imageWithData(tiff); if (ci) boostAndOcr(ci); }
+    }
+  } else {
+    var ci = $.CIImage.imageWithContentsOfURL($.NSURL.fileURLWithPath(fp));
+    if (ci) boostAndOcr(ci);
+  }
+  return JSON.stringify({ lines: out, embeddedText: embeddedText });
+}`;
+    fs.writeFileSync(jxaPath, jxaCode, "utf8");
+    try {
+      const raw = await execAsync("/usr/bin/osascript", ["-l", "JavaScript", jxaPath, filePath, isPdf ? "1" : "0"]);
+      return JSON.parse(raw || '{"lines":[]}');
+    } finally {
+      try { fs.unlinkSync(jxaPath); } catch (_) {}
+    }
+  }
+
+  async function scanWinOcr(filePath, isPdf) {
+    const psPath = path.join(os.tmpdir(), `maaden_ocr_${process.pid}_${Date.now()}.ps1`);
+    const psCode = `
+param([string]$InputPath, [string]$IsPdf)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -AssemblyName System.Drawing
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
+$null = [Windows.Storage.StorageFile, Windows.Foundation, ContentType=WindowsRuntime]
+$null = [Windows.Data.Pdf.PdfDocument, Windows.Foundation, ContentType=WindowsRuntime]
+function Await($WinRtTask, $ResultType) {
+  $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*' })[0]
+  $task = $asTask.MakeGenericMethod($ResultType).Invoke($null, @($WinRtTask))
+  $task.Wait() | Out-Null
+  return $task.Result
+}
+$workImg = $InputPath
+$tmpImg = [System.IO.Path]::ChangeExtension([System.IO.Path]::GetTempFileName(), '.png')
+try {
+  if ($IsPdf -eq '1') {
+    $sf = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($InputPath)) ([Windows.Storage.StorageFile])
+    $pdf = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($sf)) ([Windows.Data.Pdf.PdfDocument])
+    if ($pdf.PageCount -gt 0) {
+      $pg = $pdf.GetPage(0)
+      $fld = Await ([Windows.Storage.StorageFolder]::GetFolderFromPathAsync([System.IO.Path]::GetDirectoryName($tmpImg))) ([Windows.Storage.StorageFolder])
+      $outFile = Await ($fld.CreateFileAsync([System.IO.Path]::GetFileName($tmpImg), [Windows.Storage.CreationCollisionOption]::ReplaceExisting)) ([Windows.Storage.StorageFile])
+      $stream = Await ($outFile.OpenAsync([Windows.Storage.FileAccessMode]::ReadWrite)) ([Windows.Storage.Streams.IRandomAccessStream])
+      $t = $pg.RenderToStreamAsync($stream)
+      $asAct = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
+      $asAct.Invoke($null, @($t)).Wait() | Out-Null
+      $stream.Dispose()
+      $workImg = $tmpImg
+    }
+  } else {
+    $bmp = [System.Drawing.Bitmap]::FromFile($InputPath)
+    $maxD = [Math]::Max($bmp.Width, $bmp.Height)
+    if ($maxD -lt 1600) {
+      $sc = 1600.0 / [Math]::Max(1, $maxD)
+      $nw = [int]($bmp.Width * $sc); $nh = [int]($bmp.Height * $sc)
+      $res = New-Object System.Drawing.Bitmap($nw, $nh)
+      $g = [System.Drawing.Graphics]::FromImage($res)
+      $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+      $g.DrawImage($bmp, 0, 0, $nw, $nh)
+      $res.Save($tmpImg, [System.Drawing.Imaging.ImageFormat]::Png)
+      $g.Dispose(); $res.Dispose()
+      $workImg = $tmpImg
+    }
+    $bmp.Dispose()
+  }
+  $sf2 = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($workImg)) ([Windows.Storage.StorageFile])
+  $stream2 = Await ($sf2.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+  $dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream2)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $sb = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $w = [double]$sb.PixelWidth; $h = [double]$sb.PixelHeight
+  $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language('en-US')))
+  if (-not $eng) { $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
+  $ocr = Await ($eng.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])
+  $lines = @()
+  foreach ($ln in $ocr.Lines) {
+    $words = $ln.Words
+    if ($words.Count -gt 0) {
+      $minX = ($words | ForEach-Object { $_.BoundingRect.X } | Measure-Object -Minimum).Minimum
+      $minY = ($words | ForEach-Object { $_.BoundingRect.Y } | Measure-Object -Minimum).Minimum
+      $maxX = ($words | ForEach-Object { $_.BoundingRect.X + $_.BoundingRect.Width } | Measure-Object -Maximum).Maximum
+      $maxY = ($words | ForEach-Object { $_.BoundingRect.Y + $_.BoundingRect.Height } | Measure-Object -Maximum).Maximum
+      $lines += @{ text = $ln.Text; x = [Math]::Round($minX/$w,3); y = [Math]::Round(1.0 - ($maxY/$h),3); w = [Math]::Round(($maxX-$minX)/$w,3); h = [Math]::Round(($maxY-$minY)/$h,3) }
+    }
+  }
+  $stream2.Dispose()
+  @{ lines = $lines; embeddedText = '' } | ConvertTo-Json -Depth 4 -Compress
+} finally {
+  if (Test-Path $tmpImg) { Remove-Item $tmpImg -Force -ErrorAction SilentlyContinue }
+}`;
+    fs.writeFileSync(psPath, psCode, "utf8");
+    try {
+      const raw = await execAsync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", psPath, filePath, isPdf ? "1" : "0"]);
+      return JSON.parse(raw || '{"lines":[]}');
+    } finally {
+      try { fs.unlinkSync(psPath); } catch (_) {}
+    }
+  }
+
+  ipcMain.handle("maaden-scan-invoice", async (_event, opts) => {
+    const dataUrl = String((opts && opts.dataUrl) || "");
+    const fileName = String((opts && opts.fileName) || "invoice.jpg");
+    const mime = String((opts && opts.mime) || (/\.pdf$/i.test(fileName) ? "application/pdf" : "image/jpeg"));
+    const aiKey = String((opts && opts.aiKey) || "").trim();
+    const m = /^data:([^;]+);base64,(.*)$/s.exec(dataUrl);
+    if (!m) return { ok: false, error: "Invalid image/PDF data" };
+    const ext = path.extname(fileName) || (/pdf/i.test(m[1]) ? ".pdf" : ".jpg");
+    const isPdf = /\.pdf$/i.test(ext) || /pdf/i.test(mime);
+    const tmpFile = path.join(os.tmpdir(), `maaden_scan_${process.pid}_${Date.now()}${ext}`);
+    try {
+      fs.writeFileSync(tmpFile, Buffer.from(m[2], "base64"));
+      if (aiKey) {
+        try {
+          const ai = await scanWithGemini(m[2], m[1] || mime, aiKey);
+          if (ai && typeof ai === "object") {
+            return { ok: true, engine: "AI Vision", ai, lines: [], rawText: "" };
+          }
+        } catch (_) {
+          // Online AI unavailable or failed: fall back automatically to free offline OS OCR
+        }
+      }
+      let out = { lines: [], embeddedText: "" };
+      if (process.platform === "darwin") out = await scanMacVision(tmpFile, isPdf);
+      else if (process.platform === "win32") out = await scanWinOcr(tmpFile, isPdf);
+      else return { ok: false, error: "Offline OCR requires macOS or Windows desktop app" };
+      const lines = Array.isArray(out.lines) ? out.lines : [];
+      const rawText = [out.embeddedText || "", lines.map((l) => l.text).join("\n")].filter(Boolean).join("\n");
+      return {
+        ok: true,
+        engine: process.platform === "darwin" ? "macOS Offline OCR" : "Windows Offline OCR",
+        lines,
+        rawText,
+      };
+    } catch (err) {
+      return { ok: false, error: String(err && err.message ? err.message : err) };
+    } finally {
+      try { fs.unlinkSync(tmpFile); } catch (_) {}
     }
   });
 
