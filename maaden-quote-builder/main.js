@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, nativeImage } = require("electron");
 const { execFile } = require("child_process");
 const fs = require("fs");
 const https = require("https");
@@ -485,6 +485,88 @@ try {
     }
   }
 
+  async function scanTesseractOffline(filePath) {
+    const baseDir = __dirname.includes("app.asar") && !__dirname.includes("app.asar.unpacked")
+      ? __dirname.replace("app.asar", "app.asar.unpacked")
+      : __dirname;
+    const tesseractPkg = path.join(baseDir, "node_modules", "tesseract.js");
+    const { createWorker } = require(fs.existsSync(tesseractPkg) ? tesseractPkg : "tesseract.js");
+    const workerPath = path.join(baseDir, "node_modules", "tesseract.js", "src", "worker-script", "node", "index.js");
+    const corePath = path.join(baseDir, "node_modules", "tesseract.js-core");
+    const langPath = path.join(baseDir, "tessdata");
+    const imgSize = nativeImage.createFromPath(filePath).getSize();
+    const imgW = Math.max(1, imgSize.width || 1000);
+    const imgH = Math.max(1, imgSize.height || 1400);
+    const worker = await createWorker(["eng", "ara"], 1, {
+      ...(fs.existsSync(workerPath) ? { workerPath } : {}),
+      ...(fs.existsSync(corePath) ? { corePath } : {}),
+      ...(fs.existsSync(langPath) ? { langPath, gzip: true } : {}),
+      cacheMethod: "none",
+      errorHandler: () => {},
+    });
+    try {
+      const res = await worker.recognize(filePath, {}, { blocks: true });
+      const data = (res && res.data) || {};
+      const lines = [];
+      for (const b of data.blocks || []) {
+        for (const p of b.paragraphs || []) {
+          for (const l of p.lines || []) {
+            const text = String(l.text || "").replace(/\u200e|\u200f/g, "").trim();
+            if (!text) continue;
+            const bb = l.bbox || { x0: 0, y0: 0, x1: imgW, y1: 20 };
+            lines.push({
+              text,
+              x: +Math.max(0, Math.min(1, bb.x0 / imgW)).toFixed(3),
+              y: +Math.max(0, Math.min(1, 1 - bb.y1 / imgH)).toFixed(3),
+              w: +Math.max(0, Math.min(1, (bb.x1 - bb.x0) / imgW)).toFixed(3),
+              h: +Math.max(0, Math.min(1, (bb.y1 - bb.y0) / imgH)).toFixed(3),
+            });
+          }
+        }
+      }
+      return { lines, embeddedText: String(data.text || "").trim() };
+    } finally {
+      try { await worker.terminate(); } catch (_) {}
+    }
+  }
+
+  async function renderWinPdfPng(filePath, outPng) {
+    const psPath = path.join(os.tmpdir(), `maaden_pdf_${process.pid}_${Date.now()}.ps1`);
+    const tick = "`";
+    const psCode = `
+param([string]$InputPath, [string]$OutPng)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.StorageFolder, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.CreationCollisionOption, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.FileAccessMode, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.Streams.IRandomAccessStream, Windows.Storage.Streams, ContentType=WindowsRuntime]
+$null = [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType=WindowsRuntime]
+$asG = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation${tick}1' })[0]
+$asA = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and -not $_.IsGenericMethodDefinition -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
+function Aw($t,$tp){ $asG.MakeGenericMethod($tp).Invoke($null,@($t)).GetAwaiter().GetResult() }
+$sf = Aw ([Windows.Storage.StorageFile]::GetFileFromPathAsync($InputPath)) ([Windows.Storage.StorageFile])
+$pdf = Aw ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($sf)) ([Windows.Data.Pdf.PdfDocument])
+if ($pdf.PageCount -gt 0) {
+  $pg = $pdf.GetPage(0)
+  $fld = Aw ([Windows.Storage.StorageFolder]::GetFolderFromPathAsync([System.IO.Path]::GetDirectoryName($OutPng))) ([Windows.Storage.StorageFolder])
+  $outF = Aw ($fld.CreateFileAsync([System.IO.Path]::GetFileName($OutPng), [Windows.Storage.CreationCollisionOption]::ReplaceExisting)) ([Windows.Storage.StorageFile])
+  $st = Aw ($outF.OpenAsync([Windows.Storage.FileAccessMode]::ReadWrite)) ([Windows.Storage.Streams.IRandomAccessStream])
+  $asA.Invoke($null,@($pg.RenderToStreamAsync($st))).GetAwaiter().GetResult()
+  $st.Dispose()
+}`;
+    fs.writeFileSync(psPath, "\uFEFF" + psCode, "utf8");
+    const sysPs = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    const psExe = fs.existsSync(sysPs) ? sysPs : "powershell.exe";
+    try {
+      await execAsync(psExe, ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", psPath, filePath, outPng]);
+      return fs.existsSync(outPng);
+    } finally {
+      try { fs.unlinkSync(psPath); } catch (_) {}
+    }
+  }
+
   ipcMain.handle("maaden-scan-invoice", async (_event, opts) => {
     const dataUrl = String((opts && opts.dataUrl) || "");
     const fileName = String((opts && opts.fileName) || "invoice.jpg");
@@ -495,6 +577,7 @@ try {
     const ext = path.extname(fileName) || (/pdf/i.test(m[1]) ? ".pdf" : ".jpg");
     const isPdf = /\.pdf$/i.test(ext) || /pdf/i.test(mime);
     const tmpFile = path.join(os.tmpdir(), `maaden_scan_${process.pid}_${Date.now()}${ext}`);
+    const tmpPdfPng = path.join(os.tmpdir(), `maaden_pdf_${process.pid}_${Date.now()}.png`);
     try {
       fs.writeFileSync(tmpFile, Buffer.from(m[2], "base64"));
       if (aiKey) {
@@ -504,25 +587,58 @@ try {
             return { ok: true, engine: "AI Vision", ai, lines: [], rawText: "" };
           }
         } catch (_) {
-          // Online AI unavailable or failed: fall back automatically to free offline OS OCR
+          // Online AI unavailable or failed: fall back automatically to free offline OCR
         }
       }
       let out = { lines: [], embeddedText: "" };
-      if (process.platform === "darwin") out = await scanMacVision(tmpFile, isPdf);
-      else if (process.platform === "win32") out = await scanWinOcr(tmpFile, isPdf);
-      else return { ok: false, error: "Offline OCR requires macOS or Windows desktop app" };
+      let engine = "Built-in Offline OCR";
+      let osErr = "";
+      if (process.platform === "darwin") {
+        engine = "macOS Offline OCR";
+        try { out = await scanMacVision(tmpFile, isPdf); } catch (e) { osErr = String(e && e.message ? e.message : e); }
+        if ((!out.lines || out.lines.length < 2) && !isPdf) {
+          try {
+            const tOut = await scanTesseractOffline(tmpFile);
+            if (tOut.lines && tOut.lines.length >= (out.lines ? out.lines.length : 0)) {
+              out = tOut; engine = "Built-in Offline OCR";
+            }
+          } catch (_) {}
+        }
+      } else if (process.platform === "win32") {
+        engine = "Windows Offline OCR";
+        try { out = await scanWinOcr(tmpFile, isPdf); } catch (e) { osErr = String(e && e.message ? e.message : e); }
+        if (!out.lines || out.lines.length < 2) {
+          let tessTarget = tmpFile;
+          if (isPdf) {
+            try {
+              if (await renderWinPdfPng(tmpFile, tmpPdfPng)) tessTarget = tmpPdfPng;
+            } catch (_) {}
+          }
+          if (!isPdf || tessTarget === tmpPdfPng) {
+            try {
+              const tOut = await scanTesseractOffline(tessTarget);
+              if (tOut.lines && tOut.lines.length >= (out.lines ? out.lines.length : 0)) {
+                out = tOut; engine = "Built-in Offline OCR";
+              }
+            } catch (e2) {
+              if (osErr && (!out.lines || !out.lines.length)) throw new Error(`${osErr} | Fallback: ${e2 && e2.message ? e2.message : e2}`);
+            }
+          } else if (osErr && (!out.lines || !out.lines.length)) {
+            throw new Error(osErr);
+          }
+        }
+      } else {
+        if (!isPdf) out = await scanTesseractOffline(tmpFile);
+        else return { ok: false, error: "PDF OCR requires macOS or Windows desktop app" };
+      }
       const lines = Array.isArray(out.lines) ? out.lines : [];
       const rawText = [out.embeddedText || "", lines.map((l) => l.text).join("\n")].filter(Boolean).join("\n");
-      return {
-        ok: true,
-        engine: process.platform === "darwin" ? "macOS Offline OCR" : "Windows Offline OCR",
-        lines,
-        rawText,
-      };
+      return { ok: true, engine, lines, rawText };
     } catch (err) {
       return { ok: false, error: String(err && err.message ? err.message : err) };
     } finally {
       try { fs.unlinkSync(tmpFile); } catch (_) {}
+      try { fs.unlinkSync(tmpPdfPng); } catch (_) {}
     }
   });
 
@@ -614,7 +730,18 @@ try {
     }
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    if (process.env.MAADEN_TEST_TESS_IMG) {
+      try {
+        const res = await scanTesseractOffline(process.env.MAADEN_TEST_TESS_IMG);
+        console.log("MAADEN_TEST_TESS_OK", (res.lines || []).length, JSON.stringify((res.lines || []).slice(0, 4).map((l) => l.text)));
+        app.exit(0);
+      } catch (err) {
+        console.error("MAADEN_TEST_TESS_ERR", err);
+        app.exit(1);
+      }
+      return;
+    }
     createWindow();
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

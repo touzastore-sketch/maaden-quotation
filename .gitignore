@@ -4,6 +4,7 @@ __pycache__/
 venv/
 build/
 dist/
+node_modules/
 windows/output/
 *.db
 *.sqlite

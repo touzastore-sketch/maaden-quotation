@@ -23,13 +23,28 @@
     "files": [
       "main.js",
       "preload.js",
-      "index.html"
+      "index.html",
+      "tessdata/*.gz"
+    ],
+    "asarUnpack": [
+      "node_modules/**",
+      "tessdata/**"
     ],
     "win": {
       "icon": "icons/icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "artifactName": "Maaden-Steel-Works-${version}-${arch}.${ext}"
     },
@@ -46,9 +61,15 @@
     },
     "mac": {
       "icon": "icons/icon.png",
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "category": "public.app-category.business",
       "identity": null
     }
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
   }
 }

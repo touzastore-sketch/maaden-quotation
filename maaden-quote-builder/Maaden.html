@@ -215,8 +215,8 @@ function parseInvOcr(scan,cats){
  const dCand=rawLines.map(l=>l.text).find(t=>/date|تاريخ|\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*20\d{2}/i.test(t))||full;
  const dm=dFix(dCand.replace(/date\s*[:.]?\s*/i,'')).match(/(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(20\d{2})/)||dCand.match(/(20\d{2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})/);
  if(dm){let y,m,d;if(dm[1].length===4){y=+dm[1];m=+dm[2];d=+dm[3]}else{d=+dm[1];m=+dm[2];y=+dm[3]}if(y>=2020&&y<=2040&&m>=1&&m<=12&&d>=1&&d<=31)dt=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
- const totCands=rawLines.filter(l=>/\b(grand\s*total|net\s*total|total\s*q\.?r|total\s*amount|amount\s*due|total)\b|المجموع|الاجمالي/i.test(l.text));
- const totRow=totCands.find(l=>!/sub\s*total/i.test(l.text)&&/\b(grand\s*total|net\s*total|total\s*q\.?r|total\s*amount|amount\s*due)\b|المجموع|الاجمالي/i.test(l.text))||totCands[totCands.length-1]||null;
+ const totCands=rawLines.filter(l=>/\b(grand\s*total|net\s*total|net\s*amount|total\s*q\.?r|total\s*amount|amount\s*due|total)\b|المجموع|الاجمالي/i.test(l.text));
+ const totRow=totCands.find(l=>!/sub\s*total/i.test(l.text)&&/\b(grand\s*total|net\s*total|net\s*amount|total\s*q\.?r|total\s*amount|amount\s*due)\b|المجموع|الاجمالي/i.test(l.text))||totCands[totCands.length-1]||null;
  let total=0;
  if(totRow){
   const sameY=rawLines.filter(l=>Math.abs(l.y-totRow.y)<=0.035&&l!==totRow).sort((a,b)=>b.x-a.x);
@@ -225,7 +225,7 @@ function parseInvOcr(scan,cats){
  const hdrY=(rawLines.find(l=>/\bdescription\b|\bparticulars\b|\bitem\b/i.test(l.text))||{y:0.62}).y;
  const endY=totRow?totRow.y+0.025:0.16;
  const bodyLines=rawLines.filter(l=>l.y<hdrY-0.015&&l.y>endY);
- const amtColLines=bodyLines.filter(l=>l.x>=0.7&&_scanNum(l.text)>0);
+ const amtColLines=bodyLines.filter(l=>l.x>=0.68&&_scanNum(l.text)>0);
  const descColLines=bodyLines.filter(l=>l.x<0.56&&!/^(qty|unit|amount|s\.no|description)/i.test(l.text.trim()));
  const qtyColLines=bodyLines.filter(l=>l.x>=0.48&&l.x<0.63&&/^\d+(?:\.\d+)?$/.test(l.text.trim()));
  let vat=0;const vm=full.match(/vat[^\d\n]{0,12}(\d+(?:\.\d+)?)\s*%/i);if(vm)vat=+vm[1]||0;
