@@ -224,7 +224,7 @@ if (!gotLock) {
 
   function execAsync(cmd, args, timeoutMs = 45000) {
     return new Promise((resolve, reject) => {
-      execFile(cmd, args, { maxBuffer: 12 * 1024 * 1024, timeout: timeoutMs }, (err, stdout, stderr) => {
+      execFile(cmd, args, { maxBuffer: 12 * 1024 * 1024, timeout: timeoutMs, windowsHide: true, encoding: "utf8" }, (err, stdout, stderr) => {
         if (err) reject(new Error(stderr || err.message));
         else resolve(String(stdout || "").trim());
       });
@@ -331,25 +331,49 @@ function run(argv) {
 
   async function scanWinOcr(filePath, isPdf) {
     const psPath = path.join(os.tmpdir(), `maaden_ocr_${process.pid}_${Date.now()}.ps1`);
+    const tick = "`";
     const psCode = `
 param([string]$InputPath, [string]$IsPdf)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -AssemblyName System.Drawing
-$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Storage.StorageFile, Windows.Foundation, ContentType=WindowsRuntime]
-$null = [Windows.Data.Pdf.PdfDocument, Windows.Foundation, ContentType=WindowsRuntime]
+$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.StorageFolder, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.CreationCollisionOption, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.FileAccessMode, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Storage.Streams.IRandomAccessStream, Windows.Storage.Streams, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.SoftwareBitmap, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapPixelFormat, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Media.Ocr, ContentType=WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrResult, Windows.Media.Ocr, ContentType=WindowsRuntime]
+$null = [Windows.Globalization.Language, Windows.Globalization, ContentType=WindowsRuntime]
+
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+  $_.Name -eq 'AsTask' -and
+  $_.GetParameters().Count -eq 1 -and
+  $_.IsGenericMethodDefinition -and
+  $_.GetGenericArguments().Count -eq 1 -and
+  $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation${tick}1'
+})[0]
+$asTaskAction = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+  $_.Name -eq 'AsTask' -and
+  -not $_.IsGenericMethodDefinition -and
+  $_.GetParameters().Count -eq 1 -and
+  $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'
+})[0]
+
 function Await($WinRtTask, $ResultType) {
-  $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*' })[0]
-  $task = $asTask.MakeGenericMethod($ResultType).Invoke($null, @($WinRtTask))
-  $task.Wait() | Out-Null
-  return $task.Result
+  $task = $asTaskGeneric.MakeGenericMethod($ResultType).Invoke($null, @($WinRtTask))
+  $task.GetAwaiter().GetResult()
 }
+
 $workImg = $InputPath
 $tmpImg = [System.IO.Path]::ChangeExtension([System.IO.Path]::GetTempFileName(), '.png')
 try {
   if ($IsPdf -eq '1') {
+    $null = [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType=WindowsRuntime]
     $sf = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($InputPath)) ([Windows.Storage.StorageFile])
     $pdf = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($sf)) ([Windows.Data.Pdf.PdfDocument])
     if ($pdf.PageCount -gt 0) {
@@ -358,36 +382,58 @@ try {
       $outFile = Await ($fld.CreateFileAsync([System.IO.Path]::GetFileName($tmpImg), [Windows.Storage.CreationCollisionOption]::ReplaceExisting)) ([Windows.Storage.StorageFile])
       $stream = Await ($outFile.OpenAsync([Windows.Storage.FileAccessMode]::ReadWrite)) ([Windows.Storage.Streams.IRandomAccessStream])
       $t = $pg.RenderToStreamAsync($stream)
-      $asAct = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
-      $asAct.Invoke($null, @($t)).Wait() | Out-Null
+      $asTaskAction.Invoke($null, @($t)).GetAwaiter().GetResult()
       $stream.Dispose()
       $workImg = $tmpImg
     }
   } else {
     $bmp = [System.Drawing.Bitmap]::FromFile($InputPath)
     $maxD = [Math]::Max($bmp.Width, $bmp.Height)
-    if ($maxD -lt 1600) {
-      $sc = 1600.0 / [Math]::Max(1, $maxD)
-      $nw = [int]($bmp.Width * $sc); $nh = [int]($bmp.Height * $sc)
-      $res = New-Object System.Drawing.Bitmap($nw, $nh)
-      $g = [System.Drawing.Graphics]::FromImage($res)
-      $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-      $g.DrawImage($bmp, 0, 0, $nw, $nh)
-      $res.Save($tmpImg, [System.Drawing.Imaging.ImageFormat]::Png)
-      $g.Dispose(); $res.Dispose()
-      $workImg = $tmpImg
-    }
-    $bmp.Dispose()
+    $sc = if ($maxD -lt 1600) { 1800.0 / [Math]::Max(1, $maxD) } elseif ($maxD -gt 2400) { 2200.0 / $maxD } else { 1.0 }
+    $nw = [Math]::Max(1, [int]($bmp.Width * $sc))
+    $nh = [Math]::Max(1, [int]($bmp.Height * $sc))
+    $res = New-Object System.Drawing.Bitmap($nw, $nh, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($res)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $ia = New-Object System.Drawing.Imaging.ImageAttributes
+    $c = [float]1.25; $tr = [float](0.5 * (1.0 - $c))
+    [float[][]]$mat = @(
+      [float[]]((0.299 * $c), (0.299 * $c), (0.299 * $c), 0, 0),
+      [float[]]((0.587 * $c), (0.587 * $c), (0.587 * $c), 0, 0),
+      [float[]]((0.114 * $c), (0.114 * $c), (0.114 * $c), 0, 0),
+      [float[]](0, 0, 0, 1, 0),
+      [float[]]($tr, $tr, $tr, 0, 1)
+    )
+    $cm = New-Object System.Drawing.Imaging.ColorMatrix -ArgumentList (,$mat)
+    $ia.SetColorMatrix($cm)
+    $rect = New-Object System.Drawing.Rectangle(0, 0, $nw, $nh)
+    $g.DrawImage($bmp, $rect, 0, 0, $bmp.Width, $bmp.Height, [System.Drawing.GraphicsUnit]::Pixel, $ia)
+    $res.Save($tmpImg, [System.Drawing.Imaging.ImageFormat]::Png)
+    $ia.Dispose(); $g.Dispose(); $res.Dispose(); $bmp.Dispose()
+    $workImg = $tmpImg
   }
   $sf2 = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($workImg)) ([Windows.Storage.StorageFile])
   $stream2 = Await ($sf2.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
   $dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream2)) ([Windows.Graphics.Imaging.BitmapDecoder])
   $sb = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  if ($sb.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8 -and $sb.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Gray8) {
+    $sb2 = [Windows.Graphics.Imaging.SoftwareBitmap]::Convert($sb, [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8)
+    $sb.Dispose(); $sb = $sb2
+  }
   $w = [double]$sb.PixelWidth; $h = [double]$sb.PixelHeight
-  $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language('en-US')))
+  $eng = $null
+  try {
+    $lang = [Windows.Globalization.Language]::new('en-US')
+    if ([Windows.Media.Ocr.OcrEngine]::IsLanguageSupported($lang)) { $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang) }
+  } catch {}
   if (-not $eng) { $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
+  if (-not $eng) {
+    $avail = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
+    if ($avail -and $avail.Count -gt 0) { $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($avail[0]) }
+  }
+  if (-not $eng) { throw 'No Windows OCR language pack installed. Install English/Arabic OCR in Windows Settings or enter an optional Gemini API key in Settings.' }
   $ocr = Await ($eng.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])
-  $lines = @()
+  $lines = New-Object System.Collections.ArrayList
   foreach ($ln in $ocr.Lines) {
     $words = $ln.Words
     if ($words.Count -gt 0) {
@@ -395,18 +441,45 @@ try {
       $minY = ($words | ForEach-Object { $_.BoundingRect.Y } | Measure-Object -Minimum).Minimum
       $maxX = ($words | ForEach-Object { $_.BoundingRect.X + $_.BoundingRect.Width } | Measure-Object -Maximum).Maximum
       $maxY = ($words | ForEach-Object { $_.BoundingRect.Y + $_.BoundingRect.Height } | Measure-Object -Maximum).Maximum
-      $lines += @{ text = $ln.Text; x = [Math]::Round($minX/$w,3); y = [Math]::Round(1.0 - ($maxY/$h),3); w = [Math]::Round(($maxX-$minX)/$w,3); h = [Math]::Round(($maxY-$minY)/$h,3) }
+      [void]$lines.Add(@{ text = [string]$ln.Text; x = [Math]::Round($minX/$w,3); y = [Math]::Round(1.0 - ($maxY/$h),3); w = [Math]::Round(($maxX-$minX)/$w,3); h = [Math]::Round(($maxY-$minY)/$h,3) })
     }
   }
-  $stream2.Dispose()
-  @{ lines = $lines; embeddedText = '' } | ConvertTo-Json -Depth 4 -Compress
+  $sb.Dispose(); $stream2.Dispose()
+  if ($lines.Count -eq 0 -and $workImg -ne $InputPath -and (Test-Path $InputPath)) {
+    $sf3 = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($InputPath)) ([Windows.Storage.StorageFile])
+    $st3 = Await ($sf3.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+    $dec3 = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($st3)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $sb3 = Await ($dec3.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    if ($sb3.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8 -and $sb3.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Gray8) {
+      $sb4 = [Windows.Graphics.Imaging.SoftwareBitmap]::Convert($sb3, [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8)
+      $sb3.Dispose(); $sb3 = $sb4
+    }
+    $w3 = [double]$sb3.PixelWidth; $h3 = [double]$sb3.PixelHeight
+    $ocr3 = Await ($eng.RecognizeAsync($sb3)) ([Windows.Media.Ocr.OcrResult])
+    foreach ($ln in $ocr3.Lines) {
+      $words = $ln.Words
+      if ($words.Count -gt 0) {
+        $minX = ($words | ForEach-Object { $_.BoundingRect.X } | Measure-Object -Minimum).Minimum
+        $minY = ($words | ForEach-Object { $_.BoundingRect.Y } | Measure-Object -Minimum).Minimum
+        $maxX = ($words | ForEach-Object { $_.BoundingRect.X + $_.BoundingRect.Width } | Measure-Object -Maximum).Maximum
+        $maxY = ($words | ForEach-Object { $_.BoundingRect.Y + $_.BoundingRect.Height } | Measure-Object -Maximum).Maximum
+        [void]$lines.Add(@{ text = [string]$ln.Text; x = [Math]::Round($minX/$w3,3); y = [Math]::Round(1.0 - ($maxY/$h3),3); w = [Math]::Round(($maxX-$minX)/$w3,3); h = [Math]::Round(($maxY-$minY)/$h3,3) })
+      }
+    }
+    $sb3.Dispose(); $st3.Dispose()
+  }
+  @{ lines = @($lines); embeddedText = '' } | ConvertTo-Json -Depth 4 -Compress
 } finally {
   if (Test-Path $tmpImg) { Remove-Item $tmpImg -Force -ErrorAction SilentlyContinue }
 }`;
-    fs.writeFileSync(psPath, psCode, "utf8");
+    fs.writeFileSync(psPath, "\uFEFF" + psCode, "utf8");
+    const sysPs = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    const psExe = fs.existsSync(sysPs) ? sysPs : "powershell.exe";
     try {
-      const raw = await execAsync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", psPath, filePath, isPdf ? "1" : "0"]);
-      return JSON.parse(raw || '{"lines":[]}');
+      const raw = await execAsync(psExe, ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", psPath, filePath, isPdf ? "1" : "0"]);
+      const idx = raw.lastIndexOf("{");
+      const jsonStr = idx >= 0 ? raw.slice(idx) : raw;
+      return JSON.parse(jsonStr || '{"lines":[]}');
     } finally {
       try { fs.unlinkSync(psPath); } catch (_) {}
     }

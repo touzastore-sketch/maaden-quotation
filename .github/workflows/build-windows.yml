@@ -42,6 +42,33 @@ jobs:
       - name: Install Electron dependencies
         run: npm install
 
+      - name: Smoke test Windows PowerShell WinRT OCR script
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap(900, 600)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([System.Drawing.Color]::White)
+          $f1 = New-Object System.Drawing.Font('Arial', 20)
+          $br = [System.Drawing.Brushes]::Black
+          $g.DrawString('SPEED & TRACK TRADING W.L.L', $f1, $br, 40, 40)
+          $g.DrawString('CASH INVOICE   No. 1244   Date: 6-12-2026', $f1, $br, 40, 110)
+          $g.DrawString('Total Q.R. 150.00', $f1, $br, 40, 420)
+          $bmp.Save("$env:TEMP\ocr_ci_test.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          $js = Get-Content -Raw 'main.js'
+          if ($js -notmatch '(?s)const psCode = `(.+?)`;\s*fs\.writeFileSync') { throw 'Could not extract psCode from main.js' }
+          $psCode = $Matches[1].Replace('${tick}', '`')
+          Set-Content -Path "$env:TEMP\ocr_ci_test.ps1" -Value $psCode -Encoding UTF8
+          $out = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:TEMP\ocr_ci_test.ps1" "$env:TEMP\ocr_ci_test.png" "0" 2>&1
+          Write-Host "WinRT OCR output: $out"
+          $txt = ($out | Out-String)
+          if ($txt -match 'No Windows OCR language pack installed') {
+            Write-Host 'WinRT types, BitmapDecoder, ColorMatrix, SoftwareBitmap all succeeded (runner lacks language pack only).'
+          } elseif ($LASTEXITCODE -ne 0 -or $txt -notmatch '"lines"') {
+            throw "Windows OCR PowerShell test failed: $txt"
+          }
+
       - name: Build Maaden Steel Works Setup & Portable .exe
         run: npm run dist:win
 
