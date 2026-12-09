@@ -664,10 +664,10 @@ const editPur=id=>{curPur=JSON.parse(JSON.stringify(db.purchases.find(p=>p.id==i
 const delPur=id=>{if(db.spay.some(x=>x.purchaseId==id&&!x.autoFor)){_al('This invoice has payments. Delete its payments first (Suppliers > statement shows them).');return}if(_cf('Delete this purchase invoice?')){if(!skDropPur(id))return;((db.purchases.find(p=>p.id==id)||{}).imgs||[]).forEach(imgDel);db.spay=db.spay.filter(x=>x.autoFor!=id);db.purchases=db.purchases.filter(p=>p.id!=id);save();render()}};
 function pSync(){if(!$('#pu_no'))return;Object.assign(curPur,{no:$('#pu_no').value,date:$('#pu_date').value,title:$('#pu_title').value,vat:$('#pu_vat').value,notes:$('#pu_notes').value,type:$('#pu_type').value,supplier:$('#pu_sup').value,days:$('#pu_days').value,src:$('#pu_src').value,method:$('#pu_cm').value,chqNo:$('#pu_cn')?$('#pu_cn').value:'',chqBank:$('#pu_cb')?$('#pu_cb').value:'',sl:$('#pu_sl')?$('#pu_sl').value:(curPur.sl||''),noStock:$('#pu_ns')?$('#pu_ns').checked:!!curPur.noStock});document.querySelectorAll('[data-pj]').forEach(e=>{const[n,k]=e.dataset.pj.split('.');curPur.items[n][k]=e.value})}
 function puChange(){pSync();puredit($('#main'))}
-function puredit(m){purAcHide();_purPool=null;const p=curPur,cats=getCats();
+function puredit(m){purAcHide();_purPool=null;_supPool=null;const p=curPur,cats=getCats();
  m.innerHTML=`<div class="top"><div><h1>${p.type=='cash'?'Cash Purchase':'Credit Purchase'}</h1><div class="sub">Supplier invoice (company-level, not linked to a project)</div></div><div><button class="btn" style="background:#16803c" onclick="triggerScan('pur',1)">&#128247; Scan Invoice</button> <button class="btn g" onclick="curPur=null;go('purchases')">Cancel</button> <button class="btn o" onclick="savePur()">Save</button></div></div>
  <div class="card"><div class="g4"><div><label>Type</label><select id="pu_type" onchange="puChange()"><option value="credit" ${p.type=='credit'?'selected':''}>Credit (pay later)</option><option value="cash" ${p.type=='cash'?'selected':''}>Cash (paid now)</option></select></div><div><label>Supplier invoice no.</label><input id="pu_no" value="${esc(p.no)}"></div><div><label>Date</label><input type=date id="pu_date" value="${p.date}" onchange="puTot()"></div><div><label>VAT %</label><input type=number step=any id="pu_vat" value="${p.vat}" oninput="puTot()"></div></div>
- <div class="g4" style="margin-top:10px"><div style="grid-column:span 4"><label>Supplier</label><input id="pu_sup" list="sl2" value="${esc(p.supplier)}"><datalist id="sl2">${supNames().map(s=>`<option>${esc(s)}`).join('')}</datalist></div></div>
+ <div class="g4" style="margin-top:10px"><div style="grid-column:span 4"><label>Supplier</label><input id="pu_sup" autocomplete="off" value="${esc(p.supplier)}" onfocus="supAc(this)" oninput="supAc(this)" onkeydown="return supAcKey(event,this)" onblur="setTimeout(purAcHide,160)"></div></div>
  <div class="g4" style="margin-top:10px">${p.type=='credit'?`<div><label>Credit period (days)</label><input type=number id="pu_days" value="${p.days}" oninput="puTot()"></div><input type=hidden id="pu_src" value="${esc(p.src)}"><input type=hidden id="pu_cm" value="${esc(p.method)}">`:`<div style="grid-column:span 2"><label>Paid from</label><select id="pu_pf" onchange="pfSet(this.value,'pu_src','pu_cm');$('#pu_chq').style.display=/cheque/i.test(this.value)?'grid':'none'">${PF.map(x=>`<option ${pfOf(p.src,p.method)==x?'selected':''}>${x}</option>`).join('')}</select></div><div id="pu_chq" style="display:${/cheque/i.test(pfOf(p.src,p.method))?'grid':'none'};grid-column:span 2;grid-template-columns:1fr 1fr;gap:10px"><div><label>Cheque number</label><input id="pu_cn" value="${esc(p.chqNo||'')}"></div><div><label>Bank name</label><input id="pu_cb" value="${esc(p.chqBank||'')}"></div></div><input type=hidden id="pu_src" value="${esc(pfSrc(pfOf(p.src,p.method)))}"><input type=hidden id="pu_cm" value="${esc(pfMeth(pfOf(p.src,p.method)))}"><input type=hidden id="pu_days" value="${p.days}">`}<div style="grid-column:span ${p.type=='credit'?3:2}"><label>Description (optional)</label><input id="pu_title" value="${esc(p.title)}"></div></div>${p.type=='cash'?'<div class="sub" style="margin:8px 0 0">A cash purchase is recorded as paid in full on its date. Only Petty cash reduces the petty cash balance. A credit purchase is paid later with Record a payment to a supplier (post-dated cheque, cheque or bank transfer).</div>':''}</div>
  ${ocrBanner()}${imgCard()}
  <div class="card"><b>Lines</b> <span style="color:#6b7a90">&nbsp;Classify each line by category. Categories are editable in Settings.</span> <span style="float:right"><button class="btn s g" onclick="addPL()">+ Line</button></span>${true?`<div style="margin:10px 0 0;padding:8px 10px;background:#f1f6fd;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Warehouse</b><span style="color:#5b6b82">Lines marked as stock are received into this store automatically at the line rate:</span><select id="pu_sl" style="max-width:260px">${skLocs().map(l=>`<option ${(p.sl||skLocs()[0])==l?'selected':''}>${esc(l)}</option>`).join('')}</select><button class="btn s g" onclick="pSync();curPur.items.forEach(x=>{if(!x.sk&&!skNonStock(x))x.sk='new'});puredit($('#main'))">Add all lines to stock</button><label style="display:flex;gap:5px;align-items:center;margin:0"><input type=checkbox id="pu_ns" ${p.noStock?'checked':''} style="width:auto">Never stock (fuel, cylinders, services)</label></div>`:''}
@@ -1232,8 +1232,8 @@ function ocrParse(scanOrRaw,cats){
 }
 const parseInvOcr=ocrParse;
 
-/* ---- Zero-Lag Saved Purchase Items Autocomplete (db.purCatalog) ---- */
-let _purPool=null,_purHits=[],_purRow=0,_purIdx=-1;
+/* ---- Zero-Lag Saved Purchase Items & Suppliers Autocomplete (db.purCatalog + supNames) ---- */
+let _purPool=null,_supPool=null,_purHits=[],_purRow=0,_purIdx=-1,_acKind='item';
 function _purRegItems(items,bump){
  if(!Array.isArray(items))return;
  db.purCatalog=db.purCatalog||[];
@@ -1258,47 +1258,76 @@ function _purBuildPool(){
  _purPool=[...map.values()].sort((a,b)=>b.n-a.n||a.t.localeCompare(b.t));
  return _purPool;
 }
-function _purAcBox(){
- let b=document.getElementById('pu_ac');
- if(!b){b=document.createElement('div');b.id='pu_ac';b.style.cssText='position:fixed;z-index:9998;background:#fff;border:1px solid #16396b;border-radius:8px;box-shadow:0 8px 24px rgba(11,31,61,.18);max-height:240px;overflow-y:auto;display:none;min-width:260px';document.body.appendChild(b)}
- return b;
+function _supBuildPool(){
+ if(_supPool)return _supPool;
+ const cnt={},info={};
+ (db.purchases||[]).forEach(p=>{const k=cname(p.supplier);if(k)cnt[k]=(cnt[k]||0)+1});
+ (db.suppliers||[]).forEach(s=>{const k=cname(s.name);if(k)info[k]=s});
+ _supPool=supNames().map(name=>{const k=cname(name),s=info[k]||{};return{name,k,phone:s.phone||'',addr:s.addr||'',n:cnt[k]||0}}).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+ return _supPool;
 }
-function purAcHide(){const b=document.getElementById('pu_ac');if(b)b.style.display='none';_purHits=[];_purIdx=-1}
-function purAc(inp,rowIdx){
- if(!inp||view!=='puredit')return;
- _purRow=rowIdx;
- const q=inp.value.trim().toLowerCase(),pool=_purBuildPool();
- if(!pool.length){purAcHide();return}
+function _purAcFilter(pool,q){
  const pref=[],sub=[];
  for(let i=0;i<pool.length;i++){
   const it=pool[i];
-  if(!q){pref.push(it);if(pref.length>=10)break}
+  if(!q){pref.push(it);if(pref.length>=12)break}
   else if(it.k.startsWith(q))pref.push(it);
   else if(it.k.includes(q))sub.push(it);
   if(pref.length>=12&&sub.length>=12)break;
  }
- _purHits=(q?pref.concat(sub):pref).slice(0,12);
- if(!_purHits.length){purAcHide();return}
- _purIdx=-1;
- const b=_purAcBox(),rc=inp.getBoundingClientRect();
+ return (q?pref.concat(sub):pref).slice(0,12);
+}
+function _purAcShow(inp,rowsHtml){
+ let b=document.getElementById('pu_ac');
+ if(!b){b=document.createElement('div');b.id='pu_ac';b.style.cssText='position:fixed;z-index:9998;background:#fff;border:1px solid #16396b;border-radius:8px;box-shadow:0 8px 24px rgba(11,31,61,.18);max-height:240px;overflow-y:auto;display:none;min-width:260px';document.body.appendChild(b)}
+ const rc=inp.getBoundingClientRect();
  b.style.left=Math.max(8,Math.min(window.innerWidth-330,rc.left))+'px';
  b.style.top=(rc.bottom+2)+'px';
- b.style.width=Math.max(290,Math.min(440,rc.width+110))+'px';
- b.innerHTML=_purHits.map((it,hi)=>`<div data-achi="${hi}" onmousedown="event.preventDefault();purPick(${rowIdx},${hi})" style="padding:7px 10px;border-bottom:1px solid #eef1f6;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(it.t)}</b><div style="font-size:11px;color:#5b6b82">${esc(it.c||'-')} &middot; ${esc(it.u)}${it.r>0?' &middot; Last rate: '+money(it.r):''}</div></div>${it.n>0?`<span title="Remove from saved items" onmousedown="event.preventDefault();event.stopPropagation();purAcDel(${_qid(it.k)},${rowIdx})" style="color:#b0b8c5;font-weight:700;padding:2px 6px;cursor:pointer">&times;</span>`:''}</div>`).join('');
+ b.style.width=Math.max(290,Math.min(480,rc.width+80))+'px';
+ b.innerHTML=rowsHtml;
  b.style.display='block';
 }
-function purAcKey(ev,inp,rowIdx){
+function purAcHide(){const b=document.getElementById('pu_ac');if(b)b.style.display='none';_purHits=[];_purIdx=-1}
+function purAc(inp,rowIdx){
+ if(!inp||view!=='puredit')return;
+ _acKind='item';_purRow=rowIdx;
+ const q=inp.value.trim().toLowerCase(),pool=_purBuildPool();
+ if(!pool.length)return purAcHide();
+ _purHits=_purAcFilter(pool,q);
+ if(!_purHits.length)return purAcHide();
+ _purIdx=-1;
+ _purAcShow(inp,_purHits.map((it,hi)=>`<div data-achi="${hi}" onmousedown="event.preventDefault();purPick(${rowIdx},${hi})" style="padding:7px 10px;border-bottom:1px solid #eef1f6;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(it.t)}</b><div style="font-size:11px;color:#5b6b82">${esc(it.c||'-')} &middot; ${esc(it.u)}${it.r>0?' &middot; Last rate: '+money(it.r):''}</div></div>${it.n>0?`<span title="Remove from saved items" onmousedown="event.preventDefault();event.stopPropagation();purAcDel(${_qid(it.k)},${rowIdx})" style="color:#b0b8c5;font-weight:700;padding:2px 6px;cursor:pointer">&times;</span>`:''}</div>`).join(''));
+}
+function supAc(inp){
+ if(!inp||view!=='puredit')return;
+ _acKind='sup';
+ const q=cname(inp.value),pool=_supBuildPool();
+ if(!pool.length)return purAcHide();
+ _purHits=_purAcFilter(pool,q);
+ if(!_purHits.length)return purAcHide();
+ _purIdx=-1;
+ _purAcShow(inp,_purHits.map((s,hi)=>`<div data-achi="${hi}" onmousedown="event.preventDefault();supPick(${hi})" style="padding:7px 10px;border-bottom:1px solid #eef1f6;cursor:pointer;font-size:12.5px"><b>${esc(s.name)}</b><div style="font-size:11px;color:#5b6b82">${[s.phone,s.addr,s.n?s.n+' invoice(s)':''].filter(Boolean).map(esc).join(' &middot; ')||'Saved supplier'}</div></div>`).join(''));
+}
+function _acKeyCommon(ev,onPick){
  const b=document.getElementById('pu_ac');
  if(!b||b.style.display==='none'||!_purHits.length)return true;
  if(ev.key==='ArrowDown'){ev.preventDefault();_purIdx=(_purIdx+1)%_purHits.length;_purAcHi();return false}
  if(ev.key==='ArrowUp'){ev.preventDefault();_purIdx=(_purIdx<=0?_purHits.length-1:_purIdx-1);_purAcHi();return false}
- if(ev.key==='Enter'&&_purIdx>=0){ev.preventDefault();purPick(rowIdx,_purIdx);return false}
+ if(ev.key==='Enter'&&_purIdx>=0){ev.preventDefault();onPick(_purIdx);return false}
  if(ev.key==='Escape'){purAcHide();return false}
  return true;
 }
+const purAcKey=(ev,inp,rowIdx)=>_acKeyCommon(ev,hi=>purPick(rowIdx,hi));
+const supAcKey=(ev,inp)=>_acKeyCommon(ev,hi=>supPick(hi));
 function _purAcHi(){
  const b=document.getElementById('pu_ac');if(!b)return;
  b.querySelectorAll('[data-achi]').forEach((el,i)=>{el.style.background=i===_purIdx?'#eaf0f9':''});
+}
+function supPick(hi){
+ const s=_purHits[hi];if(!s||!curPur)return purAcHide();
+ const el=$('#pu_sup');if(el)el.value=s.name;
+ curPur.supplier=s.name;
+ purAcHide();
 }
 function purPick(rowIdx,hi){
  const it=_purHits[hi];if(!it||!curPur||!curPur.items[rowIdx])return purAcHide();
