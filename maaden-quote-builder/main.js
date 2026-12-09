@@ -505,22 +505,58 @@ try {
       errorHandler: () => {},
     });
     try {
+      await worker.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
       const res = await worker.recognize(filePath, {}, { blocks: true });
       const data = (res && res.data) || {};
       const lines = [];
       for (const b of data.blocks || []) {
         for (const p of b.paragraphs || []) {
           for (const l of p.lines || []) {
-            const text = String(l.text || "").replace(/\u200e|\u200f/g, "").trim();
-            if (!text) continue;
             const bb = l.bbox || { x0: 0, y0: 0, x1: imgW, y1: 20 };
-            lines.push({
-              text,
-              x: +Math.max(0, Math.min(1, bb.x0 / imgW)).toFixed(3),
-              y: +Math.max(0, Math.min(1, 1 - bb.y1 / imgH)).toFixed(3),
-              w: +Math.max(0, Math.min(1, (bb.x1 - bb.x0) / imgW)).toFixed(3),
-              h: +Math.max(0, Math.min(1, (bb.y1 - bb.y0) / imgH)).toFixed(3),
-            });
+            const words = Array.isArray(l.words) ? l.words.filter((w) => String(w.text || "").replace(/\u200e|\u200f/g, "").trim()) : [];
+            if (words.length > 1) {
+              const lineH = Math.max(8, (bb.y1 || 20) - (bb.y0 || 0));
+              const gapPx = Math.max(imgW * 0.025, lineH * 1.45);
+              let grp = [words[0]];
+              const flush = () => {
+                const text = grp.map((w) => String(w.text || "").replace(/\u200e|\u200f/g, "").trim()).filter(Boolean).join(" ");
+                if (!text) return;
+                const x0 = Math.min(...grp.map((w) => (w.bbox ? w.bbox.x0 : bb.x0)));
+                const y0 = Math.min(...grp.map((w) => (w.bbox ? w.bbox.y0 : bb.y0)));
+                const x1 = Math.max(...grp.map((w) => (w.bbox ? w.bbox.x1 : bb.x1)));
+                const y1 = Math.max(...grp.map((w) => (w.bbox ? w.bbox.y1 : bb.y1)));
+                lines.push({
+                  text,
+                  x: +Math.max(0, Math.min(1, x0 / imgW)).toFixed(3),
+                  y: +Math.max(0, Math.min(1, 1 - y1 / imgH)).toFixed(3),
+                  w: +Math.max(0, Math.min(1, (x1 - x0) / imgW)).toFixed(3),
+                  h: +Math.max(0, Math.min(1, (y1 - y0) / imgH)).toFixed(3),
+                });
+              };
+              for (let wi = 1; wi < words.length; wi++) {
+                const prev = grp[grp.length - 1];
+                const curW = words[wi];
+                const prevX1 = prev.bbox ? prev.bbox.x1 : 0;
+                const curX0 = curW.bbox ? curW.bbox.x0 : 0;
+                if (curX0 - prevX1 > gapPx) {
+                  flush();
+                  grp = [curW];
+                } else {
+                  grp.push(curW);
+                }
+              }
+              flush();
+            } else {
+              const text = String(l.text || "").replace(/\u200e|\u200f/g, "").trim();
+              if (!text) continue;
+              lines.push({
+                text,
+                x: +Math.max(0, Math.min(1, bb.x0 / imgW)).toFixed(3),
+                y: +Math.max(0, Math.min(1, 1 - bb.y1 / imgH)).toFixed(3),
+                w: +Math.max(0, Math.min(1, (bb.x1 - bb.x0) / imgW)).toFixed(3),
+                h: +Math.max(0, Math.min(1, (bb.y1 - bb.y0) / imgH)).toFixed(3),
+              });
+            }
           }
         }
       }
@@ -574,10 +610,16 @@ if ($pdf.PageCount -gt 0) {
     const aiKey = String((opts && opts.aiKey) || "").trim();
     const m = /^data:([^;]+);base64,(.*)$/s.exec(dataUrl);
     if (!m) return { ok: false, error: "Invalid image/PDF data" };
-    const ext = path.extname(fileName) || (/pdf/i.test(m[1]) ? ".pdf" : ".jpg");
-    const isPdf = /\.pdf$/i.test(ext) || /pdf/i.test(mime);
+    const mimeType = String(m[1] || mime || "").toLowerCase();
+    const ext = /pdf/i.test(mimeType) ? ".pdf" : /png/i.test(mimeType) ? ".png" : /webp/i.test(mimeType) ? ".webp" : /bmp/i.test(mimeType) ? ".bmp" : ".jpg";
+    const isPdf = ext === ".pdf";
     const tmpFile = path.join(os.tmpdir(), `maaden_scan_${process.pid}_${Date.now()}${ext}`);
     const tmpPdfPng = path.join(os.tmpdir(), `maaden_pdf_${process.pid}_${Date.now()}.png`);
+    const scoreOut = (o) => {
+      const ls = Array.isArray(o && o.lines) ? o.lines : [];
+      const numLs = ls.filter((l) => /\d/.test(String((l && l.text) || ""))).length;
+      return ls.length + numLs * 3;
+    };
     try {
       fs.writeFileSync(tmpFile, Buffer.from(m[2], "base64"));
       if (aiKey) {
@@ -596,10 +638,11 @@ if ($pdf.PageCount -gt 0) {
       if (process.platform === "darwin") {
         engine = "macOS Offline OCR";
         try { out = await scanMacVision(tmpFile, isPdf); } catch (e) { osErr = String(e && e.message ? e.message : e); }
-        if ((!out.lines || out.lines.length < 2) && !isPdf) {
+        const numLs = (out.lines || []).filter((l) => /\d/.test(String(l.text || ""))).length;
+        if ((!out.lines || out.lines.length < 6 || numLs < 2) && !isPdf) {
           try {
             const tOut = await scanTesseractOffline(tmpFile);
-            if (tOut.lines && tOut.lines.length >= (out.lines ? out.lines.length : 0)) {
+            if (scoreOut(tOut) > scoreOut(out)) {
               out = tOut; engine = "Built-in Offline OCR";
             }
           } catch (_) {}
@@ -607,7 +650,8 @@ if ($pdf.PageCount -gt 0) {
       } else if (process.platform === "win32") {
         engine = "Windows Offline OCR";
         try { out = await scanWinOcr(tmpFile, isPdf); } catch (e) { osErr = String(e && e.message ? e.message : e); }
-        if (!out.lines || out.lines.length < 2) {
+        const numLs = (out.lines || []).filter((l) => /\d/.test(String(l.text || ""))).length;
+        if (!out.lines || out.lines.length < 8 || numLs < 3) {
           let tessTarget = tmpFile;
           if (isPdf) {
             try {
@@ -617,7 +661,7 @@ if ($pdf.PageCount -gt 0) {
           if (!isPdf || tessTarget === tmpPdfPng) {
             try {
               const tOut = await scanTesseractOffline(tessTarget);
-              if (tOut.lines && tOut.lines.length >= (out.lines ? out.lines.length : 0)) {
+              if (scoreOut(tOut) >= scoreOut(out)) {
                 out = tOut; engine = "Built-in Offline OCR";
               }
             } catch (e2) {
