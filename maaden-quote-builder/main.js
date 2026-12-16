@@ -137,16 +137,16 @@ if (!gotLock) {
       return { head: ART_HEAD(LOGO_WHITE), foot: ART_FOOT(s) };
     })()`);
     const headSvg = art.head.replace("<svg ", '<svg style="width:100%;height:35mm;display:block" ');
-    const footSvg = art.foot.replace("<svg ", '<svg style="width:100%;height:34mm;display:block;position:absolute;left:0;bottom:0" ');
+    const footSvg = art.foot.replace("<svg ", '<svg style="width:100%;height:30.5mm;display:block;position:absolute;left:0;bottom:0" ');
     const headerTemplate = `<div style="width:100%;height:35mm;margin:0;padding:0;background:transparent;-webkit-print-color-adjust:exact;print-color-adjust:exact">${headSvg}</div>`;
-    const footerTemplate = `<div style="width:100%;height:36mm;margin:0;padding:0;position:relative;background:transparent;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="position:absolute;top:0.5mm;right:14mm;font-size:9pt;font-weight:700;color:#1b4a8a;z-index:2">Page | <span class="pageNumber"></span> of <span class="totalPages"></span></div>${footSvg}</div>`;
+    const footerTemplate = `<div style="width:100%;height:31mm;margin:0;padding:0;position:relative;background:transparent;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="position:absolute;top:0.2mm;right:14mm;font-size:9pt;font-weight:700;color:#1b4a8a;z-index:2">Page | <span class="pageNumber"></span> of <span class="totalPages"></span></div>${footSvg}</div>`;
     win.setBackgroundColor("#ffffff");
     try {
       return await win.webContents.printToPDF({
         printBackground: true,
         pageSize: "A4",
         preferCSSPageSize: false,
-        margins: { top: 42 / 25.4, bottom: 38 / 25.4, left: 0, right: 0 },
+        margins: { top: 37 / 25.4, bottom: 33 / 25.4, left: 0, right: 0 },
         displayHeaderFooter: true,
         headerTemplate,
         footerTemplate,
