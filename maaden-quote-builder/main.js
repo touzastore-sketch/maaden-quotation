@@ -736,6 +736,12 @@ if ($pdf.PageCount -gt 0) {
       if (!url.startsWith("file:")) e.preventDefault();
     });
     mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    mainWindow.webContents.on("did-fail-load", (_e, code, desc, url) => {
+      if (!isPdfTest) dialog.showErrorBox("Maaden Steel Works — Load Error", `Failed to load (${code}): ${desc}\n${url}`);
+    });
+    mainWindow.webContents.on("render-process-gone", (_e, details) => {
+      if (!isPdfTest) dialog.showErrorBox("Maaden Steel Works — Window Error", `Renderer stopped (${details && details.reason}). Please restart the app.`);
+    });
     mainWindow.loadFile(path.join(__dirname, "index.html"));
     if (isPdfTest) {
       mainWindow.webContents.once("did-finish-load", async () => {
