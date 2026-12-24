@@ -90,7 +90,7 @@ h1{font-size:18px}
 </style></head><body>
 <div id="mbar"><button onclick="document.body.classList.toggle('menu')" aria-label="Menu">&#9776;</button><span>Maaden Steel Works</span></div>
 <div id="side"><div class="brand" style="justify-content:center"><div style="text-align:center"><img id="sblogo" style="width:136px"><div style="font-weight:700;font-size:12px;margin-top:4px;letter-spacing:.5px">Maaden Steel Works</div></div></div>
-<div id="navs"><div class="ngh" data-g="core"><span>Core &amp; Bidding</span></div><div class="ngb" data-g="core"><div class="nav" data-v="home">&#127968; Overview</div><div class="nav" data-v="dash">&#128196; Tenders &amp; Quotes</div><div class="nav" data-v="studio">&#9998; BOQ / Quote Studio</div><div class="nav" data-v="catalog">&#129521; BOQ Item Catalog</div></div><div class="ngh" data-g="site"><span>Site &amp; Execution</span></div><div class="ngb" data-g="site"><div class="nav" data-v="projects">&#128188; Projects &amp; Contracts</div><div class="nav" data-v="invoices">&#129534; Progress Claims &amp; Invoices</div><div class="nav" data-v="statements">&#128202; Client Statements</div><div class="nav" data-v="clients">&#127970; Clients</div></div><div class="ngh" data-g="fin"><span>Finance &amp; Supply</span></div><div class="ngb" data-g="fin"><div class="nav" data-v="lpos">&#128221; Purchase Orders (LPO)</div><div class="nav" data-v="purchases">&#128722; Purchases</div><div class="nav" data-v="stock">&#128230; Warehouse &amp; Stock</div><div class="nav" data-v="suppliers">&#128666; Suppliers</div><div class="nav" data-v="petty">&#128176; Petty Cash &amp; Costs</div><div class="nav" data-v="bankV">&#127974; Bank Account</div><div class="nav" data-v="rent">&#127970; Rent Contracts</div><div class="nav" data-v="partners">&#129309; Partner Accounts</div><div class="nav" data-v="reports">&#128200; Reports &amp; P&amp;L</div></div><div class="ngh" data-g="hr"><span>HR &amp; System</span></div><div class="ngb" data-g="hr"><div class="nav" data-v="workers">&#128119; Workers &amp; Payroll</div><div class="nav" data-v="settings">&#9881; Settings</div></div></div><div id="sideb"><button class="side-b" style="background:#d9730d;color:#fff" onclick="newQ()">+ New Quotation</button><button class="side-b" style="background:rgba(255,255,255,.15);color:#fff" onclick="exp()">&#128190; Backup now</button><button class="side-b" style="background:rgba(255,255,255,.15);color:#fff" onclick="lockApp()">&#128274; Lock App</button></div></div>
+<div id="navs"><div class="ngh" data-g="core"><span>Core &amp; Bidding</span></div><div class="ngb" data-g="core"><div class="nav" data-v="home">&#127968; Overview</div><div class="nav" data-v="dash">&#128196; Tenders &amp; Quotes</div><div class="nav" data-v="studio">&#9998; BOQ / Quote Studio</div><div class="nav" data-v="catalog">&#129521; BOQ Item Catalog</div></div><div class="ngh" data-g="site"><span>Site &amp; Execution</span></div><div class="ngb" data-g="site"><div class="nav" data-v="projects">&#128188; Projects &amp; Contracts</div><div class="nav" data-v="invoices">&#129534; Progress Claims &amp; Invoices</div><div class="nav" data-v="statements">&#128202; Client Statements</div><div class="nav" data-v="clients">&#127970; Clients</div></div><div class="ngh" data-g="fin"><span>Finance &amp; Supply</span></div><div class="ngb" data-g="fin"><div class="nav" data-v="lpos">&#128221; Purchase Orders (LPO)</div><div class="nav" data-v="purchases">&#128722; Purchases</div><div class="nav" data-v="stock">&#128230; Warehouse &amp; Stock</div><div class="nav" data-v="suppliers">&#128666; Suppliers</div><div class="nav" data-v="petty">&#128176; Petty Cash</div><div class="nav" data-v="costs">&#128203; Company Costs</div><div class="nav" data-v="bankV">&#127974; Bank Account</div><div class="nav" data-v="rent">&#127970; Rent Contracts</div><div class="nav" data-v="partners">&#129309; Partner Accounts</div><div class="nav" data-v="reports">&#128200; Reports &amp; P&amp;L</div></div><div class="ngh" data-g="hr"><span>HR &amp; System</span></div><div class="ngb" data-g="hr"><div class="nav" data-v="workers">&#128119; Workers &amp; Payroll</div><div class="nav" data-v="activity">&#128220; Activity Log</div><div class="nav" data-v="settings">&#9881; Settings</div></div></div><div id="sideb"><button class="side-b" style="background:#d9730d;color:#fff" onclick="newQ()">+ New Quotation</button><button class="side-b" style="background:rgba(255,255,255,.15);color:#fff" onclick="exp()">&#128190; Backup now</button><button class="side-b" style="background:rgba(255,255,255,.15);color:#fff" onclick="lockApp()">&#128274; Lock App</button></div></div>
 <div id="main"></div><div id="print"></div>
 <div id="lock"><div class="lk"><img id="lklogo" alt="Maaden"><h2>Maaden Steel Works</h2><small>Maaden Steel Works W.L.L.</small><div id="lm">Enter PIN</div><input type="password" id="pin" inputmode="text" autocomplete="off" onkeydown="if(event.key=='Enter')unlock()"><button class="btn o" onclick="unlock()">Unlock</button><div id="lh">Enter your password to unlock. You can change or remove it in Settings.</div></div></div>
 <script>
@@ -237,13 +237,13 @@ const _isIsoDate=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))return false;
 let payEd=null;
 const _warnBankOpenDate=d=>(!d||!db.bank.date||d>=db.bank.date)?true:_cf('Warning: Bank posting date ('+dstr(d)+') is before the bank opening-balance date ('+dstr(db.bank.date)+'). Entries before the opening-balance date are excluded from the bank ledger and will not adjust the opening balance.\n\nSave anyway?');
 let advPane=null;
-function go(v){if(v!='projdetail'){pjEdit=null;payEd=null;advPane=null;}if(v!='lpoedit'){lpoConfirm=false;lpoLinkOpen=false;lpoAdvOpen=false;lpoAllocOpen=false;}if(v!='purchases'&&v!='puredit'){spLpoCtx=null;}if(v!='partners'){ptOpenPrev=null;ptTxPrev=null;ptLinkPrev=null;}if(v!='petty'){pcOpenPrev=null;pcAdjPrev=null;}if(v!='rent'){rcBatchPrev=null;}if(v!='bankV'){iqPostPrev=null;iqRevPrev=null;iqEdId=null;}document.body.classList.remove('menu');view=v;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('on',n.dataset.v==(v=='projdetail'?'projects':v=='invedit'?'invoices':v=='puredit'?'purchases':v=='lpoedit'?'lpos':v)));render()}
+function go(v){if(v!='projdetail'){pjEdit=null;payEd=null;advPane=null;}if(v!='lpoedit'){lpoConfirm=false;lpoLinkOpen=false;lpoAdvOpen=false;lpoAllocOpen=false;}if(v!='purchases'&&v!='puredit'){spLpoCtx=null;}if(v!='partners'){ptOpenPrev=null;ptTxPrev=null;ptLinkPrev=null;}if(v!='petty'){pcOpenPrev=null;pcAdjPrev=null;}if(v!='rent'){rcBatchPrev=null;}if(v!='bankV'){iqPostPrev=null;iqRevPrev=null;iqEdId=null;}if(v!='purchases'&&v!='puredit'){spLpoCtx=null;spActId=0;spActMode='';spActPrev=null;spActBakOk=false;}if(v!='activity'){_actUndoPrev=null;}document.body.classList.remove('menu');view=v;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('on',n.dataset.v==(v=='projdetail'?'projects':v=='invedit'?'invoices':v=='puredit'?'purchases':v=='lpoedit'?'lpos':v)));render()}
 
 function ngApply(){}
 document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{if(n.dataset.v=='studio'&&!cur)return newQ();go(n.dataset.v)});
 let _invM=null,_invM1=null,_invHold=0;
 const _invScope=fn=>{if(_invHold++)return fn();_invM=new Map();_invM1=new Map();try{return fn()}finally{_invHold=0;_invM=null;_invM1=null}};
-function render(){ngApply();const m=$('#main');return _invScope(()=>({home,dash,studio,clients,catalog,settings,projects,projdetail,invoices,invedit,statements,petty,bankV,rent,partners,reports,lpos,lpoedit,purchases,puredit,suppliers,workers,stock}[view])(m))}
+function render(){ngApply();const m=$('#main');return _invScope(()=>({home,dash,studio,clients,catalog,settings,projects,projdetail,invoices,invedit,statements,petty,costs,bankV,rent,partners,reports,lpos,lpoedit,purchases,puredit,suppliers,workers,stock,activity}[view])(m))}
 function dash(m){const Q=db.quotes,ap=Q.filter(x=>x.status=='Approved');const rows=Q.filter(x=>(filter=='All'||x.status==filter)&&(x.ref+x.client+x.project+x.subject).toLowerCase().includes(q.toLowerCase()));
 m.innerHTML=`<div class="top"><div><h1>Tenders &amp; Quotes</h1><div class="sub">Create, manage and export professional Maaden Steel Works proposals on official letterhead.</div></div><button class="btn" onclick="newQ()">+ New Quotation</button></div>
 <div class="stats"><div class="stat"><small>Total Quotations</small><div>${Q.length}</div></div><div class="stat"><small>Total Pipeline Value</small><div>${money(Q.reduce((a,x)=>a+calc(x).tot,0))} ${S().currency}</div></div><div class="stat"><small>Approved Quotations</small><div>${ap.length}</div></div><div class="stat"><small>Approved Value</small><div>${money(ap.reduce((a,x)=>a+calc(x).tot,0))} ${S().currency}</div></div></div>
@@ -268,7 +268,43 @@ function tt(){const c=calc(cur);$('#tt').innerHTML=`<div style="display:flex;jus
 function tsum(c){return`Subtotal ${money(c.sub)}<br>VAT ${money(c.v)}<br><b style="font-size:17px;color:#16396b">Total ${money(c.tot)} ${esc(cur.currency||S().currency)}</b>`}
 function syncCalc(){const g=i=>$('#'+i);if(!cur)return;document.querySelectorAll('[data-i$=".q"],[data-i$=".r"]').forEach(e=>{const[i,k]=e.dataset.i.split('.');if(cur.items[i])cur.items[i][k]=e.value});if(g('f_vat'))cur.vat=g('f_vat').value;if(g('f_disc'))cur.disc=g('f_disc').value;if(g('f_dn'))cur.discNote=g('f_dn').value;if(g('f_cur'))cur.currency=g('f_cur').value}
 function tot(){syncCalc();cur.items.forEach((i,n)=>{const e=$('#am'+n);if(e)e.textContent=money(i.q*i.r)});const s=$('#tsum');if(s)s.innerHTML=tsum(calc(cur));else tt()}
-function saveQ(p){sync();const i=db.quotes.findIndex(x=>x.id==cur.id);if(i<0)db.quotes.push(cur);else db.quotes[i]=cur;if(cur.client&&!db.clients.some(c=>c.name==cur.client)){db.clients.push({name:cur.client,addr:'',phone:'',email:''})}save();const id=cur.id,q0=cur;cur=null;if(q0.status=='Approved'&&!q0.projectId&&_cf('Quotation approved. Create a project from it now?')){toProject(id);return}if(p){go('dash');pdf(id)}else go('dash')}
+function saveQ(p){
+ sync();const qCopy=JSON.parse(JSON.stringify(cur)),oldQ=db.quotes.find(x=>x.id==qCopy.id);
+ const oldSnap=oldQ?JSON.parse(JSON.stringify(oldQ)):null;
+ const keys=['ref','date','client','project','loc','subject','status','vat','disc','discNote','currency','items','notes','valid','payment','period','intro'];
+ const isPureDraft=!qCopy.projectId&&qCopy.status==='Draft'&&(!oldSnap||(oldSnap.status==='Draft'&&!oldSnap.projectId));
+ const r=_commitWithAudit(()=>{
+  const i=db.quotes.findIndex(x=>x.id==qCopy.id);
+  if(i<0)db.quotes.push(qCopy);else db.quotes[i]=qCopy;
+  if(qCopy.client&&!db.clients.some(c=>c.name==qCopy.client))db.clients.push({name:qCopy.client,addr:'',phone:'',email:''});
+  return true;
+ },()=>{
+  const chg=oldSnap?_actDiffFields(oldSnap,qCopy,keys):[{field:'ref',before:'',after:qCopy.ref||''},{field:'client',before:'',after:qCopy.client||''},{field:'status',before:'',after:qCopy.status||'Draft'}];
+  let undoSpec=null;
+  if(isPureDraft){
+   if(!oldSnap){
+    undoSpec={kind:'create_draft',col:'quotes',recType:'quote',recId:qCopy.id,expectedSnapshot:JSON.stringify(qCopy)};
+   }else{
+    const chKeys=chg.map(c=>c.field),pf={},ea={};
+    chKeys.forEach(k=>{pf[k]=oldSnap[k];ea[k]=qCopy[k]});
+    if(chKeys.length)undoSpec={kind:'update_draft',col:'quotes',recType:'quote',recId:qCopy.id,prevFields:pf,expectedAfterFields:ea};
+   }
+  }
+  return[{
+   action:isPureDraft?(oldSnap?'update_draft':'create_draft'):'save_quote_posted',
+   label:(isPureDraft?(oldSnap?'Updated draft quotation ':'Created draft quotation '):'Saved non-draft quotation ')+(qCopy.ref||('#'+qCopy.id)),
+   recType:'quote',recId:qCopy.id,recRef:qCopy.ref||('#'+qCopy.id),
+   statusKind:undoSpec?'reversible_draft':'posted_needs_correction',
+   undoable:!!undoSpec,
+   nonUndoReason:undoSpec?'':'Non-draft or project-linked quotation cannot use generic Undo.',
+   changes:chg,relatedIds:qCopy.projectId?[{type:'project',id:qCopy.projectId,ref:''}]:[],undoSpec
+  }];
+ });
+ if(!r.ok)return;
+ const id=qCopy.id,q0=qCopy;cur=null;
+ if(q0.status=='Approved'&&!q0.projectId&&_cf('Quotation approved. Create a project from it now?')){toProject(id);return}
+ if(p){go('dash');pdf(id)}else go('dash');
+}
 const srt=(L,dk,nk)=>{const d=(db.settings&&db.settings.sortDir=='old')?1:-1,N=x=>String((nk?nk(x):'')||'');return L.sort((a,b)=>{const x=String(a[dk]||''),y=String(b[dk]||'');if(x!=y)return x<y?-d:d;return N(a).localeCompare(N(b),undefined,{sensitivity:'base',numeric:true})||(a.id<b.id?-1:a.id>b.id?1:0)})};
 const byName=(L,f)=>L.sort((a,b)=>String(f(a)||'').localeCompare(String(f(b)||''),undefined,{sensitivity:'base',numeric:true}));
 let clEd=-1;
@@ -329,7 +365,7 @@ let ps=document.getElementById('pagestyle');if(!ps){ps=document.createElement('s
 ps.textContent=`@media print{@page{size:A4;margin:37mm 0 33mm 0;@top-center{content:"";width:210mm;height:37mm;background:${U(ART_HEAD(logoW))} no-repeat 0 0/210mm 35mm}@bottom-center{content:"Page | " counter(page) " of " counter(pages);width:210mm;height:31mm;background:${U(ART_FOOT(s))} no-repeat 0 bottom/210mm 30.5mm;font:bold 9pt Arial,sans-serif;color:#1b4a8a;text-align:right;vertical-align:top;padding:0.5mm 14mm 0 0;box-sizing:border-box}}}`;
 const _t=document.querySelector('#print .ttl');_prPdf((opts&&opts.fileName)?opts.fileName:(_t?_t.textContent.trim():'Maaden-Document'))}
 const CATS=['Materials','Labour','Subcontract','Transport','Equipment & tools','Manufacturing Consumables','Small Tools & Supplies','Consumables & Welding','Hardware & Fasteners','Paint & Coating','Fuel','Maintenance & Repair','Safety & PPE','Rent','Utilities','Services','Site expenses','Office','Other'];
-function ensure(){const _cn=c=>String(c||'').trim().toLowerCase();db.clients=db.clients||[];db.quotes=db.quotes||[];db.ocrLearn=db.ocrLearn||{suppliers:{},items:{},fixes:{}};db.ocrLearn.suppliers=db.ocrLearn.suppliers||{};db.ocrLearn.items=db.ocrLearn.items||{};db.ocrLearn.fixes=db.ocrLearn.fixes||{};if(!Array.isArray(db.purCatalog)){db.purCatalog=[];if(Array.isArray(db.purchases)&&db.purchases.length&&typeof _purRegItems=='function')db.purchases.forEach(p=>_purRegItems(p.items,false))}if(!db.acHist||typeof db.acHist!='object'){db.acHist={};if(typeof _acSeedFromDb=='function')_acSeedFromDb()}if(!Array.isArray(db.catalog)||!db.catalog.length)db.catalog=CAT0.map(c=>JSON.parse(JSON.stringify(c)));if(!db.settings.pinDefV1){if(!db.settings.pin)db.settings.pin='Maaden123@';db.settings.pinDefV1=1;}if(!db.settings.catalogV3){if(db.catalog.length<=20)db.catalog=CAT0.map(c=>JSON.parse(JSON.stringify(c)));db.settings.catalogV3=1;}if(!db.settings.catsV3){const _rawC=db.settings.cats,_cur=(_rawC==null||_rawC==='')?CATS.slice():(Array.isArray(_rawC)?_rawC:String(_rawC).split('\n')).map(x=>String(x).trim()).filter(Boolean);const _eq=_cur.findIndex(c=>_cn(c)==_cn('Equipment & tools'));let _pos=_eq>=0?_eq+1:_cur.length;['Manufacturing Consumables','Small Tools & Supplies'].forEach(n=>{if(!_cur.some(c=>_cn(c)==_cn(n))){_cur.splice(_pos,0,n);_pos++}});db.settings.cats=_cur.join('\n');db.settings.catsV3=1;}db.bank=db.bank||{name:'Company bank account',opening:0,date:''};db.bankTx=db.bankTx||[];db.petty=(db.petty&&typeof db.petty=='object')?db.petty:{id:'main',name:'Main petty cash',opening:0,date:'',openAudit:[],beforeOpenIds:[]};if(!db.petty.id)db.petty.id='main';if(!db.petty.name)db.petty.name='Main petty cash';db.petty.opening=+db.petty.opening||0;db.petty.date=db.petty.date||'';if(!Array.isArray(db.petty.openAudit))db.petty.openAudit=[];if(!Array.isArray(db.petty.beforeOpenIds))db.petty.beforeOpenIds=[];db.bankAccounts=Array.isArray(db.bankAccounts)?db.bankAccounts:[];if(!db.bankAccounts.length){db.bankAccounts.push({id:1,name:db.bank.name||'Company bank account',bankName:db.bank.bankName||'Company Bank',acctNo:db.bank.acctNo||'',opening:+db.bank.opening||0,date:db.bank.date||'',active:true,isPrimary:true})}db.rentContracts=db.rentContracts||[];db.supOpenBills=db.supOpenBills||[];db.partners=db.partners||[];db.partnerTx=db.partnerTx||[];db.pettyCounts=db.pettyCounts||[];db.projects=db.projects||[];db.invoices=db.invoices||[];db.payments=db.payments||[];db.expenses=db.expenses||[];db.suppliers=db.suppliers||[];db.workers=db.workers||[];db.overtime=db.overtime||[];db.leave=db.leave||[];[['leaveW1',3],['leaveW2',4],['leaveTier',5],['wkDays',7],['gratW',3],['gratMin',1],['mDays',30]].forEach(([k,v])=>{if(db.settings[k]==null||db.settings[k]==='')db.settings[k]=v});db.payroll=db.payroll||[];db.ichqs=db.ichqs||[];if(!Array.isArray(db.settings.chqPurps)||!db.settings.chqPurps.length)db.settings.chqPurps=['Guarantee','Purchase','Rent','Other'];if(!db.settings.otMultV2){if(!db.settings.otMult||+db.settings.otMult===1.25)db.settings.otMult=1;db.settings.otMultV2=1;}db.settings.otMult=db.settings.otMult||1;db.settings.otHrs=db.settings.otHrs||8;db.settings.penMax=db.settings.penMax||5;db.settings.absMax=db.settings.absMax||7;db.settings.yDays=db.settings.yDays||365;db.settings.absDiv=db.settings.absDiv||26;db.settings.divByMonth=db.settings.divByMonth||{};if(db.settings.skCost==null)db.settings.skCost='fifo';if(db.settings.skNo==null)db.settings.skNo='Fuel\nLabour\nSubcontract\nTransport\nSite expenses\nOffice\nPetrol\nDiesel\nGas\nCylinder\nOxygen\nAcetylene\nArgon\nCO2\nDelivery\nFreight\nShipping\nLabor\nSubcontractor\nRent\nHire\nHired\nElectricity\nWater bill\nPhone\nMobile\nInternet\nMaintenance\nRepair\nServicing\nFood\nMeals\nAccommodation\nCamp\nVisa\nLicence\nLicense\nPermit\nMunicipality\nFees\nFee\nGovernment';db.stockItems=db.stockItems||[];db.stockMoves=db.stockMoves||[];db.stockLocs=db.stockLocs||[];if(db.stockLocs.length==0&&db.stockMoves.length==0)db.stockLocs=[];db.purchases=db.purchases||[];db.spay=db.spay||[];['quotes','projects','invoices','payments','purchases','spay','expenses','suppliers','workers','overtime','leave','payroll','ichqs','bankTx','stockItems','stockMoves','clients','lpos','lpoCatalog','partners','partnerTx','pettyCounts','bankAccounts','rentContracts','supOpenBills'].forEach(k=>{db[k]=Array.isArray(db[k])?db[k].filter(x=>x&&typeof x=='object'):[]});
+function ensure(){const _cn=c=>String(c||'').trim().toLowerCase();db.clients=db.clients||[];db.quotes=db.quotes||[];db.ocrLearn=db.ocrLearn||{suppliers:{},items:{},fixes:{}};db.ocrLearn.suppliers=db.ocrLearn.suppliers||{};db.ocrLearn.items=db.ocrLearn.items||{};db.ocrLearn.fixes=db.ocrLearn.fixes||{};if(!Array.isArray(db.purCatalog)){db.purCatalog=[];if(Array.isArray(db.purchases)&&db.purchases.length&&typeof _purRegItems=='function')db.purchases.forEach(p=>_purRegItems(p.items,false))}if(!db.acHist||typeof db.acHist!='object'){db.acHist={};if(typeof _acSeedFromDb=='function')_acSeedFromDb()}if(!Array.isArray(db.catalog)||!db.catalog.length)db.catalog=CAT0.map(c=>JSON.parse(JSON.stringify(c)));if(!db.settings.pinDefV1){if(!db.settings.pin)db.settings.pin='Maaden123@';db.settings.pinDefV1=1;}if(!db.settings.catalogV3){if(db.catalog.length<=20)db.catalog=CAT0.map(c=>JSON.parse(JSON.stringify(c)));db.settings.catalogV3=1;}if(!db.settings.catsV3){const _rawC=db.settings.cats,_cur=(_rawC==null||_rawC==='')?CATS.slice():(Array.isArray(_rawC)?_rawC:String(_rawC).split('\n')).map(x=>String(x).trim()).filter(Boolean);const _eq=_cur.findIndex(c=>_cn(c)==_cn('Equipment & tools'));let _pos=_eq>=0?_eq+1:_cur.length;['Manufacturing Consumables','Small Tools & Supplies'].forEach(n=>{if(!_cur.some(c=>_cn(c)==_cn(n))){_cur.splice(_pos,0,n);_pos++}});db.settings.cats=_cur.join('\n');db.settings.catsV3=1;}db.bank=db.bank||{name:'Company bank account',opening:0,date:''};db.bankTx=db.bankTx||[];db.petty=(db.petty&&typeof db.petty=='object')?db.petty:{id:'main',name:'Main petty cash',opening:0,date:'',openAudit:[],beforeOpenIds:[]};if(!db.petty.id)db.petty.id='main';if(!db.petty.name)db.petty.name='Main petty cash';db.petty.opening=+db.petty.opening||0;db.petty.date=db.petty.date||'';if(!Array.isArray(db.petty.openAudit))db.petty.openAudit=[];if(!Array.isArray(db.petty.beforeOpenIds))db.petty.beforeOpenIds=[];db.bankAccounts=Array.isArray(db.bankAccounts)?db.bankAccounts:[];if(!db.bankAccounts.length){db.bankAccounts.push({id:1,name:db.bank.name||'Company bank account',bankName:db.bank.bankName||'Company Bank',acctNo:db.bank.acctNo||'',opening:+db.bank.opening||0,date:db.bank.date||'',active:true,isPrimary:true})}db.rentContracts=db.rentContracts||[];db.supOpenBills=db.supOpenBills||[];db.partners=db.partners||[];db.partnerTx=db.partnerTx||[];db.pettyCounts=db.pettyCounts||[];db.projects=db.projects||[];db.invoices=db.invoices||[];db.payments=db.payments||[];db.expenses=db.expenses||[];db.suppliers=db.suppliers||[];db.workers=db.workers||[];db.overtime=db.overtime||[];db.leave=db.leave||[];[['leaveW1',3],['leaveW2',4],['leaveTier',5],['wkDays',7],['gratW',3],['gratMin',1],['mDays',30]].forEach(([k,v])=>{if(db.settings[k]==null||db.settings[k]==='')db.settings[k]=v});db.payroll=db.payroll||[];db.ichqs=db.ichqs||[];if(!Array.isArray(db.settings.chqPurps)||!db.settings.chqPurps.length)db.settings.chqPurps=['Guarantee','Purchase','Rent','Other'];if(!db.settings.otMultV2){if(!db.settings.otMult||+db.settings.otMult===1.25)db.settings.otMult=1;db.settings.otMultV2=1;}db.settings.otMult=db.settings.otMult||1;db.settings.otHrs=db.settings.otHrs||8;db.settings.penMax=db.settings.penMax||5;db.settings.absMax=db.settings.absMax||7;db.settings.yDays=db.settings.yDays||365;db.settings.absDiv=db.settings.absDiv||26;db.settings.divByMonth=db.settings.divByMonth||{};if(db.settings.skCost==null)db.settings.skCost='fifo';if(db.settings.skNo==null)db.settings.skNo='Fuel\nLabour\nSubcontract\nTransport\nSite expenses\nOffice\nPetrol\nDiesel\nGas\nCylinder\nOxygen\nAcetylene\nArgon\nCO2\nDelivery\nFreight\nShipping\nLabor\nSubcontractor\nRent\nHire\nHired\nElectricity\nWater bill\nPhone\nMobile\nInternet\nMaintenance\nRepair\nServicing\nFood\nMeals\nAccommodation\nCamp\nVisa\nLicence\nLicense\nPermit\nMunicipality\nFees\nFee\nGovernment';db.stockItems=db.stockItems||[];db.stockMoves=db.stockMoves||[];db.stockLocs=db.stockLocs||[];if(db.stockLocs.length==0&&db.stockMoves.length==0)db.stockLocs=[];db.purchases=db.purchases||[];db.spay=db.spay||[];['quotes','projects','invoices','payments','purchases','spay','expenses','suppliers','workers','overtime','leave','payroll','ichqs','bankTx','stockItems','stockMoves','clients','lpos','lpoCatalog','partners','partnerTx','pettyCounts','bankAccounts','rentContracts','supOpenBills','activityLog'].forEach(k=>{db[k]=Array.isArray(db[k])?db[k].filter(x=>x&&typeof x=='object'):[]});
 db.partners.forEach(p=>{p.openBal=+p.openBal||0;p.openDate=p.openDate||'';p.openAudit=Array.isArray(p.openAudit)?p.openAudit:[];p.beforeOpenIds=Array.isArray(p.beforeOpenIds)?p.beforeOpenIds:[]});
 db.quotes.forEach(q=>{q.items=Array.isArray(q.items)?q.items:[];if(!q.date)q.date=''});
 db.lpos.forEach(l=>{l.items=Array.isArray(l.items)?l.items.filter(Boolean):[];l.history=Array.isArray(l.history)?l.history:[];l.rev=+l.rev||0;l.status=l.status||'Draft'});
@@ -338,11 +374,181 @@ db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.purc
 _normArr(db.lpos,[[db.purchases,'lpoId'],[db.spay,'lpoId']]);_normArr(db.workers,[[db.expenses,'workerId'],[db.overtime,'workerId'],[db.leave,'workerId'],[db.payroll,'workerId']]);const _sm=_normArr(db.stockItems,[[db.stockMoves,'item']]);db.purchases.forEach(p=>(p.items||[]).forEach(x=>{if(x.sk&&x.sk!='new'){const s=String(x.sk);if(_sm.has(s)){x.sk=_sm.get(s);_chg=true}else if(typeof x.sk!='number'&&/^[1-9]\d{0,14}$/.test(s)){x.sk=Number(s);_chg=true}}}));_normArr(db.bankAccounts,[[db.ichqs,'bankAcctId'],[db.rentContracts,'bankAcctId'],[db.spay,'bankAcctId'],[db.expenses,'bankAcctId'],[db.bankTx,'bankAcctId']]);
 _normArr(db.rentContracts,[[db.ichqs,'rentContractId']]);
 db.rentContracts.forEach(c=>{c.rows=Array.isArray(c.rows)?c.rows:[]});
-_normArr(db.partners,[[db.partnerTx,'partnerId'],[db.expenses,'partnerId'],[db.spay,'partnerId'],[db.purchases,'partnerId'],[db.bankTx,'partnerId']]);[_normArr(db.payments),_normArr(db.spay),_normArr(db.expenses),_normArr(db.suppliers),_normArr(db.overtime),_normArr(db.leave),_normArr(db.payroll),_normArr(db.bankTx),_normArr(db.stockMoves),_normArr(db.ichqs),_normArr(db.partnerTx),_normArr(db.pettyCounts),];const _obm=_normArr(db.supOpenBills,[]);db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.openBillId!=null&&_obm.has(String(a.openBillId))){a.openBillId=_obm.get(String(a.openBillId));_chg=true}})});db.payments.forEach(p=>{if(p.autoFor===true&&p.invoiceId){p.autoFor=p.invoiceId;_chg=true}});db.spay.forEach(p=>{if(p.autoFor===true&&p.purchaseId){p.autoFor=p.purchaseId;_chg=true}});db.payments.forEach(p=>{if(p&&p.advInvoiceId){const iv=db.invoices.find(z=>z&&z.id==p.advInvoiceId);if(iv&&iv.no&&p.advInvoiceNo!==iv.no){p.advInvoiceNo=iv.no;_chg=true}}else if(p&&p.advInvoiceNo){delete p.advInvoiceNo;_chg=true}});
+_normArr(db.partners,[[db.partnerTx,'partnerId'],[db.expenses,'partnerId'],[db.spay,'partnerId'],[db.purchases,'partnerId'],[db.bankTx,'partnerId']]);[_normArr(db.payments),_normArr(db.spay),_normArr(db.expenses),_normArr(db.suppliers),_normArr(db.overtime),_normArr(db.leave),_normArr(db.payroll),_normArr(db.bankTx),_normArr(db.stockMoves),_normArr(db.ichqs),_normArr(db.partnerTx),_normArr(db.pettyCounts),_normArr(db.activityLog),];const _obm=_normArr(db.supOpenBills,[]);db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.openBillId!=null&&_obm.has(String(a.openBillId))){a.openBillId=_obm.get(String(a.openBillId));_chg=true}})});db.payments.forEach(p=>{if(p.autoFor===true&&p.invoiceId){p.autoFor=p.invoiceId;_chg=true}});db.spay.forEach(p=>{if(p.autoFor===true&&p.purchaseId){p.autoFor=p.purchaseId;_chg=true}});db.payments.forEach(p=>{if(p&&p.advInvoiceId){const iv=db.invoices.find(z=>z&&z.id==p.advInvoiceId);if(iv&&iv.no&&p.advInvoiceNo!==iv.no){p.advInvoiceNo=iv.no;_chg=true}}else if(p&&p.advInvoiceNo){delete p.advInvoiceNo;_chg=true}});
 if(!db.settings.discFixV1){db.projects.forEach(pr=>{const da=pr&&pr.disc?Math.max(0,+pr.disc.amount||0):0;if(da>0){const L=db.invoices.filter(x=>x&&x.projectId==pr.id&&(x.type=='retrel'||(x.final&&x.type!='proforma'&&x.type!='retrel'&&!x.isStandaloneAdv))).sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id);const li=L[L.length-1];if(li&&!li.discFrozen&&li.discAmt==null){li.discAmt=da;li.discLegacy=true}}});db.settings.discFixV1=1;_chg=true;}db.workers.forEach(w=>{if(!w||typeof w!='object')return;if(Array.isArray(w.salHist))w.salHist=w.salHist.filter(Boolean);if(!w.allowPlainV1){const _tod=new Date().toISOString().slice(0,10);if(w.transport==null){let tr=0;if(Array.isArray(w.contracts)&&w.contracts.length){const act=w.contracts.filter(c=>c&&c.effDate&&/^\d{4}-\d{2}-\d{2}$/.test(c.effDate)&&c.effDate<=_tod).sort((a,b)=>a.effDate<b.effDate?-1:a.effDate>b.effDate?1:(+a.id||0)-(+b.id||0));const lat=act.length?act[act.length-1]:null;tr=lat?(lat.trEn?Math.round(Math.max(0,+lat.trAmt||0)*100)/100:0):0;}else{tr=w.trEn?Math.round(Math.max(0,+w.trAmt||0)*100)/100:0;}w.transport=tr;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;}if(w.housing==null){w.housing=w.hsEn?Math.round(Math.max(0,+w.hsAmt||0)*100)/100:0;}else{w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}w.allowPlainV1=1;_chg=true;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}});if(_chg)try{save()}catch(e){}}
 let _bootErr='';
 try{ensure();}catch(e){_bootErr='Startup data error: '+(e&&e.stack?e.stack:e);console.error(e)}
 const todayS=()=>new Date().toISOString().slice(0,10);
+/* ---- Activity Log, Atomic Audit Commit & Safe Undo ---- */
+let _actBusy=false,_actUndoPrev=null,_actFilter='All',_actQ='';
+let costF='All',costCatF='All';
+let spActId=0,spActMode='',spActPrev=null,spActBakOk=false,spPayHistShow='Active';
+const _actUser=()=>((S().sigName||'').trim()||(S().pin?'Operator (PIN)':'Local User'));
+const _isPeriodClosed=d=>!!(S().closedBefore&&_isIsoDate(S().closedBefore)&&d&&String(d)<=String(S().closedBefore));
+function _actDiffFields(oldO,newO,keys){
+ const ch=[];
+ (keys||[]).forEach(k=>{
+  const bv=oldO?oldO[k]:undefined,av=newO?newO[k]:undefined;
+  if(JSON.stringify(bv)!==JSON.stringify(av)){
+   const fmt=v=>v==null?'':(Array.isArray(v)?'['+v.length+' items]':(typeof v=='object'?JSON.stringify(v):String(v)));
+   ch.push({field:k,before:fmt(bv),after:fmt(av)});
+  }
+ });
+ return ch;
+}
+function _commitWithAudit(mutateFn,buildEventsFn){
+ if(_actBusy){_al('Another save or correction is already in progress. Please wait.');return{ok:false,busy:true}}
+ _actBusy=true;
+ const prevSnap=JSON.stringify(db);
+ try{
+  const mRes=mutateFn();
+  if(mRes===false){db=JSON.parse(prevSnap);_skC=null;return{ok:false,aborted:true}}
+  db.activityLog=Array.isArray(db.activityLog)?db.activityLog:[];
+  const evs=(typeof buildEventsFn=='function'?buildEventsFn(mRes):[])||[];
+  const ts=new Date().toISOString(),usr=_actUser();
+  evs.forEach(ev=>{
+   if(!ev)return;
+   ev.id=ev.id||_pcTs();
+   ev.ts=ev.ts||ts;
+   ev.user=ev.user||usr;
+   ev.changes=Array.isArray(ev.changes)?ev.changes:[];
+   ev.relatedIds=Array.isArray(ev.relatedIds)?ev.relatedIds:[];
+   db.activityLog.unshift(ev);
+  });
+  try{
+   save();
+  }catch(err){
+   db=JSON.parse(prevSnap);_skC=null;ensure();
+   _al('Save failed — record changes and audit log were rolled back together: '+(err&&err.message?err.message:err));
+   return{ok:false,saveFailed:true,err};
+  }
+  return{ok:true,events:evs,result:mRes};
+ }catch(err){
+  db=JSON.parse(prevSnap);_skC=null;ensure();
+  _al('Operation error — all changes rolled back: '+(err&&err.message?err.message:err));
+  return{ok:false,err};
+ }finally{_actBusy=false;}
+}
+function _actEvaluateUndo(ev){
+ if(!ev)return{ok:false,reason:'Audit event not found.'};
+ if(ev.undoneByEventId)return{ok:false,reason:'Already undone by Event #'+ev.undoneByEventId+'.'};
+ if(!ev.undoable||!ev.undoSpec)return{ok:false,reason:ev.nonUndoReason||'Posted, historical, or corrective actions cannot use generic Undo.'};
+ const sp=ev.undoSpec,arr=db[sp.col];
+ if(!Array.isArray(arr))return{ok:false,reason:'Unsupported collection '+sp.col};
+ const curRec=arr.find(z=>String(z.id)===String(sp.recId));
+ if(!curRec)return{ok:false,reason:'Target '+ev.recType+' #'+sp.recId+' no longer exists.'};
+ if(sp.recType==='quote'){
+  if(curRec.status!=='Draft'||curRec.projectId||db.projects.some(p=>String(p.quoteId||'')===String(curRec.id))){
+   return{ok:false,reason:'Quotation is no longer a non-posted Draft (or is linked to a Project). Cannot use generic Undo.'};
+  }
+ }else if(sp.recType==='lpo'){
+  if((curRec.status!=='Draft'&&curRec.status!=='Revision Draft')||db.purchases.some(p=>p.lpoId==curRec.id)||db.spay.some(s=>s.lpoId==curRec.id)){
+   return{ok:false,reason:'LPO is issued/cancelled or has linked purchases/payments. Generic Undo blocked.'};
+  }
+ }else if(sp.recType==='invoice'){
+  if(curRec.status!=='Draft'||db.payments.some(p=>p.invoiceId==curRec.id||p.advInvoiceId==curRec.id)){
+   return{ok:false,reason:'Invoice is issued or has linked payments. Generic Undo blocked.'};
+  }
+ }else if(sp.recType==='rentContract'){
+  if((curRec.rows||[]).some(r=>r.status==='Issued'||r.issuedChequeId)||db.ichqs.some(q=>q.rentContractId==curRec.id)){
+   return{ok:false,reason:'Rent contract already has issued cheques. Generic Undo blocked.'};
+  }
+ }else{
+  return{ok:false,reason:'Record type not supported for generic Undo.'};
+ }
+ const laterSame=(db.activityLog||[]).filter(x=>x.id>ev.id&&!x.undoneByEventId&&x.recType===ev.recType&&String(x.recId)===String(ev.recId));
+ if(sp.kind==='create_draft'){
+  if(laterSame.length>0)return{ok:false,reason:'Later edit/action exists on this draft (# '+laterSame[0].id+'). Reverse later changes first so no work is lost.'};
+  if(JSON.stringify(curRec)!==sp.expectedSnapshot)return{ok:false,reason:'Draft changed outside this event since creation. Generic Undo blocked to prevent data loss.'};
+  return{ok:true,curRec,previewLines:[{field:'Draft record',before:ev.recRef||('#'+sp.recId),after:'(Deleted from '+sp.col+')'}]};
+ }
+ if(sp.kind==='update_draft'){
+  const prevF=sp.prevFields||{},expAfter=sp.expectedAfterFields||{},keys=Object.keys(expAfter);
+  for(const k of keys){
+   if(JSON.stringify(curRec[k])!==JSON.stringify(expAfter[k])){
+    return{ok:false,reason:'Field "'+k+'" changed after Event #'+ev.id+'. Generic Undo blocked so later edits are not overwritten.'};
+   }
+  }
+  const overlapLater=laterSame.find(x=>(x.changes||[]).some(c=>keys.includes(c.field)));
+  if(overlapLater)return{ok:false,reason:'Conflicting later event #'+overlapLater.id+' modified overlapping fields.'};
+  return{ok:true,curRec,previewLines:keys.map(k=>({field:k,before:JSON.stringify(curRec[k]),after:JSON.stringify(prevF[k])}))};
+ }
+ return{ok:false,reason:'Unknown undo operation kind.'};
+}
+function _actPreviewUndo(evId){
+ const ev=(db.activityLog||[]).find(z=>String(z.id)===String(evId));
+ const chk=_actEvaluateUndo(ev);
+ if(!chk.ok){_actUndoPrev={eventId:evId,err:chk.reason,ok:false};render();return}
+ _actUndoPrev={eventId:ev.id,ok:true,recType:ev.recType,recId:ev.recId,recRef:ev.recRef,previewLines:chk.previewLines,snapSig:JSON.stringify(chk.curRec)};
+ render();
+}
+function _actConfirmUndo(evId){
+ if(!_actUndoPrev||String(_actUndoPrev.eventId)!==String(evId)||!_actUndoPrev.ok){_al('Open a valid Undo preview first.');return}
+ const ev=(db.activityLog||[]).find(z=>String(z.id)===String(evId));
+ const chk=_actEvaluateUndo(ev);
+ if(!chk.ok||JSON.stringify(chk.curRec)!==_actUndoPrev.snapSig){
+  _actUndoPrev={eventId:evId,ok:false,err:(chk.reason||'Record state changed since preview — blocked.')};
+  _al(_actUndoPrev.err);render();return;
+ }
+ const sp=ev.undoSpec,undoId=_pcTs();
+ const invChanges=chk.previewLines.map(p=>({field:p.field,before:p.before,after:p.after}));
+ const r=_commitWithAudit(()=>{
+  const evLive=(db.activityLog||[]).find(z=>String(z.id)===String(evId));
+  const chkLive=_actEvaluateUndo(evLive);
+  if(!chkLive.ok)return false;
+  if(sp.kind==='create_draft'){
+   db[sp.col]=db[sp.col].filter(z=>String(z.id)!==String(sp.recId));
+   if(sp.recType==='quote'&&cur&&String(cur.id)===String(sp.recId))cur=null;
+   if(sp.recType==='invoice'&&curInv&&String(curInv.id)===String(sp.recId))curInv=null;
+   if(sp.recType==='lpo'&&curLpo&&String(curLpo.id)===String(sp.recId))curLpo=null;
+  }else if(sp.kind==='update_draft'){
+   const tgt=db[sp.col].find(z=>String(z.id)===String(sp.recId));if(!tgt)return false;
+   Object.keys(sp.prevFields||{}).forEach(k=>{tgt[k]=JSON.parse(JSON.stringify(sp.prevFields[k]))});
+  }
+  evLive.undoneByEventId=undoId;
+  return true;
+ },()=>[{
+  id:undoId,action:'undo',label:'Undo '+ev.action+' ('+(ev.recRef||ev.recType+' #'+ev.recId)+')',
+  recType:ev.recType,recId:ev.recId,recRef:ev.recRef,statusKind:'undo_completed',undoable:false,
+  nonUndoReason:'Completed Undo event cannot itself be undone.',
+  parentEventId:ev.id,changes:invChanges,relatedIds:[{type:ev.recType,id:ev.recId,ref:ev.recRef}]
+ }]);
+ if(r.ok){_actUndoPrev=null;render();}
+}
+function activity(m){
+ const L=(db.activityLog||[]).slice();
+ const q=_actQ.trim().toLowerCase();
+ const rows=L.filter(ev=>{
+  if(_actFilter==='Reversible'&&!(ev.undoable&&!ev.undoneByEventId))return false;
+  if(_actFilter==='Posted'&&ev.undoable)return false;
+  if(_actFilter==='Corrections'&&!String(ev.action||'').startsWith('supay_'))return false;
+  if(_actFilter==='Undone'&&!ev.undoneByEventId&&ev.action!=='undo')return false;
+  if(q&&!((ev.action+' '+ev.label+' '+ev.recType+' '+ev.recId+' '+(ev.recRef||'')+' '+(ev.reason||'')).toLowerCase().includes(q)))return false;
+  return true;
+ });
+ const pvHtml=(()=>{
+  if(!_actUndoPrev)return'';
+  if(!_actUndoPrev.ok)return`<div id="act_undo_prev" class="card" style="border-left:4px solid #c0392b;background:#fef2f2"><b style="color:#922b21">Undo Blocked</b><div class="sub" style="margin:4px 0;color:#7f1d1d">${esc(_actUndoPrev.err)}</div><button class="btn s g" onclick="_actUndoPrev=null;render()">Dismiss</button></div>`;
+  const p=_actUndoPrev;
+  return`<div id="act_undo_prev" class="card" style="border-left:4px solid #16396b;background:#eef5ff">
+   <b>Preview Safe Undo &mdash; Event #${p.eventId} (${esc(p.recType)} ${esc(p.recRef||('#'+p.recId))})</b>
+   <div class="sub" style="margin:4px 0">Only the draft fields listed below will be reversed. Unrelated later work and posted transactions are untouched. Original event remains visible in the log.</div>
+   <table style="margin:6px 0"><tr><th>Field</th><th>Current value</th><th>Restored value</th></tr>${p.previewLines.map(x=>`<tr><td><b>${esc(x.field)}</b></td><td>${esc(x.before)}</td><td><b>${esc(x.after)}</b></td></tr>`).join('')}</table>
+   <div style="margin-top:6px"><button class="btn o" onclick="_actConfirmUndo(${_qid(p.eventId)})">Confirm Safe Undo</button> <button class="btn g" onclick="_actUndoPrev=null;render()">Cancel</button></div>
+  </div>`;
+ })();
+ m.innerHTML=`<div class="top"><div><h1>Activity Log &amp; Safe Undo</h1><div class="sub">Audited record of drafts, posted actions, and financial corrections. Generic Undo applies only to verified unchanged drafts; posted records require audited corrections. Pre-log historical records do not invent events or Undo.</div></div><div><button class="btn g" onclick="go('purchases')">Supplier Payments</button></div></div>
+ <div class="stats"><div class="stat"><small>Logged events</small><div>${L.length}</div></div><div class="stat"><small>Reversible drafts</small><div>${L.filter(x=>x.undoable&&!x.undoneByEventId).length}</div></div><div class="stat"><small>Posted / Corrections</small><div>${L.filter(x=>!x.undoable&&x.action!=='undo').length}</div></div><div class="stat"><small>Undone actions</small><div>${L.filter(x=>x.undoneByEventId).length}</div></div></div>
+ ${pvHtml}
+ <div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px"><input style="width:320px" placeholder="Search ID, action, supplier, ref, reason..." value="${esc(_actQ)}" oninput="_actQ=this.value;activity($('#main'))"><div>${[['All','All'],['Reversible','Reversible drafts'],['Posted','Posted / Non-undoable'],['Corrections','Supplier Corrections'],['Undone','Undone']].map(([k,l])=>`<span class="pill ${_actFilter==k?'on':''}" onclick="_actFilter='${k}';render()">${l}</span>`).join('')}</div></div>
+ <table><tr><th>Event</th><th>Time &amp; User</th><th>Action / Status</th><th>Record</th><th>Before / After &amp; Reason</th><th>Related IDs</th><th></th></tr>
+ ${rows.map(ev=>{
+  const canU=ev.undoable&&!ev.undoneByEventId;
+  const stBadge=ev.undoneByEventId?`<span class="st">Undone (#${ev.undoneByEventId})</span>`:(ev.action==='undo'?`<span class="st Approved">Undo event</span>`:(canU?`<span class="st Approved">Reversible draft</span>`:`<span class="st ${String(ev.action||'').startsWith('supay_')?'Sent':'Rejected'}">${String(ev.action||'').startsWith('supay_')?'Audited correction':'Posted / Locked'}</span>`));
+  const chHtml=(ev.changes||[]).slice(0,5).map(c=>`<div><b>${esc(c.field)}:</b> ${esc(c.before||'-')} &rarr; <b>${esc(c.after||'-')}</b></div>`).join('');
+  return`<tr><td><b>#${ev.id}</b>${ev.parentEventId?`<small>Links to #${ev.parentEventId}</small>`:''}</td><td>${esc(String(ev.ts||'').slice(0,19).replace('T',' '))}<small>${esc(ev.user||'')}</small></td><td><b>${esc(ev.label||ev.action)}</b><br>${stBadge}</td><td>${esc(ev.recType)} <b>${esc(ev.recRef||('#'+ev.recId))}</b><small>ID: ${esc(String(ev.recId))}</small></td><td style="font-size:11.5px">${chHtml||(ev.nonUndoReason?'':'-')}${ev.reason?`<div><b>Reason:</b> ${esc(ev.reason)}</div>`:''}${ev.backupConfirmedAt?`<small style="color:#15803d">Backup confirmed: ${esc(ev.backupConfirmedAt)}</small>`:''}${!canU&&!ev.undoneByEventId&&ev.nonUndoReason?`<small style="color:#6b7a90">${esc(ev.nonUndoReason)}</small>`:''}</td><td style="font-size:11.5px">${(ev.relatedIds||[]).map(r=>esc(r.type+':'+(r.ref||r.id))).join(', ')||'-'}</td><td style="white-space:nowrap">${canU?`<button class="btn s o" onclick="_actPreviewUndo(${_qid(ev.id)})">Preview Undo</button>`:''}</td></tr>`;
+ }).join('')||'<tr><td colspan=7 style="text-align:center;color:#6b7a90;padding:16px">No logged events yet. Existing historical records are preserved without fabricated history.</td></tr>'}</table></div>`;
+}
 const invTot=i=>i.type=='proforma'?{sub:0,v:0,gross:0,ret:0,adv:0,cn:0,tot:0}:invTotRaw(i);
 const invTotRaw=i=>{const own=!_invM;if(own){_invM=new Map();_invM1=new Map()}const M=penOff?_invM1:_invM;if(M.has(i))return M.get(i);try{const _r=_invRaw0(i);M.set(i,_r);return _r}finally{if(own){_invM=null;_invM1=null}}};
 const _r2=n=>Math.round((+n||0)*100)/100;
@@ -486,7 +692,7 @@ function claimsHist(p){const L=db.invoices.filter(i=>i.projectId==p.id&&isClaim(
  const ap=advPart(p.id),opB=opn(p).billed;const rows=L.map((i,n)=>{const t=invTot(i),relTot=t.rel+(t.discRel||0);cum+=t.sub;return`<tr><td>${n+1}</td><td>${esc(i.no)}${i.status=='Draft'?' <span class="st">Draft</span>':''}</td><td>${dstr(i.date)}</td><td class=num>${money(t.sub)}</td><td class=num>${pc(t.sub)}</td><td class=num>${money(cum+ap+opB)}</td><td class=num>${pc(cum+ap+opB)}</td><td class=num>${money(t.adv)}</td><td class=num>${money(t.ret)}</td><td class=num>${money(relTot)}${t.discRel?' <small>(+'+money(t.discRel)+' ded.)</small>':''}</td><td class=num>${money(t.tot)}</td><td class=num>${money(invPaid(i.id))}</td><td class=num>${money(cn-ap-opB-cum)}</td></tr>`}).join('');
  const T=k=>L.reduce((a,i)=>a+(invTot(i)[k]||0),0);
  return`<div class="card"><b>Progress claims history</b> <span style="color:#6b7a90">&nbsp; Project value ${money(cn)} ${esc(p.currency)} | ${p.advOff?'Advance part of the contract '+money(ap)+' | ':''}Advance received ${money(advRecv(p.id))}${p.advOff?'':` | Recovered ${money(L.reduce((a,i)=>a+invTot(i).adv,0))} | <b>Advance remaining to recover ${money(Math.max(0,advRecv(p.id)-L.reduce((a,i)=>a+invTot(i).adv,0)-opn(p).advRecov))}</b>`}${legacyAdvAmt(p)>0?` | <b style="color:#c0392b">Legacy summary advance ${money(legacyAdvAmt(p))} (unreconciled)</b>`:''}</span>${legacyAdvAmt(p)>0?` <button class="btn s o" onclick="advPane='legacy_'+${_qid(p.id)};render()">Review legacy advance</button>`:''}<div style="overflow-x:auto"><table style="margin-top:8px"><tr><th>#</th><th>Claim no.</th><th>Date</th><th class=num>This claim</th><th class=num>%</th><th class=num>Cumulative</th><th class=num>Cum. %</th><th class=num>Advance recovered</th><th class=num>Retention</th><th class=num>Ret. released</th><th class=num>Net due</th><th class=num>Paid</th><th class=num>Remaining (project)</th></tr>${rows||'<tr><td colspan=13>No claims yet.</td></tr>'}${L.length?`<tr style="font-weight:700"><td colspan=3>Total</td><td class=num>${money(cum)}</td><td class=num>${pc(cum)}</td><td class=num>${money(cum+ap+opB)}</td><td class=num>${pc(cum+ap+opB)}</td><td class=num>${money(T('adv'))}</td><td class=num>${money(T('ret'))}</td><td class=num>${money(T('rel')+T('discRel'))}</td><td class=num>${money(T('tot'))}</td><td class=num>${money(L.reduce((a,i)=>a+invPaid(i.id),0))}</td><td class=num>${money(cn-ap-opB-cum)}</td></tr>`:''}</table></div></div>`}
-const okC=x=>!x.cst;
+const okC=x=>!x.cst&&!x.voided;
 const _payClient=x=>{const iv=(x.invoiceId&&db.invoices.find(z=>z.id==x.invoiceId))||(x.advInvoiceId&&db.invoices.find(z=>z.id==x.advInvoiceId));if(iv&&invClient(iv))return invClient(iv);const pr=x.projectId?projOf(x.projectId):{};return pr.client||x.client||''};
 const _cashPayOf=i=>db.payments.find(p=>p.autoFor==i.id||(i.type=='cash'&&p.invoiceId==i.id));
 const _cashDestOf=i=>{if(!i||i.type!='cash')return'';const r=_cashPayOf(i);return(r&&r.acct)||i.cashAcct||''};
@@ -902,7 +1108,9 @@ function saveInv(pr,asDraft){iSync();if(curInv.projectId&&!lockGuard(curInv.proj
    if((_chgAmt||_chgAcct)&&!_cf('This cash invoice has a reconciled receipt ('+(_exCashRcp.acct||'Reconciled')+'). Update the receipt details to match?'))return;
   }
  }
+ const _invOld=_dbEx?JSON.parse(JSON.stringify(_dbEx)):null;
  const ex=db.invoices.findIndex(x=>x.id==curInv.id);if(ex<0)db.invoices.push(curInv);else db.invoices[ex]=curInv;
+ {const _iNew=JSON.parse(JSON.stringify(curInv)),_isDr=asDraft&&_iNew.status==='Draft'&&(!_invOld||_invOld.status==='Draft')&&!db.payments.some(p=>p.invoiceId==_iNew.id||p.advInvoiceId==_iNew.id);const _ik=['no','date','title','type','vat','ret','adv','notes','items'];const _ichg=_invOld?_actDiffFields(_invOld,_iNew,_ik):[{field:'no',before:'',after:_iNew.no||''},{field:'status',before:'',after:_iNew.status}];let _uSpec=null;if(_isDr){if(!_invOld)_uSpec={kind:'create_draft',col:'invoices',recType:'invoice',recId:_iNew.id,expectedSnapshot:JSON.stringify(_iNew)};else{const _cks=_ichg.map(c=>c.field),_pf={},_ea={};_cks.forEach(k=>{_pf[k]=_invOld[k];_ea[k]=_iNew[k]});if(_cks.length)_uSpec={kind:'update_draft',col:'invoices',recType:'invoice',recId:_iNew.id,prevFields:_pf,expectedAfterFields:_ea}}}db.activityLog=db.activityLog||[];db.activityLog.unshift({id:_pcTs(),ts:new Date().toISOString(),user:_actUser(),action:_isDr?(_invOld?'update_draft':'create_draft'):'issue_invoice',label:(_isDr?'Saved draft invoice ':'Saved/Issued invoice ')+(_iNew.no||('#'+_iNew.id)),recType:'invoice',recId:_iNew.id,recRef:_iNew.no||('#'+_iNew.id),statusKind:_uSpec?'reversible_draft':'posted_needs_correction',undoable:!!_uSpec,nonUndoReason:_uSpec?'':'Issued or payment-linked invoice cannot use generic Undo.',changes:_ichg,relatedIds:_iNew.projectId?[{type:'project',id:_iNew.projectId,ref:''}]:[],undoSpec:_uSpec});}
  if(curInv.type=='cash'&&!asDraft){
   const _cq=/cheque/i.test(curInv.cashMethod||''),_amt=invTot(curInv).tot,_ref=(curInv.cashRef||'').trim()||('Cash invoice '+curInv.no),_cl=invClient(curInv)||'';
   const _sameAuto=db.payments.filter(p=>p.autoFor==curInv.id);
@@ -1118,9 +1326,8 @@ function _exSrcChg(){const s=$('#ex_s')?$('#ex_s').value:'Petty cash',pw=$('#ex_
 function _exLkFill(){const lid=+($('#ex_pt_lk')?$('#ex_pt_lk').value:0),e=lid?db.expenses.find(z=>z.id==lid):null;if(!e)return;if($('#ex_d'))$('#ex_d').value=e.date||todayS();if($('#ex_a'))$('#ex_a').value=e.amount||'';if($('#ex_n'))$('#ex_n').value=e.desc||'';if($('#ex_c')&&e.cat)$('#ex_c').value=e.cat}
 function petty(m){
  const L=_pcLedger(),cfg=L.cfg,cu=S().currency;
- const exps=db.expenses.filter(e=>e.kind=='expense');
  const leg=_cashLegList(),unlkExp=db.expenses.filter(e=>e.kind=='expense'&&!e.partnerId&&!db.partnerTx.some(t=>t.expenseId==e.id));
- const rows=db.expenses.concat(pettyClientRows(),pcF=='Company costs'?[]:spPetty()).filter(e=>pcF=='All'||(pcF=='Petty cash'?(e.kind=='topup'||e.kind=='toBank'||e.kind=='partnerIn'||e.kind=='partnerOut'||e.kind=='pc_adj'||e.src=='Petty cash'):pcF=='Company costs'?(e.kind=='expense'&&e.src!='Petty cash'):true)).sort((a,b)=>(a.date||'')<(b.date||'')?1:(a.date||'')>(b.date||'')?-1:(String(b.id)>String(a.id)?1:-1));
+ const rows=db.expenses.concat(pettyClientRows(),spPetty()).filter(e=>e.kind=='topup'||e.kind=='toBank'||e.kind=='partnerIn'||e.kind=='partnerOut'||e.kind=='pc_adj'||e.src=='Petty cash').sort((a,b)=>(a.date||'')<(b.date||'')?1:(a.date||'')>(b.date||'')?-1:(String(b.id)>String(a.id)?1:-1));
  const _opPvHtml=(()=>{
   if(!pcOpenPrev)return'';
   const pv=pcOpenPrev,test=_pcLedger({opening:pv.opening,openDate:pv.date,beforeOpenIds:pv.beforeOpenIds});
@@ -1146,9 +1353,9 @@ function petty(m){
    <div style="margin-top:8px"><button class="btn o" onclick="_pcConfirmAdj(${_qid(c.id)})">Confirm &amp; Post Adjustment</button> <button class="btn g" onclick="pcAdjPrev=null;render()">Cancel</button></div>
   </div>`;
  })();
- m.innerHTML=`<div class="top"><div><h1>Petty Cash &amp; Costs</h1><div class="sub">Petty cash is funded by opening cash, bank withdrawals, client petty-cash receipts, and partner petty-cash deposits. Partner-paid expenses never reduce Petty cash or Bank.</div></div><div><button class="btn g" onclick="printPetty()">Print petty cash statement</button></div></div>
+ m.innerHTML=`<div class="top"><div><h1>Petty Cash</h1><div class="sub">Petty cash top-ups, transfers, counts, and payments funded by Petty cash. Non-petty Company Costs live in the separate Company Costs tab.</div></div><div><button class="btn g" onclick="go('costs')">Company Costs</button> <button class="btn g" onclick="printPetty()">Print petty cash statement</button></div></div>
  ${leg.length?`<div class="card" style="border-left:4px solid #d9730d;background:#fff7ed"><b style="color:#b45309">&#9888; ${leg.length} Older Cash Invoice(s) Missing Destination</b> <span class="sub">Not automatically added to Petty cash.</span> <button class="btn s o" onclick="cashLegSel=${_qid(leg[0].id)};go('invoices')">Review in Invoices</button></div>`:''}
- <div class="stats"><div class="stat"><small>Petty cash balance</small><div style="color:${L.bal<0?'#c0392b':'#16396b'}">${money(L.bal)}</div>${cfg.date||cfg.opening?`<small>Opening ${money(cfg.opening)}${cfg.date?' as of '+dstr(cfg.date):''}</small>`:''}</div><div class="stat"><small>Inflows (after cutoff)</small><div>${money(L.inn)}</div></div><div class="stat"><small>Outflows (after cutoff)</small><div>${money(L.out)}</div></div><div class="stat"><small>All company expenses</small><div>${money(sum(exps,e=>e.amount))}</div></div></div>
+ <div class="stats"><div class="stat"><small>Petty cash balance</small><div style="color:${L.bal<0?'#c0392b':'#16396b'}">${money(L.bal)}</div>${cfg.date||cfg.opening?`<small>Opening ${money(cfg.opening)}${cfg.date?' as of '+dstr(cfg.date):''}</small>`:''}</div><div class="stat"><small>Inflows (after cutoff)</small><div>${money(L.inn)}</div></div><div class="stat"><small>Outflows (after cutoff)</small><div>${money(L.out)}</div></div><div class="stat"><small>Opening cash</small><div>${money(L.openBal)}</div></div></div>
  <div class="g2"><div class="card"><b>Petty cash fund opening balance</b> <span class="sub">Fund: <b>${esc(cfg.name||'Main petty cash')}</b></span>
   <div class="g3" style="margin-top:8px"><div><label>Opening cash (${esc(cu)})</label><input type=number step=any id="pc_ob" value="${pcOpenPrev?pcOpenPrev.opening:(cfg.opening||0)}"></div><div><label>Balance as of date</label><input type=date id="pc_od" value="${esc(pcOpenPrev?pcOpenPrev.date:(cfg.date||''))}"></div><div><label>Audit note</label><input id="pc_on" value="${esc(pcOpenPrev?pcOpenPrev.note:'')}" placeholder="e.g. Verified physical cash box"></div></div>
   <div style="margin-top:8px"><button class="btn" onclick="_pcOpenPreview()">Preview opening balance</button></div>
@@ -1165,7 +1372,7 @@ function petty(m){
  ${(db.pettyCounts||[]).length?`<div class="card"><b>Saved petty cash counts</b><table style="margin-top:8px"><tr><th>Cutoff</th><th>Fund</th><th class=num>Book balance</th><th class=num>Counted</th><th class=num>Difference</th><th>Result</th><th>Notes / Adjustment</th><th></th></tr>${db.pettyCounts.slice().sort((a,b)=>(b.countDate+b.countTime).localeCompare(a.countDate+a.countTime)||b.id-a.id).map(c=>`<tr><td>${dstr(c.countDate)} ${esc(c.countTime||'')}</td><td>${esc(c.fundName||'Main petty cash')}</td><td class=num>${money(c.bookBal)}</td><td class=num>${money(c.counted)}</td><td class=num><b>${c.diff>=0?'+':''}${money(c.diff)}</b></td><td><span class="st ${c.status=='Match'?'Approved':(c.status=='Shortage'?'Rejected':'Sent')}">${c.status}</span></td><td>${esc(c.notes||'-')}${c.adj?`<small style="color:#15803d">Confirmed adj: ${c.adj.sign>0?'+':'-'}${money(c.adj.amount)} on ${dstr(c.adj.date)} (${esc(c.adj.reason)})</small>`:''}</td><td style="white-space:nowrap">${(!c.adj&&Math.abs(c.diff)>0.005)?`<button class="btn s o" onclick="_pcPrepAdj(${_qid(c.id)})">Prepare adjustment</button> `:''}${c.adj?'':`<span class=rm onclick="_pcDelCount(${c.id})">&times;</span>`}</td></tr>`).join('')}</table></div>`:''}
  <div class="g2"><div><div class="card"><b>Withdraw cash from the bank into petty cash</b><div class="g3" style="margin-top:8px"><div><label>Date</label><input type=date id="tp_d" value="${todayS()}"></div><div><label>Amount</label><input type=number step=any id="tp_a"></div><div><label>Bank reference (optional)</label><input id="tp_n" data-ac="tp_ref" autocomplete="off" placeholder="e.g. QNB cheque 1234"></div></div><button class="btn" style="margin-top:8px" onclick="addTop()">Record bank withdrawal</button></div><div class="card"><b>Deposit cash from petty cash into bank</b> <span class="sub">Internal transfer only (Petty cash out, Bank in; never creates a sales receipt or extra revenue).</span><div class="g3" style="margin-top:8px"><div><label>Date</label><input type=date id="tb_d" value="${todayS()}"></div><div><label>Amount</label><input type=number step=any id="tb_a"></div><div><label>Deposit slip / ref. (optional)</label><input id="tb_n" autocomplete="off" placeholder="e.g. Cash deposit slip 01"></div></div><button class="btn o" style="margin-top:8px" onclick="addPettyToBank()">Record deposit to bank</button></div></div>
  <div class="card"><b>Add an expense</b> <button class="btn s" style="float:right;background:#16803c" onclick="triggerScan('exp')">&#128247; Upload Receipt</button><div id="ex_scan"></div><div class="g3" style="margin-top:8px"><div><label>Date</label><input type=date id="ex_d" value="${todayS()}"></div><div><label>Amount</label><input type=number step=any id="ex_a"></div><div><label>Paid from</label><select id="ex_s" onchange="_exSrcChg();if($('#ex_ba_w'))$('#ex_ba_w').style.display=this.value=='Company'?'block':'none'"><option value="Petty cash">Petty cash</option><option value="Company">Bank (company)</option><option value="Partner">Partner (personal funds)</option></select></div><div id="ex_pt_w" style="display:none;grid-column:span 3;grid-template-columns:1fr 1fr 1fr;gap:10px;background:#eef5ff;padding:8px;border-radius:6px"><div><label>Partner *</label><select id="ex_pt"><option value="">-- Choose partner --</option>${db.partners.map(pt=>`<option value="${pt.id}">${esc(pt.name)}</option>`).join('')}</select></div><div><label>Partner ref. (optional)</label><input id="ex_pt_r" placeholder="e.g. Receipt / voucher"></div><div><label>Link existing expense instead?</label><select id="ex_pt_lk" onchange="_exLkFill()"><option value="">Record new expense</option>${unlkExp.map(e=>`<option value="${e.id}">${dstr(e.date)} - ${esc(e.desc)} (${money(e.amount)}, ${esc(e.src)})</option>`).join('')}</select></div></div><div id="ex_ba_w" style="display:none;grid-column:span 2"><label>Company bank account *</label>${_bankAcctSelectHtml('ex_ba','','',true)}</div><div style="grid-column:span 2"><label>Description</label><input id="ex_n" data-ac="exp_desc" autocomplete="off"></div><div><label>Category</label><select id="ex_c" onfocus="this.dataset.prev=this.value" onchange="addCatOpt(this)">${expCats().map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new__">+ Add new category...</option></select></div><div><label>Cheque no. (if paid by cheque)</label><input id="ex_cn" data-ac="chq_no" autocomplete="off"></div><div><label>Reference / voucher (optional)</label><input id="ex_ref" data-ac="pay_ref" autocomplete="off"></div><div><label>Cheque date (future = post-dated)</label><input type=date id="ex_cd"></div><div><label>Advance recovered in salary of</label><input type=month id="ex_dm" value="${todayS().slice(0,7)}"></div><div><label>Worker (optional)</label><select id="ex_w"><option value="">-</option>${db.workers.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div></div><button class="btn" style="margin-top:8px" onclick="addExp()">Add expense</button></div></div>
- <div class="card"><div style="text-align:right">${['All','Petty cash','Company costs'].map(f=>`<span class="pill ${f==pcF?'on':''}" onclick="pcF='${f}';render()">${f}</span>`).join('')}</div><table style="margin-top:8px"><tr><th>Date</th><th>Entry</th><th>Description</th><th>Category</th><th>Paid from</th><th class=num>Amount</th><th></th></tr>${rows.map(e=>{const ptName=e.partnerId?((db.partners.find(z=>z.id==e.partnerId)||{}).name||e.partnerName||''):'';const badge=e.isClientPay?'<span class="st Approved">Client receipt</span>':(e.kind=='topup'?'<span class="st Approved">Bank withdrawal</span>':(e.kind=='partnerIn'?'<span class="st Approved">Partner in</span>':(e.kind=='partnerOut'?'<span class="st Sent">Partner out</span>':(e.kind=='toBank'?'<span class="st Sent">Transfer to bank</span>':(e.kind=='pc_adj'?'<span class="st Sent">Count adj.</span>':'Expense')))));const pos=e.kind=='topup'||e.kind=='partnerIn'||(e.kind=='pc_adj'&&e.adjSign>0);const ro=e.ro||e.kind=='partnerIn'||e.kind=='partnerOut'||e.kind=='pc_adj';return`<tr><td>${dstr(e.date)}</td><td>${badge}</td><td>${esc(e.desc)}</td><td>${esc(e.cat||'')}</td><td>${e.kind=='topup'?'-':esc(e.src)+(ptName?' ('+esc(ptName)+')':'')}</td><td class=num><b>${pos?'+':''}${money(e.amount)}</b></td><td style="white-space:nowrap">${ro?'':`<span class=ed title="Edit" onclick="editExp(${_qid(e.id)})">&#9998;</span>`}<span class=rm style="${ro?'display:none':''}" onclick="delExp(${_qid(e.id)})">&times;</span></td></tr>`}).join('')||'<tr><td colspan=8 style="text-align:center;color:#6b7a90;padding:16px">No entries yet.</td></tr>'}</table></div>`;
+ <div class="card" id="pc_ledger_card"><b>Petty Cash Ledger Entries (${rows.length})</b> <span class="sub">Only top-ups, bank deposits, counts, and expenses/supplier/payroll rows funded by Petty cash. Linked rows stay read-only.</span><table style="margin-top:8px"><tr><th>Date</th><th>Entry</th><th>Description</th><th>Category</th><th>Paid from</th><th class=num>Amount</th><th></th></tr>${rows.map(e=>{const ptName=e.partnerId?((db.partners.find(z=>z.id==e.partnerId)||{}).name||e.partnerName||''):'';const badge=e.isClientPay?'<span class="st Approved">Client receipt</span>':(e.kind=='topup'?'<span class="st Approved">Bank withdrawal</span>':(e.kind=='partnerIn'?'<span class="st Approved">Partner in</span>':(e.kind=='partnerOut'?'<span class="st Sent">Partner out</span>':(e.kind=='toBank'?'<span class="st Sent">Transfer to bank</span>':(e.kind=='pc_adj'?'<span class="st Sent">Count adj.</span>':'Expense')))));const pos=e.kind=='topup'||e.kind=='partnerIn'||(e.kind=='pc_adj'&&e.adjSign>0);const ro=e.ro||e.kind=='partnerIn'||e.kind=='partnerOut'||e.kind=='pc_adj';return`<tr><td>${dstr(e.date)}</td><td>${badge}</td><td>${esc(e.desc)}</td><td>${esc(e.cat||'')}</td><td>${e.kind=='topup'?'-':esc(e.src)+(ptName?' ('+esc(ptName)+')':'')}</td><td class=num><b>${pos?'+':''}${money(e.amount)}</b></td><td style="white-space:nowrap">${ro?'':`<span class=ed title="Edit" onclick="editExp(${_qid(e.id)})">&#9998;</span>`}<span class=rm style="${ro?'display:none':''}" onclick="delExp(${_qid(e.id)})">&times;</span></td></tr>`}).join('')||'<tr><td colspan=8 style="text-align:center;color:#6b7a90;padding:16px">No entries yet.</td></tr>'}</table></div>`;
  _pcCountLive();
 }
 function delExp(id){
@@ -1175,6 +1382,16 @@ function delExp(id){
  db.expenses=db.expenses.filter(z=>z.id!=id);
  if(hasPt)db.partnerTx=db.partnerTx.filter(t=>t.expenseId!=id&&t.matchedExpenseId!=id);
  save();render();
+}
+function costs(m){
+ const base=db.expenses.filter(e=>e.kind=='expense'&&e.src!='Petty cash');
+ const cats=['All',...[...new Set(base.map(e=>e.cat||'Other'))].sort()];
+ const rows=base.filter(e=>(costF=='All'||(costF=='Partner'?e.src=='Partner':e.src!='Partner'))&&(costCatF=='All'||(e.cat||'Other')==costCatF)).sort((a,b)=>(a.date||'')<(b.date||'')?1:(a.date||'')>(b.date||'')?-1:(String(b.id)>String(a.id)?1:-1));
+ const bankTot=sum(base.filter(e=>e.src!='Partner'),e=>+e.amount||0),ptTot=sum(base.filter(e=>e.src=='Partner'),e=>+e.amount||0);
+ m.innerHTML=`<div class="top"><div><h1>Company Costs</h1><div class="sub">Company-funded (Bank), Partner-paid, and other non-petty expenses using the same source classification without modifying ledgers, balances, or reports.</div></div><div><button class="btn g" onclick="go('petty')">Open Petty Cash</button> <button class="btn g" onclick="go('reports')">Reports &amp; P&amp;L</button></div></div>
+ <div class="stats"><div class="stat"><small>Filtered company costs (${rows.length})</small><div>${money(sum(rows,e=>+e.amount||0))}</div></div><div class="stat"><small>All non-petty expenses (${base.length})</small><div>${money(sum(base,e=>+e.amount||0))}</div></div><div class="stat"><small>Bank / Company-funded</small><div>${money(bankTot)}</div></div><div class="stat"><small>Partner-paid</small><div>${money(ptTot)}</div></div></div>
+ <div class="card" id="costs_list_card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><div><b>Non-Petty Company Expenses (${rows.length})</b><div class="sub">Direct expenses are editable; linked or generated rows stay read-only. Supplier payments stay in Purchases.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select style="width:auto" onchange="costCatF=this.value;render()">${cats.map(c=>`<option value="${esc(c)}" ${costCatF==c?'selected':''}>${c=='All'?'All categories':esc(c)}</option>`).join('')}</select><div>${['All','Bank / Company','Partner'].map(f=>`<span class="pill ${f==costF?'on':''}" onclick="costF='${f}';render()">${f}</span>`).join('')}</div></div></div>
+ <table style="margin-top:8px"><tr><th>Date</th><th>Entry</th><th>Description</th><th>Category</th><th>Paid from</th><th class=num>Amount</th><th></th></tr>${rows.map(e=>{const ptName=e.partnerId?((db.partners.find(z=>z.id==e.partnerId)||{}).name||e.partnerName||''):'';const ro=e.ro||e.kind=='partnerIn'||e.kind=='partnerOut'||e.kind=='pc_adj'||!!e.matchedBankTxId;return`<tr><td>${dstr(e.date)}</td><td><span class="st ${ro?'Sent':''}">${ro?'Linked Expense':'Expense'}</span></td><td>${esc(e.desc)}</td><td>${esc(e.cat||'')}</td><td>${esc(e.src)}${ptName?' ('+esc(ptName)+')':''}</td><td class=num><b>${money(e.amount)}</b></td><td style="white-space:nowrap">${ro?'':`<span class=ed title="Edit" onclick="editExp(${_qid(e.id)})">&#9998;</span>`}<span class=rm style="${ro?'display:none':''}" onclick="delExp(${_qid(e.id)})">&times;</span></td></tr>`}).join('')||'<tr><td colspan=7 style="text-align:center;color:#6b7a90;padding:16px">No company cost entries matching filter.</td></tr>'}</table></div>`;
 }
 function editExp(id){const e=db.expenses.find(z=>z.id==id);if(!e||e.kind=='partnerIn'||e.kind=='partnerOut'||e.kind=='pc_adj')return;const top=e.kind=='topup'||e.kind=='toBank';const d=_pr('Date (YYYY-MM-DD)',e.date);if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){_al('Date must look like 2026-12-31');return}const a=_pr('Amount',e.amount);if(a===null)return;if(!(+a>0)){_al('Enter a valid amount');return}let t=e.desc,c=e.cat;if(!top||e.desc!=null){t=_pr('Description',e.desc||'');if(t===null)return}if(!top){c=_pr('Category',e.cat||'');if(c===null)return}e.date=d;e.amount=+a;e.desc=t;if(!top)e.cat=c;db.partnerTx.forEach(pt=>{if(pt.expenseId==e.id){pt.date=d;pt.amount=_r2(+a);pt.cr=_r2(+a);pt.desc='Expense paid: '+t}});save();render()}
 function addTop(){const a=+$('#tp_a').value;if(!(a>0)){_al('Enter the amount');return}acReg('tp_ref',$('#tp_n').value);db.expenses.push({id:_pcTs(),kind:'topup',date:$('#tp_d').value,time:_nowHm(),amount:a,desc:'Bank withdrawal to petty cash'+($('#tp_n').value?' ('+$('#tp_n').value+')':''),cat:'',src:'Petty cash',projectId:''});save();render()}
@@ -1313,11 +1530,11 @@ ${(()=>{const _bDups=[];db.projects.forEach(pr=>{const _d=pr.open?_analyzeAdvDup
 <div class="g2"><div class="card"><b>Primary ledger opening balance</b><div class="g3" style="margin-top:8px"><div><label>Account name</label><input value="${esc(b.name)}" onchange="db.bank.name=this.value;const p=_allBankAccts().find(x=>x.isPrimary);if(p)p.name=this.value;save()"></div><div><label>Opening balance (${esc(cu)})</label><input type=number step=any value="${b.opening||''}" placeholder="0" onchange="db.bank.opening=+this.value||0;save();render()"></div><div><label>Opening balance date</label><input type=date value="${esc(b.date||'')}" onchange="db.bank.date=this.value;save();render()"></div></div><div class="sub" style="margin-top:6px">With a date, entries before it are left out. Leave it empty to count everything.</div></div>
 <div class="card"><b>Add a bank entry (bank charge, deposit, other)</b><div class="g3" style="margin-top:8px"><div><label>Date</label><input type=date id="bk_d" value="${todayS()}"></div><div><label>Type</label><select id="bk_t"><option value="charge">Bank charge / fee (out, also a company cost)</option><option value="in">Deposit (money in)</option><option value="out">Other withdrawal (out, not a cost)</option></select></div><div><label>Amount</label><input type=number step=any id="bk_a"></div><div style="grid-column:span 2"><label>Description</label><input id="bk_n"></div><div style="align-self:end"><button class="btn" onclick="addBankTx()">Add</button></div></div></div></div>
 ${L.pending.length?`<div class="card" style="border-left:4px solid #d9730d"><b>Pending / unposted cheques (excluded from bank balance)</b> <span class="sub">Passing the cheque date does not debit/credit Bank until Bank Posting Date is confirmed: ${money(sum(L.pending,r=>r.inn))} pending in, ${money(sum(L.pending,r=>r.out))} pending out</span><table style="margin-top:8px"><tr><th>Cheque date</th><th>Description</th><th>Reference</th><th class=num>Money in</th><th class=num>Money out</th></tr>${L.pending.map(r=>`<tr><td>${dstr(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.ref)}</td><td class=num>${r.inn?money(r.inn):''}</td><td class=num>${r.out?money(r.out):''}</td></tr>`).join('')}</table></div>`:''}
-${recvCard()}${issuedCard()}<div class="card"><b>Confirmed Bank Statement Ledger</b><table style="margin-top:8px"><tr><th>Posting / Value Date</th><th>Description</th><th>Reference</th><th class=num>Money in</th><th class=num>Money out</th><th class=num>Balance</th><th></th></tr><tr><td>${b.date?dstr(b.date):''}</td><td><b>Opening balance</b></td><td></td><td></td><td></td><td class=num><b>${money(+b.opening||0)}</b></td><td></td></tr>${L.rows.map(r=>`<tr><td>${dstr(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.ref)}</td><td class=num>${r.inn?money(r.inn):''}</td><td class=num>${r.out?money(r.out):''}</td><td class=num><b>${money(r.bal)}</b></td><td style="white-space:nowrap">${(()=>{const bt=db.bankTx.find(z=>z.id==r.id);const lk=bt&&(bt.partnerTxId||bt.kind=='iss_rev'||db.partnerTx.some(t=>t.bankTxId==bt.id||t.matchedBankTxId==bt.id));if(lk)return`<span class="st Sent">${bt.kind=='iss_rev'?'Reversal':'Partner'}</span>`;return (bt||db.expenses.some(z=>z.id==r.id&&z.cat=='Bank charges'))?`<span class=ed title="Edit" onclick="editBankTx(${_qid(r.id)})">&#9998;</span><span class=rm onclick="if(_cf('Delete entry?')){db.bankTx=db.bankTx.filter(z=>z.id!=${_qid(r.id)});db.expenses=db.expenses.filter(z=>!(z.id==${_qid(r.id)}&&z.cat=='Bank charges'));save();render()}">&times;</span>`:''})()}</td></tr>`).join('')}</table></div>`}
+${recvCard()}${issuedCard()}<div class="card"><b>Confirmed Bank Statement Ledger</b><table style="margin-top:8px"><tr><th>Posting / Value Date</th><th>Description</th><th>Reference</th><th class=num>Money in</th><th class=num>Money out</th><th class=num>Balance</th><th></th></tr><tr><td>${b.date?dstr(b.date):''}</td><td><b>Opening balance</b></td><td></td><td></td><td></td><td class=num><b>${money(+b.opening||0)}</b></td><td></td></tr>${L.rows.map(r=>`<tr><td>${dstr(r.d)}</td><td>${esc(r.desc)}</td><td>${esc(r.ref)}</td><td class=num>${r.inn?money(r.inn):''}</td><td class=num>${r.out?money(r.out):''}</td><td class=num><b>${money(r.bal)}</b></td><td style="white-space:nowrap">${(()=>{const bt=db.bankTx.find(z=>z.id==r.id);const lk=bt&&(bt.partnerTxId||bt.kind=='iss_rev'||bt.kind=='spay_void_corr'||bt.generatedForSpayId||db.partnerTx.some(t=>t.bankTxId==bt.id||t.matchedBankTxId==bt.id));if(lk)return`<span class="st Sent">${bt.kind=='iss_rev'?'Reversal':(bt.kind=='spay_void_corr'?'Internal correction':(bt.generatedForSpayId?'Payment-linked':'Partner'))}</span>`;return (bt||db.expenses.some(z=>z.id==r.id&&z.cat=='Bank charges'))?`<span class=ed title="Edit" onclick="editBankTx(${_qid(r.id)})">&#9998;</span><span class=rm onclick="if(_cf('Delete entry?')){db.bankTx=db.bankTx.filter(z=>z.id!=${_qid(r.id)});db.expenses=db.expenses.filter(z=>!(z.id==${_qid(r.id)}&&z.cat=='Bank charges'));save();render()}">&times;</span>`:''})()}</td></tr>`).join('')}</table></div>`}
 let chF='All',chP='All';
 const chqSt=(d,c,postReq,bpd)=>c||(bpd?'Posted':(postReq?'Pending':(d>todayS()?'Pending':'Cleared (legacy by date)')));
 function _findIssSrc(k,id){const a=k=='spay'?db.spay:(k=='exp'?db.expenses:db.ichqs);return a.find(z=>String(z.id)===String(id))||null}
-function setChq(k,id,v){const a=k=='pay'?db.payments:k=='spay'?db.spay:k=='ichq'?db.ichqs:db.expenses,x=a.find(z=>z.id==id);if(!x)return;if(x.bankPostDate&&(v=='Returned'||v=='Cancelled')){_al('This cheque already has a confirmed Bank Posting Date ('+dstr(x.bankPostDate)+'). Use "Reverse posted" to record a separate bank reversal rather than removing the posted debit.');render();return}if(v){x.cst=v;if(v=='Cashed')x.cstDate=x.bankPostDate||todayS();else delete x.cstDate}else{delete x.cst;delete x.cstDate}save();render()}
+function setChq(k,id,v){const a=k=='pay'?db.payments:k=='spay'?db.spay:k=='ichq'?db.ichqs:db.expenses,x=a.find(z=>z.id==id);if(!x)return;if(x.voided||x.cst=='Voided'){_al('Voided payment status cannot be altered.');render();return}if(x.bankPostDate&&(v=='Returned'||v=='Cancelled')){_al('This cheque already has a confirmed Bank Posting Date ('+dstr(x.bankPostDate)+'). Use "Reverse posted" to record a separate bank reversal rather than removing the posted debit.');render();return}if(v){x.cst=v;if(v=='Cashed')x.cstDate=x.bankPostDate||todayS();else delete x.cstDate}else{delete x.cst;delete x.cstDate}save();render()}
 const gstSel=(id,st)=>`<select style="width:auto;padding:2px" onchange="setChq('ichq',${_qid(id)},this.value)">${['Held','Returned','Cashed','Cancelled'].map(v=>`<option value="${v=='Held'?'':v}" ${st==v?'selected':''}>${v}</option>`).join('')}</select>`;
 function setPurp(k,id,v){const a=k=='spay'?db.spay:k=='ichq'?db.ichqs:db.expenses,x=a.find(z=>z.id==id);if(!x)return;x.purp=v;save();render()}
 const purpSel=(k,id,cur)=>`<select style="width:auto;padding:2px" onchange="setPurp('${k}',${_qid(id)},this.value)">${db.settings.chqPurps.map(p=>`<option ${p==cur?'selected':''}>${esc(p)}</option>`).join('')}</select>`;
@@ -1425,7 +1642,7 @@ function _iqPayeeAc(inp){
  const html=hits.slice(0,15).map(v=>`<div class="ac-row" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eef1f6" onmousedown="event.preventDefault();window._iqPickPayee(${_qid(v)})">${esc(v)}</div>`).join('');
  _purAcShow(inp,html);
 }
-const stSel=(k,id,st,r)=>{const isPay=k=='pay'&&r,isIss=k!='pay';const lbl=isPay?(r.bpd?(st=='Cleared'?'Cleared':'Auto'):(r.postReq?(st=='Pending'?'Pending (awaiting bank posting)':'Auto'):(st=='Pending'||st=='Cleared'?st+' (by date)':'Auto (by date)'))):(isIss?st:'Auto');if(st=='Reversed')return'<span class="st Rejected">Reversed</span>';return`<select style="width:auto;padding:2px" onchange="setChq('${k}',${_qid(id)},this.value)"><option value="" ${st=='Pending'||st=='Posted'||st=='Cleared'||st=='Cleared (legacy by date)'?'selected':''}>${lbl}</option><option value="Bounced" ${st=='Bounced'?'selected':''}>Bounced</option><option value="Returned" ${st=='Returned'?'selected':''}>Returned</option><option value="Cancelled" ${st=='Cancelled'?'selected':''}>Cancelled</option></select>`};
+const stSel=(k,id,st,r)=>{const isPay=k=='pay'&&r,isIss=k!='pay';const lbl=isPay?(r.bpd?(st=='Cleared'?'Cleared':'Auto'):(r.postReq?(st=='Pending'?'Pending (awaiting bank posting)':'Auto'):(st=='Pending'||st=='Cleared'?st+' (by date)':'Auto (by date)'))):(isIss?st:'Auto');if(st=='Reversed'||st=='Voided')return'<span class="st Rejected">'+esc(st)+'</span>';return`<select style="width:auto;padding:2px" onchange="setChq('${k}',${_qid(id)},this.value)"><option value="" ${st=='Pending'||st=='Posted'||st=='Cleared'||st=='Cleared (legacy by date)'?'selected':''}>${lbl}</option><option value="Bounced" ${st=='Bounced'?'selected':''}>Bounced</option><option value="Returned" ${st=='Returned'?'selected':''}>Returned</option><option value="Cancelled" ${st=='Cancelled'?'selected':''}>Cancelled</option></select>`};
 function saveRecvPost(id){const x=db.payments.find(z=>z.id==id);if(!x)return;const inp=document.getElementById('bpd_'+id),val=(inp?inp.value:'').trim();if(!_isIsoDate(val)){_al('Enter a valid Bank posting date (YYYY-MM-DD).');return}if(!_warnBankOpenDate(val))return;x.bankPostDate=val;save();render()}
 let rcF='All';
 function recvList(){return srt(db.payments.filter(x=>/cheque/i.test(x.method||'')).map(x=>{const pr=db.projects.find(z=>z.id==x.projectId)||{},d=x.chqDate||x.date,bpd=x.bankPostDate||'',prq=!!x.postReq,st=x.cst||(bpd?'Cleared':((prq||d>todayS())?'Pending':'Cleared'));return{id:x.id,d,bpd,postReq:prq,no:x.chqNo||'',bank:x.chqBank||'',who:(pr.client||pr.name||'')+(pr.name&&pr.client?' - '+pr.name:''),inv:_payInvNo(x),amt:+x.amount||0,st}}),'d',r=>r.who)}
@@ -1570,8 +1787,11 @@ function _rcSaveDraft(){
  const err=_rcValidateContract(d,false);if(err){_al(err);return null}
  const cleanRows=d.rows.map(r=>r.status=='Issued'?r:{...r,no:String(r.no||'').trim(),amt:r.amt===''?'':_r2(+r.amt),status:r.status||'Draft'});
  const saved={id:d.id||_iqTs(),landlord:d.landlord,startDate:d.startDate,endDate:d.endDate,bankAcctId:+d.bankAcctId||d.bankAcctId,bankLabel:_bankAcctDisp(d.bankAcctId,''),notes:d.notes||'',rows:cleanRows,createdAt:d.createdAt||todayS()};
+ const oldRc=db.rentContracts.find(c=>String(c.id)===String(saved.id)),oldRcS=oldRc?JSON.parse(JSON.stringify(oldRc)):null;
+ const isPureRc=!saved.rows.some(r=>r.status==='Issued'||r.issuedChequeId)&&!db.ichqs.some(q=>q.rentContractId==saved.id);
  const exIdx=db.rentContracts.findIndex(c=>String(c.id)===String(saved.id));
  if(exIdx>=0)db.rentContracts[exIdx]=saved;else db.rentContracts.push(saved);
+ {const sCopy=JSON.parse(JSON.stringify(saved)),rk=['landlord','startDate','endDate','bankAcctId','notes','rows'],chg=oldRcS?_actDiffFields(oldRcS,sCopy,rk):[{field:'landlord',before:'',after:sCopy.landlord},{field:'rows',before:'',after:'['+sCopy.rows.length+' rows]'}];let _rcU=null;if(isPureRc){if(!oldRcS)_rcU={kind:'create_draft',col:'rentContracts',recType:'rentContract',recId:sCopy.id,expectedSnapshot:JSON.stringify(sCopy)};else{const cks=chg.map(c=>c.field),pf={},ea={};cks.forEach(k=>{pf[k]=oldRcS[k];ea[k]=sCopy[k]});if(cks.length)_rcU={kind:'update_draft',col:'rentContracts',recType:'rentContract',recId:sCopy.id,prevFields:pf,expectedAfterFields:ea}}}db.activityLog=db.activityLog||[];db.activityLog.unshift({id:_pcTs(),ts:new Date().toISOString(),user:_actUser(),action:_rcU?(oldRcS?'update_draft':'create_draft'):'save_rent_contract',label:(_rcU?'Saved draft rent contract ':'Updated rent contract ')+sCopy.landlord,recType:'rentContract',recId:sCopy.id,recRef:sCopy.landlord,statusKind:_rcU?'reversible_draft':'posted_needs_correction',undoable:!!_rcU,nonUndoReason:_rcU?'':'Rent contract with issued cheques cannot use generic Undo.',changes:chg,relatedIds:[],undoSpec:_rcU});}
  rcSel=saved.id;rcEdDraft=JSON.parse(JSON.stringify(saved));save();render();return saved;
 }
 function _rcPreviewIssue(){
@@ -1655,7 +1875,7 @@ function rent(m){
   <table style="margin-top:8px"><tr><th>Landlord / Payee</th><th>Period</th><th>Bank account</th><th class=num>Draft / Issued</th><th class=num>Total (${esc(cu)})</th><th></th></tr>${db.rentContracts.map(c=>{const dr=(c.rows||[]).filter(r=>r.status!='Issued').length,is=(c.rows||[]).filter(r=>r.status=='Issued').length,tot=sum(c.rows||[],r=>+r.amt||0);return`<tr style="${String(d.id)===String(c.id)?'background:#eef5ff':''}"><td><b>${esc(c.landlord)}</b></td><td>${dstr(c.startDate)} - ${dstr(c.endDate)}</td><td>${esc(_bankAcctDisp(c.bankAcctId,c.bankLabel||''))}</td><td class=num>${dr} draft / ${is} issued</td><td class=num><b>${money(tot)}</b></td><td style="white-space:nowrap"><button class="btn s g" onclick="rcSel=${c.id};rcEdDraft=null;rcBatchPrev=null;render()">Open</button>${is?'':` <span class=rm onclick="if(_cf('Delete draft rent contract?')){db.rentContracts=db.rentContracts.filter(z=>z.id!=${c.id});if(rcSel==${c.id}){rcSel=0;rcEdDraft=null;}save();render()}">&times;</span>`}</td></tr>`}).join('')||'<tr><td colspan=6 style="text-align:center;color:#6b7a90;padding:16px">No rent contracts yet.</td></tr>'}</table>
  </div></div>`;
 }
-function editBankTx(id){const x=db.bankTx.find(z=>z.id==id),e=db.expenses.find(z=>z.id==id&&z.cat=='Bank charges');const o=x||e;if(!o)return;const d=_pr('Date (YYYY-MM-DD)',o.date);if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){_al('Date must look like 2026-12-31');return}const a=_pr('Amount',o.amount);if(a===null)return;if(!(+a>0)){_al('Enter a valid amount');return}const t=_pr('Description',x?(x.desc||''):(e.desc||''));if(t===null)return;o.date=d;o.amount=+a;if(x)x.desc=t;else e.desc=t;save();render()}
+function editBankTx(id){const x=db.bankTx.find(z=>z.id==id),e=db.expenses.find(z=>z.id==id&&z.cat=='Bank charges');const o=x||e;if(!o)return;if(x&&(x.partnerTxId||x.kind=='iss_rev'||x.kind=='spay_void_corr'||x.generatedForSpayId||x.imported||x.locked||x.reconciled)){_al('Linked, imported, or audited bank movement cannot be edited here.');return}const d=_pr('Date (YYYY-MM-DD)',o.date);if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){_al('Date must look like 2026-12-31');return}const a=_pr('Amount',o.amount);if(a===null)return;if(!(+a>0)){_al('Enter a valid amount');return}const t=_pr('Description',x?(x.desc||''):(e.desc||''));if(t===null)return;o.date=d;o.amount=+a;if(x)x.desc=t;else e.desc=t;save();render()}
 function addBankTx(){const a=+$('#bk_a').value;if(!(a>0)){_al('Enter the amount');return}const t=$('#bk_t').value,n=$('#bk_n').value;if(t=='charge')db.expenses.push({id:Date.now(),kind:'expense',date:$('#bk_d').value,amount:a,desc:'Bank charge'+(n?': '+n:''),cat:'Bank charges',src:'Company',workerId:''});else db.bankTx.push({id:Date.now(),date:$('#bk_d').value,type:t,amount:a,desc:n});save();render()}
 function printBank(){const L=bankLedger(),b=db.bank,cu=S().currency;printDoc(`<div class="ttl">Bank Statement</div>${infoTbl([['Account',b.name||'Bank account'],['Date',dstr(todayS())],['Balance',money(L.bal)+' '+cu]])}<table class="items" style="margin-top:5mm"><thead><tr class="hh"><th style="width:13%">Date</th><th>Description</th><th style="width:13%">In</th><th style="width:13%">Out</th><th style="width:15%">Balance</th></tr></thead><tbody><tr><td class="c">${b.date?dstr(b.date):''}</td><td><b>Opening balance</b></td><td></td><td></td><td class="c"><b>${money(+b.opening||0)}</b></td></tr>${L.rows.map(r=>`<tr><td class="c">${dstr(r.d)}</td><td>${esc(r.desc)}${r.ref?' ['+esc(r.ref)+']':''}</td><td class="c">${r.inn?money(r.inn):''}</td><td class="c">${r.out?money(r.out):''}</td><td class="c"><b>${money(r.bal)}</b></td></tr>`).join('')}</tbody></table>${L.pending.length?`<div class="annex"><h4>Post-dated cheques not yet due</h4>${L.pending.map(r=>dstr(r.d)+' - '+esc(r.desc)+' - '+(r.inn?'in ':'out ')+money(r.inn||r.out)).join('<br>')}</div>`:''}`)}
 
@@ -2037,6 +2257,413 @@ function costEntries(){const L=[];db.payroll.filter(r=>r.paid&&r.snap).forEach(r
 const supNames=()=>[...new Set(db.suppliers.map(s=>s.name).concat(db.purchases.map(p=>p.supplier)).concat((db.supOpenBills||[]).map(b=>b.supplier)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
 const supTot=n=>{const L=db.purchases.filter(p=>cname(p.supplier)==cname(n)),OB=(db.supOpenBills||[]).filter(b=>cname(b.supplier)==cname(n)),PS=db.spay.filter(x=>okC(x)&&cname(x.supplier)==cname(n)),U=_r2(sum(PS,_spUnalloc));return{T:sum(L,p=>purTot(p).tot),OB:_r2(sum(OB,b=>+b.openRem||0)),OBO:_r2(sum(OB,sobBal)),P:_r2(sum(L,p=>purPaid(p.id))+sum(OB,b=>sobPaid(b.id))+U),PA:_r2(sum(L,p=>purPaid(p.id))+sum(OB,b=>sobPaid(b.id))),U,O:_r2(sum(L,purBal)+sum(OB,sobBal)),Onet:_r2(sum(L,purBal)+sum(OB,sobBal)-U),n:L.length+OB.length}};
 let puF='All',pcSel='',curPur=null,supEd=null,spLpoCtx=null,spMultiOn=false,spMultiSup='',spAllocVals={};
+/* ---- Supplier Payment Audited Actions: Void / Correct Date / Allocate ---- */
+function _spCountBtxRefsExcluding(btxId,exSpayId){
+ let c=0;
+ db.spay.forEach(z=>{if(String(z.id)!==String(exSpayId)&&String(z.matchedBankTxId||'')===String(btxId))c++});
+ db.payments.forEach(z=>{if(String(z.matchedBankTxId||'')===String(btxId))c++});
+ db.expenses.forEach(z=>{if(String(z.matchedBankTxId||'')===String(btxId))c++});
+ db.ichqs.forEach(z=>{if(String(z.matchedBankTxId||'')===String(btxId))c++});
+ db.partnerTx.forEach(z=>{if(String(z.bankTxId||'')===String(btxId)||String(z.matchedBankTxId||'')===String(btxId))c++});
+ return c;
+}
+function _spBtxOwnership(btxId,spayId){
+ if(!btxId)return{kind:'none',btx:null};
+ const bt=db.bankTx.find(z=>String(z.id)===String(btxId));
+ if(!bt)return{kind:'missing',btx:null};
+ if(_spCountBtxRefsExcluding(bt.id,spayId)>0)return{kind:'shared',btx:bt};
+ if(bt.imported||bt.real||bt.isReal||bt.reconciled||bt.locked||bt.source==='import'||bt.statementId)return{kind:'external_or_reconciled',btx:bt};
+ if(String(bt.generatedForSpayId||'')===String(spayId)||String(bt.ownerSpayId||'')===String(spayId)||String(bt.issKey||'')===('spay:'+spayId))return{kind:'app_exclusive',btx:bt};
+ return{kind:'independent_or_unknown',btx:bt};
+}
+function _spParentAllocs(x){
+ const out=[];if(!x)return out;
+ if(x.purchaseId){const p=db.purchases.find(z=>z.id==x.purchaseId);out.push({kind:'reg',id:x.purchaseId,no:(p&&p.no)||('PUR #'+x.purchaseId),amount:_r2(+x.amount||0),bal:p?purBal(p):0});}
+ if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(!a)return;if(a.kind==='open'){const b=(db.supOpenBills||[]).find(z=>z.id==a.openBillId);out.push({kind:'open',id:a.openBillId,no:a.no||(b&&b.no)||('OPEN #'+a.openBillId),amount:_r2(+a.amount||0),bal:b?sobBal(b):0});}else{const p=db.purchases.find(z=>z.id==a.purchaseId);out.push({kind:'reg',id:a.purchaseId,no:a.no||(p&&p.no)||('PUR #'+a.purchaseId),amount:_r2(+a.amount||0),bal:p?purBal(p):0});}});
+ return out;
+}
+function _spFundingLabel(x){
+ if(!x)return'-';
+ if(x.src==='Petty cash')return'Petty cash';
+ if(x.src==='Partner')return'Partner ('+((db.partners.find(z=>z.id==x.partnerId)||{}).name||x.partnerName||'-')+')';
+ return _bankAcctDisp(x.bankAcctId,x.chqBank||'Bank');
+}
+function _spOpenAct(spId,mode){spActId=spId;spActMode=mode||'detail';spActPrev=null;spActBakOk=false;render()}
+async function _spRunCorrBackup(){await exp();spActBakOk=true;if($('#sp_act_bak'))$('#sp_act_bak').checked=true;render()}
+function _spVoidPeriodBlocker(x){
+ if(x.voided||x.cst==='Voided')return'Payment #'+x.id+' is already voided.';
+ if(x.locked||x.reconciled)return'Payment #'+x.id+' is locked or reconciled and cannot be voided directly.';
+ if(x.autoFor)return'Payment #'+x.id+' was auto-generated from Cash Purchase #'+x.autoFor+'. Edit/correct that Cash Purchase directly instead of voiding only the payment.';
+ if(_isPeriodClosed(x.date))return'Payment date ('+dstr(x.date)+') falls inside a closed period (on or before '+dstr(S().closedBefore)+').';
+ if(isBankPay(x)&&db.bank.date&&(x.bankPostDate||x.date)<db.bank.date)return'Payment conflicts with bank opening cutoff ('+dstr(db.bank.date)+').';
+ if(x.src==='Petty cash'){
+  const cfg=_pcCfg();
+  if(cfg.date&&x.date<cfg.date)return'Payment predates Petty cash opening cutoff ('+dstr(cfg.date)+').';
+  if((cfg.beforeOpenIds||[]).includes('sp_'+x.id))return'Payment is marked inside Petty cash opening balance.';
+  if((db.pettyCounts||[]).some(c=>c.adj&&x.date<=c.countDate))return'Petty cash date is covered by a confirmed Petty cash count adjustment.';
+ }
+ if(x.src==='Partner'&&x.partnerId){
+  const pt=db.partners.find(z=>z.id==x.partnerId);
+  if(pt&&pt.openDate&&x.date<pt.openDate)return'Payment predates Partner opening cutoff ('+dstr(pt.openDate)+').';
+  if(pt&&(pt.beforeOpenIds||[]).some(k=>db.partnerTx.some(t=>t.spayId==x.id&&String(t.id)===String(k))))return'Partner entry is part of partner opening cutoff.';
+ }
+ return'';
+}
+function _spEvalVoid(x,realInfo){
+ const blk=_spVoidPeriodBlocker(x);if(blk)return{ok:false,reason:blk};
+ const isCq=/cheque/i.test(x.method||'');
+ if(x.revTxId||x.revRetainDebit)return{ok:false,reason:'Cheque already has a posted bank reversal — review in Issued Cheques.'};
+ // Check bank link & ledger isolation
+ let bankMode='none',bankMsg='No company bank ledger effect (method/source: '+x.src+'/'+x.method+').',bt=null;
+ if(x.matchedBankTxId){
+  const own=_spBtxOwnership(x.matchedBankTxId,x.id);
+  if(own.kind==='missing')return{ok:false,reason:'Blocked: Linked bank movement #'+x.matchedBankTxId+' cannot be found (unknown link) — route to reconciliation.'};
+  if(own.kind==='shared')return{ok:false,reason:'Blocked: Bank movement #'+x.matchedBankTxId+' shares a link with another record — route to reconciliation.'};
+  if(own.kind==='external_or_reconciled')return{ok:false,reason:'Blocked: Linked to real, imported, or reconciled bank movement #'+x.matchedBankTxId+' — never void a real movement here; route to reconciliation.'};
+  if(own.kind==='independent_or_unknown')return{ok:false,reason:'Blocked: Linked bank movement #'+x.matchedBankTxId+' is independently recorded / ownership is not exclusively generated for this payment — route to reconciliation.'};
+  bt=own.btx;bankMode='app_bank_tx_reversal';
+  bankMsg='Separately stored app-generated false bank row #'+bt.id+' ('+dstr(bt.date)+', '+money(bt.amount)+') remains in history; one linked Internal Correction (+'+money(bt.amount)+', NOT a deposit or refund) will offset it cleanly.';
+ }else if(isBankPay(x)){
+  if(isCq&&(x.postReq&&!x.bankPostDate||(x.date>todayS()&&!x.bankPostDate))){
+   bankMode='pending_cheque';
+   bankMsg='Cheque #'+(x.chqNo||'-')+' is Pending (no bank debit posted); marking Voided keeps zero bank debit.';
+  }else if(isCq&&x.postLocked){
+   return{ok:false,reason:'Blocked: Cheque posting is locked — use audited cheque reversal if cleared at the bank.'};
+  }else{
+   bankMode='derived_bank_exclude';
+   bankMsg='Single derived bank line on '+dstr(x.bankPostDate||x.date)+' for '+money(x.amount)+' will be excluded from active Bank Ledger when marked Voided (no refund or extra row created).';
+  }
+ }else if(x.src==='Petty cash'){
+  bankMode='derived_petty_exclude';
+  bankMsg='Single derived Petty cash outflow sp_'+x.id+' ('+money(x.amount)+' on '+dstr(x.date)+') will be excluded from active Petty Cash Ledger.';
+ }else if(x.src==='Partner'){
+  bankMode='partner_reverse';
+  bankMsg='Partner credit for spay #'+x.id+' will receive a linked internal reversal entry (not a cash movement).';
+ }
+ // Real transfer reconciliation verification
+ const rAmt=_r2(+(realInfo&&realInfo.amount)||0),rDate=String((realInfo&&realInfo.date)||'').trim(),rRef=String((realInfo&&realInfo.ref)||'').trim(),rBaId=String((realInfo&&realInfo.baId)||'').trim();
+ const norm=s=>String(s||'').trim().toLowerCase();
+ if(!rAmt&&!rDate&&!rRef)return{ok:false,reason:'Enter the verified real transfer details from the bank statement/transfer confirmation before previewing Void.'};
+ if(rAmt>0&&Math.abs((+x.amount||0)-rAmt)<=0.005&&((rRef&&norm(x.ref)===norm(rRef))||(!rRef&&x.date===rDate&&(!rBaId||String(x.bankAcctId||'')===rBaId)))){
+  return{ok:false,reason:'Blocked: Target payment #'+x.id+' matches the verified real transfer details — do not void the real payment.'};
+ }
+ const spCand=db.spay.filter(z=>z.id!=x.id&&okC(z)&&(rAmt>0?Math.abs((+z.amount||0)-rAmt)<=0.005:true)&&(!rBaId||!z.bankAcctId||String(z.bankAcctId)===rBaId)&&(rRef?norm(z.ref)===norm(rRef):(rDate?z.date===rDate:false)));
+ const btCand=(db.bankTx||[]).filter(b=>b.type==='out'&&b.kind!=='spay_void_corr'&&b.id!=x.matchedBankTxId&&(rAmt>0?Math.abs((+b.amount||0)-rAmt)<=0.005:true)&&(!rBaId||!b.bankAcctId||String(b.bankAcctId)===rBaId)&&(rRef?norm(b.ref)===norm(rRef):(rDate?b.date===rDate:false)));
+ if(spCand.length>1||(btCand.length>1&&!spCand.length))return{ok:false,reason:'Blocked: Conflicting or multiple candidate matches found in Maaden for the real transfer — reconcile before voiding.'};
+ const realMatch=spCand.length===1?{status:'matched_spay',id:spCand[0].id,label:'Matched existing Maaden payment #'+spCand[0].id+' ('+money(spCand[0].amount)+' on '+dstr(spCand[0].date)+(spCand[0].ref?', ref '+spCand[0].ref:'')+') — kept unchanged.'}
+  :(btCand.length===1?{status:'matched_bank',id:btCand[0].id,label:'Matched existing bank movement #'+btCand[0].id+' ('+money(btCand[0].amount)+' on '+dstr(btCand[0].date)+') — kept unchanged.'}
+  :{status:'unresolved',id:null,label:'No confirmed match in Maaden for the real transfer ('+(rAmt?money(rAmt)+' ':'')+(rRef?'ref '+rRef+' ':'')+(rDate?'on '+dstr(rDate):'')+') — left Unresolved for separate reconciliation. Nothing will be posted here.'});
+ const allocs=_spParentAllocs(x),unapp0=_spUnalloc(x),st0=supTot(x.supplier);
+ const relTot=_r2(sum(allocs,a=>a.amount));
+ const billRows=allocs.map(a=>({kind:a.kind,id:a.id,no:a.no,rel:a.amount,before:a.bal,after:_r2(a.bal+a.amount)}));
+ return{
+  ok:true,bankMode,bankMsg,btId:bt?bt.id:null,realMatch,billRows,
+  supBefore:{grossOpen:st0.O,unapp:st0.U,netPay:st0.Onet},
+  supAfter:{grossOpen:_r2(st0.O+relTot),unapp:_r2(st0.U-unapp0),netPay:_r2(st0.Onet+x.amount)},
+  xUnapp:unapp0,relTot
+ };
+}
+function _spPreviewVoid(spId){
+ const x=db.spay.find(z=>String(z.id)===String(spId));if(!x)return;
+ const realInfo={amount:$('#spv_ramt')?$('#spv_ramt').value:'',date:$('#spv_rdate')?$('#spv_rdate').value:'',ref:$('#spv_rref')?$('#spv_rref').value:'',baId:$('#spv_rbac')?$('#spv_rbac').value:''};
+ const rs=($('#spv_reason')?$('#spv_reason').value:'').trim(),errChk=!!($('#spv_err_chk')&&$('#spv_err_chk').checked);
+ const ev=_spEvalVoid(x,realInfo);
+ if(!ev.ok){spActPrev={mode:'void',spId:x.id,ok:false,err:ev.reason};_al(ev.reason);render();return}
+ if(!errChk){_al('Confirm the statement verification checkbox establishing Payment #'+x.id+' as an erroneous entry.');return}
+ if(!rs){_al('Enter an explicit reason before previewing/confirming Void.');return}
+ spActPrev={mode:'void',spId:x.id,ok:true,realInfo,reason:rs,eval:ev,snapSig:JSON.stringify({amt:x.amount,cst:x.cst,voided:x.voided,allocs:x.allocs,purchaseId:x.purchaseId,matchedBankTxId:x.matchedBankTxId,supO:ev.supBefore.grossOpen}),nonce:_pcTs()};
+ render();
+}
+function _spConfirmVoid(spId){
+ if(!spActPrev||spActPrev.mode!=='void'||String(spActPrev.spId)!==String(spId)||!spActPrev.ok){_al('Preview Void first.');return}
+ if(!spActBakOk&&!($('#sp_act_bak')&&$('#sp_act_bak').checked)){_al('Backup confirmation is required before committing a financial correction. Click "Backup now (required)" first.');return}
+ const xLive=db.spay.find(z=>String(z.id)===String(spId));
+ if(!xLive){_al('Payment not found.');return}
+ const evLive=_spEvalVoid(xLive,spActPrev.realInfo);
+ const curSig=evLive.ok?JSON.stringify({amt:xLive.amount,cst:xLive.cst,voided:xLive.voided,allocs:xLive.allocs,purchaseId:xLive.purchaseId,matchedBankTxId:xLive.matchedBankTxId,supO:evLive.supBefore.grossOpen}):'';
+ if(!evLive.ok||curSig!==spActPrev.snapSig){_al('Stale view or conflicting change detected — refresh preview before committing.');spActPrev=null;render();return}
+ const pv=spActPrev,actId=_pcTs(),ts=new Date().toISOString();
+ const revBtId=evLive.bankMode==='app_bank_tx_reversal'?_pcTs():'';
+ const res=_commitWithAudit(()=>{
+  const xl=db.spay.find(z=>String(z.id)===String(spId));if(!xl||xl.voided||xl.cst==='Voided')return false;
+  xl.cst='Voided';xl.voided=true;
+  xl.voidInfo={at:ts,reason:pv.reason,bankMode:evLive.bankMode,revBankTxId:revBtId||'',realMatch:evLive.realMatch,actId,backupAt:db.lastBackup||ts};
+  if(evLive.bankMode==='app_bank_tx_reversal'&&evLive.btId){
+   const bt=db.bankTx.find(z=>String(z.id)===String(evLive.btId));if(!bt)return false;
+   db.bankTx.push({id:revBtId,date:bt.date,type:'in',kind:'spay_void_corr',internalCorrection:true,reversesBankTxId:bt.id,spayId:xl.id,bankAcctId:bt.bankAcctId||xl.bankAcctId||'',amount:_r2(+bt.amount||0),desc:'Internal correction: void erroneous supplier payment #'+xl.id+(xl.ref?' ('+xl.ref+')':''),ref:xl.ref||('VOID-'+xl.id)});
+  }
+  if(evLive.bankMode==='partner_reverse'){
+   const ptx=db.partnerTx.find(t=>t.spayId==xl.id&&!t.voided);
+   if(ptx){
+    db.partnerTx.push({id:_pcTs(),partnerId:ptx.partnerId,date:ptx.date,kind:'spay_void_corr',dr:_r2(ptx.cr||ptx.amount||0),cr:0,amount:_r2(ptx.cr||ptx.amount||0),acct:'',method:'Internal correction',ref:ptx.ref||('VOID-'+xl.id),desc:'Internal correction: void supplier payment #'+xl.id,spayId:xl.id,reversesPartnerTxId:ptx.id});
+   }
+  }
+  return true;
+ },()=>{
+  const relIds=[{type:'spay',id:xLive.id,ref:xLive.ref||''}];
+  evLive.billRows.forEach(b=>relIds.push({type:b.kind==='open'?'supOpenBill':'purchase',id:b.id,ref:b.no}));
+  if(revBtId)relIds.push({type:'bankTx',id:revBtId,ref:'Internal correction'});
+  return[{
+   id:actId,action:'supay_void',label:'Voided erroneous supplier payment #'+xLive.id+' ('+xLive.supplier+', '+money(xLive.amount)+')',
+   recType:'spay',recId:xLive.id,recRef:xLive.ref||('SPAY-'+xLive.id),statusKind:'audit_correction',undoable:false,
+   nonUndoReason:'Audited Void correction cannot use generic Undo.',
+   reason:pv.reason,backupConfirmedAt:db.lastBackup||ts,
+   changes:[{field:'status',before:'Active',after:'Voided'},{field:'supplierNetPayable',before:money(evLive.supBefore.netPay),after:money(evLive.supAfter.netPay)},{field:'bankEffect',before:evLive.bankMode,after:'Excluded / Internal correction'}],
+   relatedIds:relIds
+  }];
+ });
+ if(res.ok){spActPrev=null;spActMode='detail';spActBakOk=false;render();}
+}
+function _spEvalDate(x,newPayD,matchedConf,editBpdChk,newBpd,distinctBpdChk,distinctBpdVal){
+ if(!x||x.voided||x.cst==='Voided')return{ok:false,reason:'Voided payment cannot have its date corrected.'};
+ if(x.locked||x.reconciled)return{ok:false,reason:'Payment #'+x.id+' is locked or reconciled and cannot be edited here.'};
+ if(!matchedConf)return{ok:false,reason:'Confirm conclusive match to the real transaction and verification against the source document first.'};
+ if(!_isIsoDate(newPayD))return{ok:false,reason:'Enter a valid calendar Proposed Payment Date (YYYY-MM-DD).'};
+ if(_isPeriodClosed(x.date)||_isPeriodClosed(newPayD))return{ok:false,reason:'Blocked: Original ('+dstr(x.date)+') or proposed date ('+dstr(newPayD)+') is in a closed period ('+dstr(S().closedBefore)+').'};
+ const isCq=/cheque/i.test(x.method||'');
+ if(isBankPay(x)&&db.bank.date&&(x.date<db.bank.date||newPayD<db.bank.date))return{ok:false,reason:'Blocked: Original or proposed date conflicts with Bank opening cutoff ('+dstr(db.bank.date)+').'};
+ if(x.src==='Petty cash'){
+  const cfg=_pcCfg();
+  if(cfg.date&&(x.date<cfg.date||newPayD<cfg.date))return{ok:false,reason:'Blocked: Original or proposed date predates Petty cash opening cutoff ('+dstr(cfg.date)+').'};
+  if((cfg.beforeOpenIds||[]).includes('sp_'+x.id))return{ok:false,reason:'Blocked: Petty cash payment was included inside opening balance cutoff.'};
+  if((db.pettyCounts||[]).some(c=>c.adj&&(x.date<=c.countDate||newPayD<=c.countDate)))return{ok:false,reason:'Blocked: Date falls within a reconciled Petty cash count.'};
+ }
+ if(x.src==='Partner'&&x.partnerId){
+  const pt=db.partners.find(z=>z.id==x.partnerId);
+  if(pt&&pt.openDate&&(x.date<pt.openDate||newPayD<pt.openDate))return{ok:false,reason:'Blocked: Original or proposed date predates Partner opening cutoff ('+dstr(pt.openDate)+').'};
+ }
+ if(x.matchedBankTxId&&!db.bankTx.some(b=>b.id==x.matchedBankTxId))return{ok:false,reason:'Blocked: Unknown/missing bank link #'+x.matchedBankTxId+' — reconcile before correcting date.'};
+ const own=x.matchedBankTxId?_spBtxOwnership(x.matchedBankTxId,x.id):{kind:'none',btx:null};
+ const hasIndBpd=!!(own.btx||(isCq&&x.bankPostDate));
+ const curBpd=own.btx?own.btx.date:(x.bankPostDate||'');
+ if(!hasIndBpd&&isBankPay(x)&&distinctBpdChk&&_isIsoDate(distinctBpdVal)&&distinctBpdVal!==newPayD){
+  return{ok:false,reason:'Blocked: Derived bank line uses payment date directly and cannot represent two distinct verified dates ('+dstr(newPayD)+' vs '+dstr(distinctBpdVal)+'). Stop instead of guessing.'};
+ }
+ let bpdAction='unchanged',bpdMsg=hasIndBpd?('Separately stored bank posting date ('+dstr(curBpd)+') stays UNCHANGED.'):'Derived bank line moves on the same ID from '+dstr(x.date)+' to '+dstr(newPayD)+' (no second bank row added).';
+ if(editBpdChk){
+  if(!hasIndBpd)return{ok:false,reason:'No independent bank posting date record exists on this payment to edit separately.'};
+  if(!_isIsoDate(newBpd))return{ok:false,reason:'Enter a valid calendar Bank Posting Date (YYYY-MM-DD).'};
+  if(_isPeriodClosed(newBpd)||(db.bank.date&&newBpd<db.bank.date))return{ok:false,reason:'Proposed Bank Posting Date falls in closed period or before bank opening cutoff.'};
+  if(own.btx){
+   if(own.kind!=='app_exclusive')return{ok:false,reason:'Blocked: Linked bank movement #'+own.btx.id+' ('+own.kind+') is not exclusively generated for this payment — refer to reconciliation instead of overwriting it.'};
+   bpdAction='update_app_btx';
+   bpdMsg='Exclusively app-generated bank movement #'+own.btx.id+' posting date updates in place: '+dstr(curBpd)+' -> '+dstr(newBpd)+' (same ID preserved).';
+  }else if(isCq&&x.bankPostDate){
+   if(x.cst==='Bounced'||x.cst==='Returned'||x.cst==='Cancelled'||x.cst==='Reversed')return{ok:false,reason:'Cannot edit posting date on '+x.cst+' cheque.'};
+   bpdAction='update_cheque_bpd';
+   bpdMsg='Posted cheque #'+x.id+' bank posting date updates via audited postAudit on same ID: '+dstr(curBpd)+' -> '+dstr(newBpd)+' (cheque date & status preserved).';
+  }
+ }
+ if(!editBpdChk&&newPayD===x.date)return{ok:false,reason:'Proposed payment date equals current date ('+dstr(x.date)+'). Nothing to change.'};
+ return{ok:true,oldDate:x.date,newPayDate:newPayD,isCq,hasIndBpd,curBpd,editBpd:!!editBpdChk,newBpd:editBpdChk?newBpd:curBpd,bpdAction,bpdMsg,btxId:own.btx?own.btx.id:null};
+}
+function _spPreviewDate(spId){
+ const x=db.spay.find(z=>String(z.id)===String(spId));if(!x)return;
+ const newD=($('#spd_date')?$('#spd_date').value:'').trim(),mChk=!!($('#spd_match_chk')&&$('#spd_match_chk').checked),bpdChk=!!($('#spd_bpd_chk')&&$('#spd_bpd_chk').checked),newBpd=($('#spd_bpd')?$('#spd_bpd').value:'').trim(),dChk=!!($('#spd_dist_chk')&&$('#spd_dist_chk').checked),dVal=($('#spd_dist_val')?$('#spd_dist_val').value:'').trim(),rs=($('#spd_reason')?$('#spd_reason').value:'').trim();
+ const ev=_spEvalDate(x,newD,mChk,bpdChk,newBpd,dChk,dVal);
+ if(!ev.ok){spActPrev={mode:'date',spId:x.id,ok:false,err:ev.reason};_al(ev.reason);render();return}
+ if(!rs){_al('Enter an explicit reason for this audited date correction.');return}
+ spActPrev={mode:'date',spId:x.id,ok:true,newPayDate:newD,matchedConf:mChk,editBpdChk:bpdChk,newBpd,distinctChk:dChk,distinctVal:dVal,reason:rs,eval:ev,snapSig:JSON.stringify({d:x.date,bpd:x.bankPostDate||'',btId:ev.btxId,btd:ev.curBpd,amt:x.amount,cst:x.cst,voided:x.voided}),nonce:_pcTs()};
+ render();
+}
+function _spConfirmDate(spId){
+ if(!spActPrev||spActPrev.mode!=='date'||String(spActPrev.spId)!==String(spId)||!spActPrev.ok){_al('Preview date correction first.');return}
+ if(!spActBakOk&&!($('#sp_act_bak')&&$('#sp_act_bak').checked)){_al('Backup confirmation is required before committing a financial correction. Click "Backup now (required)" first.');return}
+ const pv=spActPrev,xLive=db.spay.find(z=>String(z.id)===String(spId));
+ const evLive=xLive?_spEvalDate(xLive,pv.newPayDate,pv.matchedConf,pv.editBpdChk,pv.newBpd,pv.distinctChk,pv.distinctVal):{ok:false};
+ const curSig=evLive.ok?JSON.stringify({d:xLive.date,bpd:xLive.bankPostDate||'',btId:evLive.btxId,btd:evLive.curBpd,amt:xLive.amount,cst:xLive.cst,voided:xLive.voided}):'';
+ if(!evLive.ok||curSig!==pv.snapSig){_al('Stale view or conflicting change detected — refresh preview before committing.');spActPrev=null;render();return}
+ const actId=_pcTs(),ts=new Date().toISOString();
+ const res=_commitWithAudit(()=>{
+  const xl=db.spay.find(z=>String(z.id)===String(spId));if(!xl||xl.voided||xl.cst==='Voided')return false;
+  if(evLive.isCq&&!xl.chqDate)xl.chqDate=evLive.oldDate; // preserve original cheque date untouched!
+  xl.date=pv.newPayDate;
+  if(evLive.bpdAction==='update_app_btx'&&evLive.btxId){
+   const bt=db.bankTx.find(z=>String(z.id)===String(evLive.btxId));if(!bt)return false;
+   bt.date=pv.newBpd;
+   if(xl.bankPostDate)xl.bankPostDate=pv.newBpd;
+  }else if(evLive.bpdAction==='update_cheque_bpd'){
+   xl.bankPostDate=pv.newBpd;
+   xl.postAudit=xl.postAudit||[];
+   xl.postAudit.unshift({ts:ts.slice(0,16).replace('T',' '),date:pv.newBpd,prevDate:evLive.curBpd,note:'Audited date correction: '+pv.reason});
+  }
+  if(xl.src==='Partner'){
+   const ptx=db.partnerTx.find(t=>t.spayId==xl.id&&!t.voided);if(ptx)ptx.date=pv.newPayDate;
+  }
+  return true;
+ },()=>{
+  const ch=[{field:'paymentDate',before:evLive.oldDate,after:pv.newPayDate}];
+  if(evLive.editBpd)ch.push({field:'bankPostingDate',before:evLive.curBpd,after:pv.newBpd});
+  const relIds=[{type:'spay',id:xLive.id,ref:xLive.ref||''}];
+  if(evLive.btxId)relIds.push({type:'bankTx',id:evLive.btxId,ref:''});
+  return[{
+   id:actId,action:'supay_correct_date',label:'Corrected date on supplier payment #'+xLive.id+' ('+xLive.supplier+': '+dstr(evLive.oldDate)+' -> '+dstr(pv.newPayDate)+')',
+   recType:'spay',recId:xLive.id,recRef:xLive.ref||('SPAY-'+xLive.id),statusKind:'audit_correction',undoable:false,
+   nonUndoReason:'Audited date correction cannot use generic Undo.',
+   reason:pv.reason,backupConfirmedAt:db.lastBackup||ts,changes:ch,relatedIds:relIds
+  }];
+ });
+ if(res.ok){spActPrev=null;spActMode='detail';spActBakOk=false;render();}
+}
+function _spEvalAlloc(x,entries){
+ if(!x||x.voided||x.cst==='Voided')return{ok:false,reason:'Voided payment cannot be allocated.'};
+ if(x.locked)return{ok:false,reason:'Payment is locked.'};
+ if(!okC(x))return{ok:false,reason:'Ineligible cheque status ('+x.cst+') — cannot allocate.'};
+ const isCq=/cheque/i.test(x.method||'');
+ if(isCq&&((x.postReq&&!x.bankPostDate)||(!x.bankPostDate&&(x.chqDate||x.date)>todayS())))return{ok:false,reason:'Cheque #'+(x.chqNo||'-')+' is Pending / unconfirmed — confirm Bank Posting Date before allocating.'};
+ if(x.matchedBankTxId&&!db.bankTx.some(b=>b.id==x.matchedBankTxId))return{ok:false,reason:'Linked bank movement missing — reconcile payment before allocating.'};
+ const unapp=_spUnalloc(x);
+ if(!(unapp>0.005))return{ok:false,reason:'No unapplied credit remains on this payment.'};
+ const openList=_spOpenBillsForSup(x.supplier);
+ const chosen=[],seenKeys=new Set();let allocTot=0;
+ for(const ent of (entries||[])){
+  const k=String(ent.key||''),v=_r2(+ent.amount||0);
+  if(!(v>0))continue;
+  if(seenKeys.has(k))return{ok:false,reason:'Duplicate bill selection for '+k+'.'};
+  seenKeys.add(k);
+  const b=openList.find(z=>z.key===k);
+  if(!b)return{ok:false,reason:'Selected bill ('+k+') is not an eligible open bill for '+x.supplier+'.'};
+  if(v>b.bal+0.005)return{ok:false,reason:'Allocation for '+b.no+' ('+money(v)+') exceeds its open balance ('+money(b.bal)+').'};
+  allocTot=_r2(allocTot+v);
+  chosen.push({key:k,kind:b.kind,id:b.id,no:b.no,orig:b.orig,before:b.bal,amount:v,after:_r2(b.bal-v),lpoId:b.lpoId||'',lpoNo:b.lpoNo||''});
+ }
+ if(!(allocTot>0.005))return{ok:false,reason:'Enter a positive allocation amount for at least one open bill.'};
+ if(allocTot>unapp+0.005)return{ok:false,reason:'Total allocated ('+money(allocTot)+') exceeds available unapplied credit ('+money(unapp)+').'};
+ const st0=supTot(x.supplier);
+ const gross0=st0.O,unapp0=st0.U,net0=st0.Onet;
+ const gross1=_r2(gross0-allocTot),unapp1=_r2(unapp0-allocTot),net1=_r2(gross1-unapp1);
+ if(Math.abs(_r2(gross0-unapp0)-net0)>0.005||Math.abs(net1-net0)>0.005){
+  return{ok:false,reason:'Reconciliation block: gross open bills ('+money(gross0)+') minus unapplied credit ('+money(unapp0)+') does not reconcile to net payable ('+money(net0)+'). Review supplier records first.'};
+ }
+ return{ok:true,unappAvail:unapp,allocTot,unappLeft:_r2(unapp-allocTot),chosen,supBefore:{grossOpen:gross0,unapp:unapp0,netPay:net0},supAfter:{grossOpen:gross1,unapp:unapp1,netPay:net1},balSig:JSON.stringify(openList.map(b=>[b.key,b.bal]))};
+}
+function _spPreviewAlloc(spId){
+ const x=db.spay.find(z=>String(z.id)===String(spId));if(!x)return;
+ const entries=[];document.querySelectorAll('.spa_inp').forEach(el=>entries.push({key:el.dataset.k,amount:el.value}));
+ const rs=($('#spa_reason')?$('#spa_reason').value:'').trim();
+ const ev=_spEvalAlloc(x,entries);
+ if(!ev.ok){spActPrev={mode:'alloc',spId:x.id,ok:false,err:ev.reason};_al(ev.reason);render();return}
+ if(!rs){_al('Enter an explicit reason or note before confirming this allocation.');return}
+ spActPrev={mode:'alloc',spId:x.id,ok:true,entries,reason:rs,eval:ev,snapSig:JSON.stringify({amt:x.amount,cst:x.cst,voided:x.voided,allocs:x.allocs,unapp:ev.unappAvail,balSig:ev.balSig}),nonce:_pcTs()};
+ render();
+}
+function _spConfirmAlloc(spId){
+ if(!spActPrev||spActPrev.mode!=='alloc'||String(spActPrev.spId)!==String(spId)||!spActPrev.ok){_al('Preview allocation first.');return}
+ if(!spActBakOk&&!($('#sp_act_bak')&&$('#sp_act_bak').checked)){_al('Confirm backup (Backup now) before committing this posted allocation.');return}
+ const pv=spActPrev,xLive=db.spay.find(z=>String(z.id)===String(spId));
+ const evLive=xLive?_spEvalAlloc(xLive,pv.entries):{ok:false};
+ const curSig=evLive.ok?JSON.stringify({amt:xLive.amount,cst:xLive.cst,voided:xLive.voided,allocs:xLive.allocs,unapp:evLive.unappAvail,balSig:evLive.balSig}):'';
+ if(!evLive.ok||curSig!==pv.snapSig){_al('Stale view: bill balance or unapplied credit changed since preview — review again.');spActPrev=null;render();return}
+ const actId=_pcTs(),ts=new Date().toISOString();
+ const res=_commitWithAudit(()=>{
+  const xl=db.spay.find(z=>String(z.id)===String(spId));if(!xl)return false;
+  xl.allocs=Array.isArray(xl.allocs)?xl.allocs:[];
+  evLive.chosen.forEach(c=>{
+   xl.allocs.push(c.kind==='open'?{kind:'open',openBillId:c.id,no:c.no,amount:c.amount,allocatedAt:todayS(),actId}:{kind:'reg',purchaseId:c.id,no:c.no,amount:c.amount,allocatedAt:todayS(),actId});
+  });
+  return true;
+ },()=>{
+  const relIds=[{type:'spay',id:xLive.id,ref:xLive.ref||''},...evLive.chosen.map(c=>({type:c.kind==='open'?'supOpenBill':'purchase',id:c.id,ref:c.no}))];
+  return[{
+   id:actId,action:'supay_allocate',label:'Allocated '+money(evLive.allocTot)+' from supplier payment #'+xLive.id+' ('+xLive.supplier+')',
+   recType:'spay',recId:xLive.id,recRef:xLive.ref||('SPAY-'+xLive.id),statusKind:'audit_correction',undoable:false,
+   nonUndoReason:'Posted bill allocation cannot use generic Undo.',
+   reason:pv.reason,backupConfirmedAt:db.lastBackup||ts,
+   changes:[{field:'unappliedCredit',before:money(evLive.unappAvail),after:money(evLive.unappLeft)},{field:'grossOpenBills',before:money(evLive.supBefore.grossOpen),after:money(evLive.supAfter.grossOpen)},{field:'netPayable',before:money(evLive.supBefore.netPay),after:money(evLive.supAfter.netPay)}],
+   relatedIds:relIds
+  }];
+ });
+ if(res.ok){spActPrev=null;spActMode='detail';spActBakOk=false;render();}
+}
+function _spActPanelHtml(){
+ if(!spActId)return'';
+ const x=db.spay.find(z=>String(z.id)===String(spActId));
+ if(!x)return'';
+ const cu=S().currency,unap=_spUnalloc(x),allocs=_spParentAllocs(x),isCq=/cheque/i.test(x.method||''),vd=!!(x.voided||x.cst==='Voided');
+ const own=x.matchedBankTxId?_spBtxOwnership(x.matchedBankTxId,x.id):{kind:'none',btx:null};
+ const actLogs=(db.activityLog||[]).filter(e=>e.recType==='spay'&&String(e.recId)===String(x.id));
+ const head=`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>Supplier Payment #${esc(String(x.id))} &mdash; ${esc(x.supplier)}</b> <button class="btn s g" onclick="spActId=0;spActPrev=null;render()">Close</button></div>
+ <div class="g4" style="margin-top:8px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px">
+  <div><small>Date</small><br><b>${dstr(x.date)}</b></div>
+  <div><small>Original Total</small><br><b>${money(x.amount)} ${esc(cu)}</b></div>
+  <div><small>Method / Funding</small><br><b>${esc(x.method||x.src)}</b> (${esc(_spFundingLabel(x))})</div>
+  <div><small>Unapplied Credit</small><br><b style="color:${unap>0.005?'#b45309':'#15803d'}">${money(unap)} ${esc(cu)}</b></div>
+  <div><small>Reference</small><br>${esc(x.ref||'-')}${x.chqNo?' | Chq #'+esc(x.chqNo):''}</div>
+  <div><small>Bank / Posting Info</small><br>${vd?'<span class="st Rejected">VOIDED</span>':(own.btx?('BankTx #'+own.btx.id+' ('+dstr(own.btx.date)+', '+own.kind+')'):(x.bankPostDate?'Posted '+dstr(x.bankPostDate):(isCq?(x.postReq?'Pending':'By date'):'Derived from payment date')))}</div>
+  <div style="grid-column:span 2"><small>Existing Allocations (${allocs.length})</small><br>${allocs.length?allocs.map(a=>`${a.kind=='open'?'[Open] ':''}<b>${esc(a.no)}</b>: ${money(a.amount)}`).join(' &bull; '):'None (100% unapplied)'}</div>
+ </div>
+ ${!vd?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+  <span class="pill ${spActMode=='detail'?'on':''}" onclick="spActMode='detail';spActPrev=null;render()">Overview</span>
+  <span class="pill ${spActMode=='void'?'on':''}" onclick="spActMode='void';spActPrev=null;render()">A. Void erroneous entry</span>
+  <span class="pill ${spActMode=='date'?'on':''}" onclick="spActMode='date';spActPrev=null;render()">B. Correct date</span>
+  <span class="pill ${spActMode=='alloc'?'on':''}" onclick="spActMode='alloc';spActPrev=null;render()">C. Allocate unapplied</span>
+ </div>`:''}`;
+ const bakBox=(btnHtml)=>`<div style="margin-top:8px;padding:8px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <div><label style="display:flex;gap:6px;align-items:center;margin:0;cursor:pointer;font-weight:600"><input type=checkbox id="sp_act_bak" ${spActBakOk?'checked':''} onchange="spActBakOk=this.checked" style="width:auto"> Confirm backup saved before financial correction</label><small>${db.lastBackup?'Last backup: '+new Date(db.lastBackup).toLocaleString():'No backup recorded yet'}</small></div>
+  <div><button type=button class="btn s g" onclick="_spRunCorrBackup()">Backup now (required)</button> ${btnHtml} <button type=button class="btn s g" onclick="spActPrev=null;render()">Cancel</button></div>
+ </div>`;
+ let body='';
+ if(vd&&x.voidInfo){
+  body=`<div style="margin-top:8px;padding:8px;background:#fef2f2;border-left:4px solid #c0392b;border-radius:6px;font-size:12px"><b>Voided on ${esc(String(x.voidInfo.at||'').slice(0,16).replace('T',' '))}</b> &mdash; Reason: ${esc(x.voidInfo.reason)}<br>Bank mode: ${esc(x.voidInfo.bankMode)}${x.voidInfo.revBankTxId?' | Internal Correction BankTx #'+x.voidInfo.revBankTxId:''}${x.voidInfo.realMatch?'<br>Real transfer check: '+esc(x.voidInfo.realMatch.label):''}</div>`;
+ }else if(spActMode==='void'){
+  const pvHtml=spActPrev&&spActPrev.mode==='void'?(spActPrev.ok?`<div id="sp_void_prev" style="margin-top:8px;padding:10px;background:#fef2f2;border-left:4px solid #c0392b;border-radius:6px">
+   <b>Confirm Void Erroneous Entry &mdash; Payment #${x.id}</b>
+   <div class="sub" style="margin:4px 0">${esc(spActPrev.eval.bankMsg)}</div>
+   <div class="sub" style="margin:4px 0"><b>Real Transfer Reconciliation:</b> ${esc(spActPrev.eval.realMatch.label)}</div>
+   <table style="margin:6px 0"><tr><th>Bill</th><th>Type</th><th class=num>Bal before</th><th class=num>Released</th><th class=num>Bal after</th></tr>${spActPrev.eval.billRows.map(b=>`<tr><td><b>${esc(b.no)}</b></td><td>${b.kind=='open'?'Opening':'Regular'}</td><td class=num>${money(b.before)}</td><td class=num>+${money(b.rel)}</td><td class=num><b>${money(b.after)}</b></td></tr>`).join('')||'<tr><td colspan=5>No bill allocations to release (unapplied payment only)</td></tr>'}</table>
+   <div class="sub">Supplier: Open bills <b>${money(spActPrev.eval.supBefore.grossOpen)} &rarr; ${money(spActPrev.eval.supAfter.grossOpen)}</b> | Unapplied <b>${money(spActPrev.eval.supBefore.unapp)} &rarr; ${money(spActPrev.eval.supAfter.unapp)}</b> | Net payable <b>${money(spActPrev.eval.supBefore.netPay)} &rarr; ${money(spActPrev.eval.supAfter.netPay)}</b></div>
+   ${bakBox(`<button type=button class="btn o" style="background:#c0392b" onclick="_spConfirmVoid(${_qid(x.id)})">Confirm Void Erroneous Entry</button>`)}
+  </div>`:`<div id="sp_void_prev" style="margin-top:8px;padding:8px;background:#fef2f2;border-left:4px solid #c0392b;font-size:12px;color:#922b21"><b>Blocked:</b> ${esc(spActPrev.err)}</div>`):'';
+  body=`<div style="margin-top:8px;padding:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px">
+   <b>A. Void Erroneous Entry (Maaden internal correction only — initiates NO bank cancellation/refund)</b>
+   <div class="g4" style="margin-top:6px">
+    <div><label>Real transfer amount (from bank) *</label><input type=number step=any id="spv_ramt" value="${esc(spActPrev&&spActPrev.realInfo?spActPrev.realInfo.amount:'')}"></div>
+    <div><label>Real transfer date *</label><input type=date id="spv_rdate" value="${esc(spActPrev&&spActPrev.realInfo?spActPrev.realInfo.date:'')}"></div>
+    <div><label>Real bank reference *</label><input id="spv_rref" value="${esc(spActPrev&&spActPrev.realInfo?spActPrev.realInfo.ref:'')}" placeholder="Bank statement ref"></div>
+    <div><label>Real transfer account</label>${_bankAcctSelectHtml('spv_rbac',(spActPrev&&spActPrev.realInfo&&spActPrev.realInfo.baId)||x.bankAcctId||'','',true)}</div>
+   </div>
+   <div class="g2" style="margin-top:6px"><div><label>Reason for void *</label><input id="spv_reason" value="${esc(spActPrev&&spActPrev.reason?spActPrev.reason:'')}" placeholder="e.g. Wrong amount recorded instead of real transfer"></div><div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer"><input type=checkbox id="spv_err_chk" style="width:auto"> I verified on the statement that #${x.id} is an erroneous Maaden entry</label></div></div>
+   <button class="btn r" style="margin-top:8px" onclick="_spPreviewVoid(${_qid(x.id)})">Preview Void &amp; Reconcile Real Transfer</button>
+   ${pvHtml}
+  </div>`;
+ }else if(spActMode==='date'){
+  const hasIndBpd=!!(own.btx||(isCq&&x.bankPostDate)),curBpd=own.btx?own.btx.date:(x.bankPostDate||'');
+  const pvHtml=spActPrev&&spActPrev.mode==='date'?(spActPrev.ok?`<div id="sp_date_prev" style="margin-top:8px;padding:10px;background:#eef5ff;border:1px solid #93c5fd;border-radius:6px">
+   <b>Confirm Audited Date Correction &mdash; Payment #${x.id}</b>
+   <div class="sub" style="margin:4px 0">Payment Date: <b>${dstr(spActPrev.eval.oldDate)} &rarr; ${dstr(spActPrev.eval.newPayDate)}</b> | Bank Effect: ${esc(spActPrev.eval.bpdMsg)}</div>
+   <div class="sub">Identities (#${x.id}${spActPrev.eval.btxId?', BankTx #'+spActPrev.eval.btxId:''}), Amount (${money(x.amount)}), Allocations, Cheque date, Status &amp; Supplier Payable remain UNCHANGED.</div>
+   ${bakBox(`<button type=button class="btn o" onclick="_spConfirmDate(${_qid(x.id)})">Confirm Date Correction</button>`)}
+  </div>`:`<div id="sp_date_prev" style="margin-top:8px;padding:8px;background:#fef2f2;border-left:4px solid #c0392b;font-size:12px;color:#922b21"><b>Blocked:</b> ${esc(spActPrev.err)}</div>`):'';
+  body=`<div style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px">
+   <b>B. Correct Payment Date (conclusively matched real transaction; amount &amp; account unchanged)</b>
+   <div class="g3" style="margin-top:6px">
+    <div><label>Proposed payment date *</label><input type=date id="spd_date" value="${esc(spActPrev&&spActPrev.newPayDate?spActPrev.newPayDate:x.date)}"></div>
+    <div><label>Reason *</label><input id="spd_reason" value="${esc(spActPrev&&spActPrev.reason?spActPrev.reason:'')}" placeholder="Verified against bank advice / receipt"></div>
+    <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer"><input type=checkbox id="spd_match_chk" style="width:auto"> Conclusive match &amp; source doc date verified</label></div>
+   </div>
+   ${hasIndBpd?`<div class="g2" style="margin-top:8px;padding:8px;background:#fff;border:1px solid #cbd5e1;border-radius:6px"><div><label style="display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer"><input type=checkbox id="spd_bpd_chk" style="width:auto" onchange="if($('#spd_bpd'))$('#spd_bpd').disabled=!this.checked"> Also correct separately stored Bank Posting Date (leave unchecked by default)</label><small>Current stored Bank Posting Date: <b>${dstr(curBpd)}</b></small></div><div><label>Bank Posting Date (only if verified wrong)</label><input type=date id="spd_bpd" value="${esc(curBpd)}" disabled></div></div>`:(isBankPay(x)?`<div class="g2" style="margin-top:8px;padding:8px;background:#fff;border:1px solid #cbd5e1;border-radius:6px"><div><label style="display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer"><input type=checkbox id="spd_dist_chk" style="width:auto" onchange="if($('#spd_dist_val'))$('#spd_dist_val').disabled=!this.checked"> Bank statement posting date differs from payment date</label></div><div><label>Verified Bank Posting Date (if distinct)</label><input type=date id="spd_dist_val" disabled></div></div>`:'')}
+   <button class="btn o" style="margin-top:8px" onclick="_spPreviewDate(${_qid(x.id)})">Preview Date Correction</button>
+   ${pvHtml}
+  </div>`;
+ }else if(spActMode==='alloc'){
+  const openList=_spOpenBillsForSup(x.supplier);
+  const pvHtml=spActPrev&&spActPrev.mode==='alloc'?(spActPrev.ok?`<div id="sp_alloc_prev" style="margin-top:8px;padding:10px;background:#eef5ff;border:1px solid #93c5fd;border-radius:6px">
+   <b>Confirm Allocation of Unapplied Credit &mdash; Payment #${x.id} (Original Total: ${money(x.amount)} ${esc(cu)} unchanged)</b>
+   <table style="margin:6px 0"><tr><th>Bill</th><th>Type</th><th class=num>Before</th><th class=num>Allocate</th><th class=num>After</th></tr>${spActPrev.eval.chosen.map(c=>`<tr><td><b>${esc(c.no)}</b></td><td>${c.kind=='open'?'Opening':'Regular'}</td><td class=num>${money(c.before)}</td><td class=num><b>${money(c.amount)}</b></td><td class=num>${money(c.after)}</td></tr>`).join('')}</table>
+   <div class="sub">Allocated now: <b>${money(spActPrev.eval.allocTot)}</b> | Remaining Unapplied Credit: <b>${money(spActPrev.eval.unappLeft)}</b> | Gross Open Bills: <b>${money(spActPrev.eval.supBefore.grossOpen)} &rarr; ${money(spActPrev.eval.supAfter.grossOpen)}</b> | Net Supplier Payable: <b>${money(spActPrev.eval.supBefore.netPay)} &rarr; ${money(spActPrev.eval.supAfter.netPay)}</b> (unchanged)</div>
+   ${bakBox(`<button type=button class="btn o" onclick="_spConfirmAlloc(${_qid(x.id)})">Confirm &amp; Save Allocation</button>`)}
+  </div>`:`<div id="sp_alloc_prev" style="margin-top:8px;padding:8px;background:#fef2f2;border-left:4px solid #c0392b;font-size:12px;color:#922b21"><b>Blocked:</b> ${esc(spActPrev.err)}</div>`):'';
+  body=`<div style="margin-top:8px;padding:10px;background:#f4fbf6;border:1px solid #b8dfc4;border-radius:6px">
+   <b>C. Allocate Existing Unapplied Payment (#${x.id} &mdash; Available Unapplied: ${money(unap)} ${esc(cu)})</b>
+   <table style="margin-top:6px"><tr><th>Type</th><th>Bill no.</th><th>Date</th><th class=num>Open balance</th><th class=num style="width:130px">Allocate</th></tr>${openList.map(b=>`<tr><td>${b.kind=='open'?'Opening':'Regular'}</td><td><b>${esc(b.no)}</b></td><td>${dstr(b.date)}</td><td class=num>${money(b.bal)}</td><td class=num><input type=number step=any class="spa_inp" data-k="${esc(b.key)}" placeholder="0.00"></td></tr>`).join('')||'<tr><td colspan=5 style="text-align:center;color:#6b7a90">No open regular or opening bills for '+esc(x.supplier)+'.</td></tr>'}</table>
+   <div style="margin-top:6px"><label>Reason / allocation note *</label><input id="spa_reason" value="${esc(spActPrev&&spActPrev.reason?spActPrev.reason:'Applied existing unapplied credit')}" placeholder="Allocation note"></div>
+   <button class="btn" style="margin-top:8px" onclick="_spPreviewAlloc(${_qid(x.id)})">Preview Allocation</button>
+   ${pvHtml}
+  </div>`;
+ }
+ const logFoot=actLogs.length?`<div style="margin-top:8px;font-size:11.5px;color:#5b6b82"><b>Audit Events for #${x.id}:</b> ${actLogs.slice(0,5).map(e=>`#${e.id} (${esc(e.action)}: ${esc(e.reason||e.label)})`).join(' | ')}</div>`:'';
+ return`<div class="card" id="sp_act_panel" style="border-left:4px solid #16396b">${head}${body}${logFoot}</div>`;
+}
 function _spOpenBillsForSup(supN){
  const k=cname(supN),out=[];
  if(!k)return out;
@@ -2078,7 +2705,8 @@ function purchases(m){const P=db.purchases,mo=todayS().slice(0,7),odCnt=allOverd
  const multiBills=spMultiOn?_spOpenBillsForSup(spMultiSup):[];
  const selOpenObj=open.find(o=>String(o.val)===String(pcSel));
  const btxOpts=(db.bankTx||[]).filter(b=>b.type=='out'&&!db.spay.some(x=>x.matchedBankTxId==b.id)).map(b=>`<option value="${b.id}">Link existing bank debit: ${dstr(b.date)} - ${esc(b.desc||'Outflow')} (${money(b.amount)}, ${esc(_bankAcctDisp(b.bankAcctId,''))})</option>`).join('');
- const payHist=db.spay.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id).slice(0,12);
+ const _spAllH=db.spay.slice().filter(x=>spPayHistShow=='All'||(spPayHistShow=='Voided'?(x.voided||x.cst=='Voided'):(!x.voided&&x.cst!='Voided'))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+ const payHist=spPayHistShow=='All'?_spAllH:_spAllH.slice(0,24);
  m.innerHTML=`<div class="top"><div><h1>Purchases</h1><div class="sub">Supplier invoices: cash (paid on the spot) and credit (payable later), plus Opening Supplier Bills and multi-bill payment allocation.</div></div><div><button class="btn g" onclick="go('suppliers')">Opening Supplier Bills</button> <button class="btn" style="background:#16803c" onclick="triggerScan('pur')">&#128247; Upload Invoice</button> <button class="btn o" onclick="newPur('credit')">+ Credit purchase</button> <button class="btn o" onclick="newPur('cash')">+ Cash purchase</button></div></div>
  <div class="stats"><div class="stat"><small>Payables (we owe)</small><div>${money(allPayables())}</div>${(db.supOpenBills||[]).some(b=>sobBal(b)>0.005)?`<small>incl. ${money(sum(db.supOpenBills,sobBal))} opening bills</small>`:''}</div><div class="stat" style="border-color:${odCnt?'#c0392b':'#16396b'}"><small>Overdue (${odCnt})</small><div style="color:${odCnt?'#c0392b':'#16396b'}">${money(odAmt)}</div></div><div class="stat"><small>Purchases this month</small><div>${money(sum(P.filter(p=>String(p.date||'').slice(0,7)==mo),p=>purTot(p).tot))}</div></div><div class="stat"><small>Paid to suppliers this month</small><div>${money(sum(db.spay.filter(x=>okC(x)&&String(x.date||'').slice(0,7)==mo),x=>x.amount))}</div></div></div>
  <div class="card"><b>Record a payment to a supplier</b> <button type=button class="btn s ${spMultiOn?'o':'g'}" style="margin-left:8px" onclick="spMultiOn=!spMultiOn;if(spMultiOn&&!spMultiSup){const s=open.find(o=>String(o.val)===String(pcSel));spMultiSup=s?s.supplier:(openSups[0]||'')}spAllocVals={};render()">${spMultiOn?'Single-bill mode':'Allocate across multiple bills'}</button>${ctxLpo?` <span class="st Approved">Vendor: ${esc(ctxLpo.vendor)} (LPO ${esc(ctxLpo.no||'')})</span> <button class="btn s g" onclick="openLpo(${_qid(ctxLpo.id)})">Back to LPO</button> <button class="btn s g" onclick="spLpoCtx=null;render()">Show all vendors</button>`:''}
@@ -2100,7 +2728,9 @@ function purchases(m){const P=db.purchases,mo=todayS().slice(0,7),odCnt=allOverd
    <div id="sp_alloc_sum" class="sub" style="margin-top:6px"></div>
   </div>`:''}
  </div>
- ${payHist.length?`<div class="card"><b>Recent supplier payments</b><table style="margin-top:6px"><tr><th>Date</th><th>Supplier</th><th>Method / Source</th><th>Allocated bills</th><th class=num>Amount</th><th class=num>Unapplied</th><th>Posting status</th></tr>${payHist.map(x=>{const isCq=/cheque/i.test(x.method||''),unap=_spUnalloc(x);const billList=Array.isArray(x.allocs)&&x.allocs.length?x.allocs.map(a=>(a.kind=='open'?'[Open] ':'')+esc(a.no)+' ('+money(a.amount)+')').join(', '):((db.purchases.find(p=>p.id==x.purchaseId)||{}).no||'-');const pst=x.matchedBankTxId?'Linked bank debit':(isCq?(x.bankPostDate?'Posted '+dstr(x.bankPostDate):(x.postReq?'Pending confirmation':(x.cst||'Cleared (by date)'))):(x.src=='Petty cash'?'Petty cash':_bankAcctDisp(x.bankAcctId,'')));return`<tr><td>${dstr(x.date)}</td><td><b>${esc(x.supplier)}</b></td><td>${esc(x.method||x.src)}${x.chqNo?' #'+esc(x.chqNo):''}</td><td>${billList}</td><td class=num><b>${money(x.amount)}</b></td><td class=num>${unap>0.005?`<b style="color:#b45309">${money(unap)}</b>`:'-'}</td><td>${esc(pst)}</td></tr>`}).join('')}</table></div>`:''}
+ ${(payHist.length||db.spay.length)?`<div class="card" id="sp_recent_card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>Recent supplier payments (${_spAllH.length})</b><div>${['Active','Voided','All'].map(f=>`<span class="pill ${spPayHistShow==f?'on':''}" onclick="spPayHistShow='${f}';render()">${f}</span>`).join('')}</div></div>
+ <table style="margin-top:6px"><tr><th>ID</th><th>Date</th><th>Supplier</th><th>Method / Source</th><th>Allocated bills</th><th class=num>Amount</th><th class=num>Unapplied</th><th>Posting status</th><th>Actions</th></tr>${payHist.map(x=>{const isCq=/cheque/i.test(x.method||''),unap=_spUnalloc(x),vd=!!(x.voided||x.cst=='Voided');const billList=Array.isArray(x.allocs)&&x.allocs.length?x.allocs.map(a=>(a.kind=='open'?'[Open] ':'')+esc(a.no)+' ('+money(a.amount)+')').join(', '):((db.purchases.find(p=>p.id==x.purchaseId)||{}).no||'-');const pst=vd?'Voided (audit preserved)':(x.matchedBankTxId?'Linked bank debit #'+x.matchedBankTxId:(isCq?(x.bankPostDate?'Posted '+dstr(x.bankPostDate):(x.postReq?'Pending confirmation':(x.cst||'Cleared (by date)'))):(x.src=='Petty cash'?'Petty cash':(x.src=='Partner'?'Partner':_bankAcctDisp(x.bankAcctId,'')))));return`<tr style="${vd?'opacity:.72;background:#fef2f2':''}"><td><small>#${esc(String(x.id))}</small></td><td>${dstr(x.date)}</td><td><b>${esc(x.supplier)}</b>${x.ref?'<small>Ref: '+esc(x.ref)+'</small>':''}</td><td>${esc(x.method||x.src)}${x.chqNo?' #'+esc(x.chqNo):''}</td><td>${billList}</td><td class=num><b>${money(x.amount)}</b></td><td class=num>${unap>0.005?`<b style="color:#b45309">${money(unap)}</b>`:'-'}</td><td><span class="st ${vd?'Rejected':''}">${esc(pst)}</span></td><td style="white-space:nowrap">${vd?`<button class="btn s g" onclick="_spOpenAct(${_qid(x.id)},'detail')">Audit</button>`:`<button class="btn s g" onclick="_spOpenAct(${_qid(x.id)},'detail')">Details</button> <button class="btn s r" onclick="_spOpenAct(${_qid(x.id)},'void')">Void</button> <button class="btn s o" onclick="_spOpenAct(${_qid(x.id)},'date')">Correct date</button>${unap>0.005?` <button class="btn s" onclick="_spOpenAct(${_qid(x.id)},'alloc')">Allocate</button>`:''}`}</td></tr>`}).join('')||'<tr><td colspan=9 style="text-align:center;color:#6b7a90;padding:12px">No supplier payments in this filter.</td></tr>'}</table></div>`:''}
+ ${_spActPanelHtml()}
  <div class="card"><div style="text-align:right">${['All','Credit','Cash','Unpaid','Overdue'].map(f=>`<span class="pill ${f==puF?'on':''}" onclick="puF='${f}';render()">${f}</span>`).join('')}</div>${purTable(rows)}</div>`}
 function spFill(){const v=$('#sp_i')?$('#sp_i').value:'';const b=_spAllOpenBills().find(o=>String(o.val)===String(v));if(b&&$('#sp_a'))$('#sp_a').value=b.bal.toFixed(2)}
 function purTable(rows){return`<table style="margin-top:8px"><tr><th>Invoice</th><th>Type</th><th>Date</th><th>Supplier</th><th class=num>Total</th><th class=num>Paid</th><th class=num>Balance</th><th>Due</th><th>Status</th><th></th></tr>${rows.map(p=>{const t=purTot(p).tot,d=purPaid(p.id);return`<tr><td><b>${esc(p.no)}</b>${p.lpoId?` <span class="st Approved" style="cursor:pointer" onclick="openLpo(${_qid(p.lpoId)})">LPO ${esc(p.lpoNo||'')}</span>`:''}<small>${esc(p.title||'')}</small></td><td>${p.type=='cash'?'Cash':'Credit'}</td><td>${dstr(p.date)}</td><td>${esc(p.supplier)}</td><td class=num>${money(t)}</td><td class=num>${money(d)}</td><td class=num><b>${money(t-d)}</b></td><td>${p.type=='credit'?dstr(purDue(p)):'-'}${purOver(p)?` <span class="st Rejected">${purLate(p)}d late</span>`:''}</td><td><span class="st ${stCls(purStat(p))}">${purStat(p)}</span></td><td style="white-space:nowrap"><button class="btn s g" onclick="editPur(${_qid(p.id)})">Edit</button> ${p.items.some(x=>x.sk)?'<span class="st Approved" title="Received into the warehouse">In stock</span> ':(p.noStock||!skCand(p).length)?'':`<button class="btn s g" onclick="skPushPur(${_qid(p.id)})">To stock</button> `}${t-d>0.005?`<button class="btn s g" onclick="spMultiOn=false;pcSel=${_qid(p.id)};go('purchases');document.getElementById('sp_a').focus()">Pay</button> `:''}<button class="btn s r" onclick="delPur(${_qid(p.id)})">Del</button></td></tr>`}).join('')||'<tr><td colspan=10 style="text-align:center;color:#6b7a90;padding:16px">No purchase invoices yet.</td></tr>'}</table>`}
@@ -2151,6 +2781,7 @@ function addSPay(){
    if(pt){db.partnerTx.push({id:_pcTs(),partnerId:pt.id,date:dt,kind:'spay_paid',dr:0,cr:a,amount:a,acct:'',method:'Personal funds',ref:rf||(p.no||''),desc:'Supplier invoice paid: '+p.supplier+(p.no?' ('+p.no+')':''),spayId:spId,purchaseId:p.id})}
   }
  }
+ {const _spNew=db.spay.find(z=>z.id==spId);if(_spNew){db.activityLog=db.activityLog||[];db.activityLog.unshift({id:_pcTs(),ts:new Date().toISOString(),user:_actUser(),action:'supay_record',label:'Recorded supplier payment #'+spId+' to '+_spNew.supplier+' ('+money(_spNew.amount)+')',recType:'spay',recId:spId,recRef:_spNew.ref||('SPAY-'+spId),statusKind:'posted_needs_correction',undoable:false,nonUndoReason:'Posted supplier payment cannot use generic Undo — use Void, Correct Date, or Allocate.',changes:[{field:'amount',before:'0.00',after:money(_spNew.amount)},{field:'date',before:'',after:_spNew.date}],relatedIds:[]});}}
  acReg('pay_ref',rf);if(isCq)acReg('chq_no',cqNo);pcSel='';spAllocVals={};save();if(spLpoCtx){const lid=spLpoCtx.lpoId;spLpoCtx=null;openLpo(lid);return}render()
 }
 const PF=['Petty cash','Post-dated cheque','Cheque','Bank transfer','Partner'];
@@ -2344,10 +2975,33 @@ function saveLpo(){
  if(!_lpoValidate(l))return;
  l.vendor=_lpoDisp(l.vendor);l.currency=String(l.currency||'').trim()||S().currency;
  _lpoSaveCatalog(l);
- const ex=db.lpos.findIndex(z=>z.id==l.id);
- if(ex<0){if(!l.history.length)l.history.push({at:new Date().toISOString(),action:'Draft created',rev:l.rev,no:'',total:lpoTot(l)});db.lpos.push(_lpoClean(l));}
- else db.lpos[ex]=_lpoClean(l);
- save();_al('LPO draft saved & Purchase Items updated.');render();
+ const clean=JSON.parse(JSON.stringify(_lpoClean(l))),oldL=db.lpos.find(z=>z.id==l.id),oldSnap=oldL?JSON.parse(JSON.stringify(oldL)):null;
+ const keys=['date','vendor','vendorContact','currency','kind','quoteRef','projectRef','deliveryLoc','deliveryDate','payTerms','notes','items'];
+ const hasLinks=db.purchases.some(p=>p.lpoId==l.id)||db.spay.some(s=>s.lpoId==l.id);
+ const canUndo=(l.status==='Draft'&&!hasLinks&&(!oldSnap||oldSnap.status==='Draft'));
+ const r=_commitWithAudit(()=>{
+  const ex=db.lpos.findIndex(z=>z.id==clean.id);
+  if(ex<0){if(!clean.history.length)clean.history.push({at:new Date().toISOString(),action:'Draft created',rev:clean.rev,no:'',total:lpoTot(clean)});db.lpos.push(clean);}
+  else db.lpos[ex]=clean;
+  return true;
+ },()=>{
+  const chg=oldSnap?_actDiffFields(oldSnap,clean,keys):[{field:'vendor',before:'',after:clean.vendor||''},{field:'date',before:'',after:clean.date||''}];
+  let undoSpec=null;
+  if(canUndo){
+   if(!oldSnap)undoSpec={kind:'create_draft',col:'lpos',recType:'lpo',recId:clean.id,expectedSnapshot:JSON.stringify(clean)};
+   else{const chK=chg.map(c=>c.field),pf={},ea={};chK.forEach(k=>{pf[k]=oldSnap[k];ea[k]=clean[k]});if(chK.length)undoSpec={kind:'update_draft',col:'lpos',recType:'lpo',recId:clean.id,prevFields:pf,expectedAfterFields:ea}}
+  }
+  return[{
+   action:canUndo?(oldSnap?'update_draft':'create_draft'):'save_lpo_draft',
+   label:(oldSnap?'Updated draft LPO ':'Created draft LPO ')+(clean.no||clean.vendor||('#'+clean.id)),
+   recType:'lpo',recId:clean.id,recRef:clean.no||clean.vendor||('#'+clean.id),
+   statusKind:undoSpec?'reversible_draft':'posted_needs_correction',
+   undoable:!!undoSpec,nonUndoReason:undoSpec?'':'LPO is Revision Draft or has linked records — use Revise / Cancel instead.',
+   changes:chg,undoSpec
+  }];
+ });
+ if(!r.ok)return;
+ _al('LPO draft saved & Purchase Items updated.');render();
 }
 function openIssueConfirm(){lpoSync();if(!curLpo||!_lpoValidate(curLpo))return;lpoConfirm=true;render()}
 function confirmIssueLpo(){
@@ -2366,6 +3020,7 @@ function confirmIssueLpo(){
  if(ex<0)db.lpos.push(_lpoClean(l));else db.lpos[ex]=_lpoClean(l);
  db.purchases.forEach(p=>{if(p.lpoId==l.id&&!p.lpoNo)p.lpoNo=l.no});
  db.spay.forEach(p=>{if(p.lpoId==l.id&&!p.lpoNo)p.lpoNo=l.no});
+ db.activityLog=db.activityLog||[];db.activityLog.unshift({id:_pcTs(),ts:new Date().toISOString(),user:_actUser(),action:'issue_lpo',label:'Issued LPO '+l.no+' to '+l.vendor,recType:'lpo',recId:l.id,recRef:l.no,statusKind:'posted_needs_correction',undoable:false,nonUndoReason:'Issued LPO cannot use generic Undo; create a Revision or Cancel.',changes:[{field:'status',before:'Draft',after:'Issued'}],relatedIds:[]});
  lpoConfirm=false;save();render();
 }
 function startReviseLpo(){
