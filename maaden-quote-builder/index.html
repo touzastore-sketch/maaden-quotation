@@ -436,7 +436,7 @@ db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.purc
 _normArr(db.lpos,[[db.purchases,'lpoId'],[db.spay,'lpoId']]);_normArr(db.workers,[[db.expenses,'workerId'],[db.overtime,'workerId'],[db.leave,'workerId'],[db.payroll,'workerId'],[db.duesPays,'workerId']]);const _sm=_normArr(db.stockItems,[[db.stockMoves,'item']]);db.purchases.forEach(p=>(p.items||[]).forEach(x=>{if(x.sk&&x.sk!='new'){const s=String(x.sk);if(_sm.has(s)){x.sk=_sm.get(s);_chg=true}else if(typeof x.sk!='number'&&/^[1-9]\d{0,14}$/.test(s)){x.sk=Number(s);_chg=true}}}));_normArr(db.bankAccounts,[[db.ichqs,'bankAcctId'],[db.rentContracts,'bankAcctId'],[db.spay,'bankAcctId'],[db.expenses,'bankAcctId'],[db.bankTx,'bankAcctId'],[db.payments,'bankAcctId'],[db.payroll,'bankAcctId'],[db.invoices,'cashBankAcctId'],[db.purchases,'bankAcctId'],[db.duesPays,'bankAcctId']]);
 _normArr(db.rentContracts,[[db.ichqs,'rentContractId']]);
 db.rentContracts.forEach(c=>{c.rows=(Array.isArray(c.rows)?c.rows:[]).filter(Boolean);c.rows.forEach(r=>{if(!r.method)r.method='Cheque';if(!r.status)r.status='Draft';if(r.ref==null&&r.no!=null)r.ref=r.no;});});
-_normArr(db.partners,[[db.partnerTx,'partnerId'],[db.expenses,'partnerId'],[db.spay,'partnerId'],[db.purchases,'partnerId'],[db.bankTx,'partnerId']]);_normArr(db.duesPays,[[db.expenses,'duesPayId']]);[_normArr(db.payments),_normArr(db.spay),_normArr(db.expenses),_normArr(db.suppliers),_normArr(db.overtime),_normArr(db.leave),_normArr(db.payroll),_normArr(db.bankTx),_normArr(db.stockMoves),_normArr(db.ichqs),_normArr(db.partnerTx),_normArr(db.pettyCounts),_normArr(db.activityLog),];db.leave.forEach(l=>{if(l&&l.isPaidLeave===undefined)l.isPaidLeave=true;});const _obm=_normArr(db.supOpenBills,[]);db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.openBillId!=null&&_obm.has(String(a.openBillId))){a.openBillId=_obm.get(String(a.openBillId));_chg=true}})});db.payments.forEach(p=>{if(p.autoFor===true&&p.invoiceId){p.autoFor=p.invoiceId;_chg=true}});db.spay.forEach(p=>{if(p.autoFor===true&&p.purchaseId){p.autoFor=p.purchaseId;_chg=true}});db.payments.forEach(p=>{if(p&&p.advInvoiceId){const iv=db.invoices.find(z=>z&&z.id==p.advInvoiceId);if(iv&&iv.no&&p.advInvoiceNo!==iv.no){p.advInvoiceNo=iv.no;_chg=true}}else if(p&&p.advInvoiceNo){delete p.advInvoiceNo;_chg=true}});
+_normArr(db.partners,[[db.partnerTx,'partnerId'],[db.expenses,'partnerId'],[db.spay,'partnerId'],[db.purchases,'partnerId'],[db.bankTx,'partnerId']]);_normArr(db.duesPays,[[db.expenses,'duesPayId']]);_normArr(db.leave,[[db.duesPays,'leaveId']]);[_normArr(db.payments),_normArr(db.spay),_normArr(db.expenses),_normArr(db.suppliers),_normArr(db.overtime),_normArr(db.payroll),_normArr(db.bankTx),_normArr(db.stockMoves),_normArr(db.ichqs),_normArr(db.partnerTx),_normArr(db.pettyCounts),_normArr(db.activityLog),];db.leave.forEach(l=>{if(l&&l.isPaidLeave===undefined)l.isPaidLeave=true;});db.duesPays.forEach(p=>{if(!p||typeof p!='object')return;if(!p.coverageStatus){if(p.payType==='End of service')p.coverageStatus='na';else if(p.leaveId){const lv=db.leave.find(l=>String(l.id)===String(p.leaveId)&&String(l.workerId)===String(p.workerId));p.coverageStatus=(lv&&lv.isPaidLeave!==false&&_isIsoDate(lv.date)&&_isIsoDate(lv.ret2)&&lv.ret2>lv.date)?'confirmed':'unresolved';}else p.coverageStatus='unallocated';_chg=true;}});const _obm=_normArr(db.supOpenBills,[]);db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.openBillId!=null&&_obm.has(String(a.openBillId))){a.openBillId=_obm.get(String(a.openBillId));_chg=true}})});db.payments.forEach(p=>{if(p.autoFor===true&&p.invoiceId){p.autoFor=p.invoiceId;_chg=true}});db.spay.forEach(p=>{if(p.autoFor===true&&p.purchaseId){p.autoFor=p.purchaseId;_chg=true}});db.payments.forEach(p=>{if(p&&p.advInvoiceId){const iv=db.invoices.find(z=>z&&z.id==p.advInvoiceId);if(iv&&iv.no&&p.advInvoiceNo!==iv.no){p.advInvoiceNo=iv.no;_chg=true}}else if(p&&p.advInvoiceNo){delete p.advInvoiceNo;_chg=true}});
 if(!db.settings.discFixV1){db.projects.forEach(pr=>{const da=pr&&pr.disc?Math.max(0,+pr.disc.amount||0):0;if(da>0){const L=db.invoices.filter(x=>x&&x.projectId==pr.id&&(x.type=='retrel'||(x.final&&x.type!='proforma'&&x.type!='retrel'&&!x.isStandaloneAdv))).sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id);const li=L[L.length-1];if(li&&!li.discFrozen&&li.discAmt==null){li.discAmt=da;li.discLegacy=true}}});db.settings.discFixV1=1;_chg=true;}db.workers.forEach(w=>{if(!w||typeof w!='object')return;if(!w.workerType)w.workerType='Company';if(!Array.isArray(w.secondments))w.secondments=[];else w.secondments=w.secondments.filter(Boolean);if(Array.isArray(w.salHist))w.salHist=w.salHist.filter(Boolean);if(!w.allowPlainV1){const _tod=new Date().toISOString().slice(0,10);if(w.transport==null){let tr=0;if(Array.isArray(w.contracts)&&w.contracts.length){const act=w.contracts.filter(c=>c&&c.effDate&&/^\d{4}-\d{2}-\d{2}$/.test(c.effDate)&&c.effDate<=_tod).sort((a,b)=>a.effDate<b.effDate?-1:a.effDate>b.effDate?1:(+a.id||0)-(+b.id||0));const lat=act.length?act[act.length-1]:null;tr=lat?(lat.trEn?Math.round(Math.max(0,+lat.trAmt||0)*100)/100:0):0;}else{tr=w.trEn?Math.round(Math.max(0,+w.trAmt||0)*100)/100:0;}w.transport=tr;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;}if(w.housing==null){w.housing=w.hsEn?Math.round(Math.max(0,+w.hsAmt||0)*100)/100:0;}else{w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}w.allowPlainV1=1;_chg=true;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}});if(_chg)try{save()}catch(e){}}
 let _bootErr='';
 try{ensure();}catch(e){_bootErr='Startup data error: '+(e&&e.stack?e.stack:e);console.error(e)}
@@ -1516,35 +1516,50 @@ function _recordDuesPayObj(opts){
   if(!_isIsoDate(bpd))return{ok:false,err:'Enter valid Bank posting date.'};
   if(!_warnBankOpenDate(bpd,baId))return{ok:false,aborted:true};
  }
- const lvF=String(opts.leaveFrom||'').trim(),lvT=String(opts.leaveTo||'').trim();
- if((lvF&&!_isIsoDate(lvF))||(lvT&&!_isIsoDate(lvT))||(lvF&&lvT&&lvT<lvF)){
-  return{ok:false,err:'Enter valid Leave covered period (From / To dates).'};
+ let leaveId='',covSt='na',lvF='',lvT='';
+ if(payType==='Leave dues'){
+  const reqId=String(opts.leaveId==null?'':opts.leaveId).trim();
+  const lv=reqId?(db.leave||[]).find(l=>l&&String(l.id)===reqId&&String(l.workerId)===String(w.id)):null;
+  if(reqId&&!lv)return{ok:false,err:'Selected leave period was not found for this worker.'};
+  const lvConf=!!(lv&&lv.isPaidLeave!==false&&_isIsoDate(lv.date)&&_isIsoDate(lv.ret2)&&lv.ret2>lv.date);
+  covSt=opts.coverageStatus?String(opts.coverageStatus).trim():(lv?(lvConf?'confirmed':'unresolved'):'unallocated');
+  if(covSt==='confirmed'){
+   if(!lv)return{ok:false,err:'A leave payment must be explicitly linked to a confirmed paid-leave period to suppress payroll days. Select a leave period or choose Partial / Unallocated.'};
+   if(!lvConf)return{ok:false,err:'Linked leave period has unconfirmed return date or is not marked Paid annual leave. Confirm return date/paid flag first or choose Unresolved / Partial coverage.'};
+   leaveId=lv.id;lvF=lv.date;lvT=addD(lv.ret2,-1);
+  }else if(lv){
+   leaveId=lv.id;lvF=lv.date||'';lvT='';
+  }
  }
  const dpId=_pcTs(),expId=_pcTs(),cat=payType==='Leave dues'?'Leave pay (workers)':'End of service (workers)';
  const ref=String(opts.ref||'').trim(),note=String(opts.note||'').trim();
  const desc=(payType==='Leave dues'?'Leave dues payment':'End-of-service gratuity payment')+' - '+w.name+(ref?' ['+ref+']':'');
- const dp={id:dpId,workerId:w.id,amount:amt,date:d,payType,method,src,bankAcctId:baId,bankPostDate:bpd,ref,note,leaveFrom:payType==='Leave dues'?lvF:'',leaveTo:payType==='Leave dues'?lvT:'',expenseId:expId,createdAt:new Date().toISOString()};
+ const dp={id:dpId,workerId:w.id,amount:amt,date:d,payType,method,src,bankAcctId:baId,bankPostDate:bpd,ref,note,leaveId,coverageStatus:covSt,leaveFrom:lvF,leaveTo:lvT,expenseId:expId,createdAt:new Date().toISOString()};
  const exp={id:expId,kind:'expense',duesPayId:dpId,date:d,time:_nowHm(),...(bpd?{bankPostDate:bpd}:{}),amount:amt,desc,cat,src,...(baId?{bankAcctId:baId}:{}),method,ref,workerId:w.id};
  db.duesPays=db.duesPays||[];db.duesPays.push(dp);
  db.expenses.push(exp);
  db.activityLog=db.activityLog||[];
- db.activityLog.unshift({id:_pcTs(),ts:new Date().toISOString(),user:_actUser(),action:'dues_payment',label:'Recorded '+payType+' payment for '+w.name+' ('+money(amt)+')',recType:'duesPay',recId:dpId,recRef:w.name,statusKind:'posted_needs_correction',undoable:false,nonUndoReason:'Use Void on the payment row for audited reversal.',changes:[{field:'amount',before:'0',after:money(amt)},{field:'payType',before:'',after:payType},{field:'method',before:'',after:method}],relatedIds:[{type:'expense',id:expId,ref:desc}]});
+ db.activityLog.unshift({id:_pcTs(),ts:new Date().toISOString(),user:_actUser(),action:'dues_payment',label:'Recorded '+payType+' payment for '+w.name+' ('+money(amt)+')',recType:'duesPay',recId:dpId,recRef:w.name,statusKind:'posted_needs_correction',undoable:false,nonUndoReason:'Use Void on the payment row for audited reversal.',changes:[{field:'amount',before:'0',after:money(amt)},{field:'payType',before:'',after:payType},{field:'coverageStatus',before:'',after:covSt},{field:'method',before:'',after:method}],relatedIds:[{type:'expense',id:expId,ref:desc}]});
  return{ok:true,dp,exp};
 }
 function _saveDuesPayForm(wid){
  const w=db.workers.find(z=>String(z.id)===String(wid));if(!w)return;
+ const tp=$('#dp_tp')?$('#dp_tp').value:'Leave dues';
+ const lvId=$('#dp_lv_id')?$('#dp_lv_id').value:'';
+ let cov=$('#dp_cov')?$('#dp_cov').value:'';
+ if(tp==='Leave dues'&&!lvId&&cov==='confirmed'){cov='unallocated';}
  const res=_recordDuesPayObj({
   workerId:w.id,
   amount:$('#dp_a')?$('#dp_a').value:0,
   date:$('#dp_d')?$('#dp_d').value:todayS(),
-  payType:$('#dp_tp')?$('#dp_tp').value:'Leave dues',
+  payType:tp,
   method:$('#dp_m')?$('#dp_m').value:'Bank transfer',
   bankAcctId:$('#dp_ba')?$('#dp_ba').value:'',
   bankPostDate:$('#dp_bpd')?$('#dp_bpd').value:'',
   ref:$('#dp_rf')?$('#dp_rf').value:'',
   note:$('#dp_nt')?$('#dp_nt').value:'',
-  leaveFrom:$('#dp_lf')?$('#dp_lf').value:'',
-  leaveTo:$('#dp_lt')?$('#dp_lt').value:''
+  leaveId:lvId,
+  coverageStatus:cov
  });
  if(!res.ok){if(!res.aborted)_al(res.err);return}
  _dpOpenWid=0;save();render();
@@ -4479,8 +4494,14 @@ function _setTrMode(wid,mode){
 function _wMonthAbsenceCov(w,m){
  const yr=+m.slice(0,4),mo=+m.slice(5,7),calDays=new Date(yr,mo,0).getDate();
  const mStart=m+'-01',mEnd=monthEnd(m);
- const lvs=(db.leave||[]).filter(l=>l&&String(l.workerId)===String(w.id)&&l.isPaidLeave!==false&&_isIsoDate(l.date)&&_isIsoDate(l.ret2)&&l.ret2>l.date);
- const dps=(db.duesPays||[]).filter(p=>okC(p)&&String(p.workerId)===String(w.id)&&p.payType==='Leave dues'&&_isIsoDate(p.leaveFrom)&&_isIsoDate(p.leaveTo)&&p.leaveTo>=p.leaveFrom);
+ const linkedPaidLvs=[];
+ (db.duesPays||[]).forEach(p=>{
+  if(!okC(p)||String(p.workerId)!==String(w.id))return;
+  if(p.payType!=='Leave dues'||p.coverageStatus!=='confirmed'||!p.leaveId)return;
+  const lv=(db.leave||[]).find(l=>l&&String(l.id)===String(p.leaveId)&&String(l.workerId)===String(w.id));
+  if(!lv||lv.isPaidLeave===false||!_isIsoDate(lv.date)||!_isIsoDate(lv.ret2)||lv.ret2<=lv.date)return;
+  linkedPaidLvs.push({p,lv});
+ });
  const secs=(w.secondments||[]).filter(s=>s&&_isIsoDate(s.from)&&(!s.to||_isIsoDate(s.to)));
  let paidLeaveDays=0,secOutDays=0,secCo='';
  const reasons=[];
@@ -4488,22 +4509,35 @@ function _wMonthAbsenceCov(w,m){
   const iso=m+'-'+String(d).padStart(2,'0');
   const secHit=secs.find(s=>iso>=s.from&&(!s.to||iso<s.to));
   if(secHit){secOutDays++;if(!secCo)secCo=secHit.company;continue}
-  const inLv=lvs.some(l=>iso>=l.date&&iso<l.ret2);
-  const inDp=dps.some(p=>iso>=p.leaveFrom&&iso<=p.leaveTo);
-  if(inLv||inDp){paidLeaveDays++;}
+  const inLinkedPaidLv=linkedPaidLvs.some(({lv})=>iso>=lv.date&&iso<lv.ret2);
+  if(inLinkedPaidLv){paidLeaveDays++;}
  }
- if(paidLeaveDays>0)reasons.push('Paid leave'+(paidLeaveDays<calDays?' ('+paidLeaveDays+'/'+calDays+'d)':''));
+ if(paidLeaveDays>0)reasons.push('Paid leave (linked)'+(paidLeaveDays<calDays?' ('+paidLeaveDays+'/'+calDays+'d)':''));
  if(secOutDays>0)reasons.push('Seconded to '+(secCo||'company')+(secOutDays<calDays?' ('+secOutDays+'/'+calDays+'d)':''));
  const payableDays=Math.max(0,calDays-paidLeaveDays-secOutDays);
  const payRatio=calDays>0?payableDays/calDays:1;
  const _paidRec=payRec(w.id,m);
- const postPaidDp=(()=>{
-  if(!_paidRec.paid||!_paidRec.paidDate)return null;
-  const allDps=(db.duesPays||[]).filter(p=>okC(p)&&String(p.workerId)===String(w.id)&&p.payType==='Leave dues'&&p.date>_paidRec.paidDate);
-  const overlap=allDps.find(p=>(_isIsoDate(p.leaveFrom)&&_isIsoDate(p.leaveTo))?(p.leaveFrom<=mEnd&&p.leaveTo>=mStart):(String(p.date||'').slice(0,7)===m));
-  return overlap||null;
- })();
- return{calDays,paidLeaveDays,secOutDays,payableDays,payRatio,secCo,notDueReason:reasons.join('; '),allNotDue:payableDays===0,partialNotDue:payableDays>0&&payableDays<calDays,postPaidNote:postPaidDp?('Leave payment '+money(postPaidDp.amount)+' recorded on '+dstr(postPaidDp.date)+' after payroll paid ('+dstr(_paidRec.paidDate)+') — frozen snapshot unchanged'):''};
+ const postPaidHits=linkedPaidLvs.filter(({lv})=>lv.date<=mEnd&&lv.ret2>mStart);
+ const unlinkedDps=(db.duesPays||[]).filter(p=>okC(p)&&String(p.workerId)===String(w.id)&&p.payType==='Leave dues'&&p.coverageStatus!=='confirmed');
+ const postPaidNote=(_paidRec.paid&&postPaidHits.length)
+  ?('Linked paid leave ('+postPaidHits.map(({lv})=>dstr(lv.date)+'–'+dstr(addD(lv.ret2,-1))).join(', ')+') overlaps paid month — frozen snapshot unchanged')
+  :'';
+ return{calDays,paidLeaveDays,secOutDays,payableDays,payRatio,secCo,notDueReason:reasons.join('; '),allNotDue:payableDays===0,partialNotDue:payableDays>0&&payableDays<calDays,postPaidNote,unlinkedLeavePayCount:unlinkedDps.length};
+}
+function csvPaySheet(retOnly){
+ const R=payRows(wMonth),T=k=>sum(R,r=>r[k]),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const rows=[
+  ['Payroll / WPS Export',mLabel(wMonth)],
+  ['Worker','Basic','Food','OT hrs','Overtime','Transport','Housing','Bonus','Gross','Deductions','Net Pay','Source','Bank Account','Status','Leave / Secondment Note'],
+  ...R.map(r=>[r.w.name,r.basic.toFixed(2),r.food.toFixed(2),String(r.hrs||0),r.ot.toFixed(2),r.transport.toFixed(2),r.housing.toFixed(2),r.bonus.toFixed(2),r.gross.toFixed(2),r.ded.toFixed(2),r.net.toFixed(2),r.paid?(SRCL[r.rec.src]||r.rec.src):(SRCL[paySrc]||paySrc),(r.paid?(r.rec.src!=='Petty cash'&&r.rec.src!=='Cash'?_bankAcctDisp(r.rec.bankAcctId,''):''):((paySrc==='WPS'||paySrc==='Company')?_bankAcctDisp(payBankAcctId,''):'')),r.paid?('Paid '+(r.rec.paidDate||'')):'Unpaid',r.notDueReason||'']),
+  ['Totals',T('basic').toFixed(2),T('food').toFixed(2),String(sum(R,r=>r.hrs||0)),T('ot').toFixed(2),T('transport').toFixed(2),T('housing').toFixed(2),T('bonus').toFixed(2),T('gross').toFixed(2),T('ded').toFixed(2),T('net').toFixed(2),'','','','']
+ ];
+ const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+ if(retOnly)return{csv,rows,totals:{basic:T('basic'),food:T('food'),ot:T('ot'),transport:T('transport'),housing:T('housing'),bonus:T('bonus'),gross:T('gross'),ded:T('ded'),net:T('net')}};
+ const fn='wps-payroll-'+wMonth+'.csv';
+ if(window.__maadenSaveFile){window.__maadenSaveFile({defaultName:fn,content:csv,filterName:'CSV Export',ext:'csv'}).then(r=>{if(r&&r.ok)_al('Exported to: '+r.filePath)});return csv}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fn;a.click();
+ return csv;
 }
 function payRow(w,m){
  const r=payRec(w.id,m),cov=_wMonthAbsenceCov(w,m);
@@ -4656,7 +4690,7 @@ function wPay(m){const R=payRows(wMonth),T={basic:sum(R,r=>r.basic),food:sum(R,r
  const revUnpaid=R.filter(r=>!r.paid&&(r.hasBothTr||r.salFlagType==='mid_month'||r.salFlagType==='mid_resolved'||r.hasHist));
  const revLegacy=R.filter(r=>r.legacyNoSnap);
  const revNeedsAction=R.some(r=>!r.paid&&(r.hasBothTr||r.salFlagType==='mid_month'))||revLegacy.length>0;
- m.innerHTML=`<div class="top"><div><h1>Workers &amp; Payroll</h1><div class="sub">Monthly payroll: basic + food + transport + housing + overtime + bonus, less advances / deductions.</div></div><div><button class="btn g" onclick="wTab='ot';render()">Monthly OT / Bonus</button> <button class="btn g" onclick="printPaySheet()">Print monthly sheet (PDF)</button></div></div>${wTabs()}
+ m.innerHTML=`<div class="top"><div><h1>Workers &amp; Payroll</h1><div class="sub">Monthly payroll: basic + food + transport + housing + overtime + bonus, less advances / deductions.</div></div><div><button class="btn g" onclick="wTab='ot';render()">Monthly OT / Bonus</button> <button class="btn g" onclick="csvPaySheet()">Export WPS / Payroll CSV</button> <button class="btn g" onclick="printPaySheet()">Print monthly sheet (PDF)</button></div></div>${wTabs()}
  <div class="card"><div class="g4" style="align-items:end"><div><label>Month</label><input type=month value="${wMonth}" onchange="wMonth=this.value;render()"></div><div><label>Payment date</label><input type=date value="${payDate}" onchange="payDate=this.value"></div><div><label>Paid from</label><select onchange="paySrc=this.value;render()">${srcOpts(paySrc)}</select>${(paySrc=='WPS'||paySrc=='Company')?`<div id="pay_ba_w" style="margin-top:4px"><label>Bank account *</label>${_bankAcctSelectHtml('pay_ba',payBankAcctId,'onchange="payBankAcctId=this.value;render()"',true)}</div>`:''}</div><div><button class="btn o" onclick="paySheetAll()">Mark all unpaid as paid</button></div><div><label>Working days for daily rate (unpaid absence), this month</label><input type=number step=any value="${divFor(wMonth)}" onchange="setDiv(this.value)"></div></div></div>
  ${(revUnpaid.length||revLegacy.length)?`<div class="card" id="pay_sal_rev" style="border-left:4px solid ${revNeedsAction?'#d9730d':'#16396b'};background:${revNeedsAction?'#fff7ed':'#f8fafc'}"><b>Payroll Review (${mLabel(wMonth)})</b><div class="sub" style="margin:2px 0 4px">Shows which salary/allowance values each unpaid month uses and any items requiring confirmation before marking paid. Nothing is posted or rewritten automatically.</div><ul style="margin:4px 0 0 18px;font-size:12px">${revUnpaid.map(r=>`<li><b>${esc(r.w.name)}</b>: ${esc(r.salSrcDesc)} &mdash; Basic ${money(r.basic)}, Food ${money(r.food)}, Transp. ${money(r.transport)}, Hous. ${money(r.housing)}${r.salFlag?' | <span style="color:#b45309"><b>'+esc(r.salFlag)+'</b></span>':''}${r.salFlagType==='mid_month'||r.salFlagType==='mid_resolved'?` <span style="margin-left:6px"><button type=button class="btn s g" onclick="_setSalMidRes(${_qid(r.w.id)},'prior')">Use prior (${money(r.salPrevBasic)}/${money(r.salPrevFood)}/${money(r.salPrevTr)}/${money(r.salPrevHs)})</button> <button type=button class="btn s o" onclick="_setSalMidRes(${_qid(r.w.id)},'new')">Accept new (${money(r.salNewBasic)}/${money(r.salNewFood)}/${money(r.salNewTr)}/${money(r.salNewHs)})</button></span>`:''}${r.hasBothTr?' | <span style="color:#b45309"><b>'+esc(r.trFlag)+'</b></span>':''}</li>`).join('')}${revLegacy.map(r=>`<li><b>${esc(r.w.name)}</b>: <span style="color:#b91c1c"><b>${esc(r.salFlag)}</b></span> (Paid ${r.rec.paidDate?dstr(r.rec.paidDate):''}, recorded net ${money(r.net)})</li>`).join('')}</ul></div>`:''}
  <div class="stats"><div class="stat"><small>Gross payroll</small><div>${money(T.gross)}</div></div><div class="stat"><small>Deductions / advances</small><div>${money(T.ded)}</div></div><div class="stat"><small>Net pay</small><div>${money(T.net)}</div></div><div class="stat"><small>Paid / unpaid</small><div>${money(sum(pd,r=>r.net))} / ${money(T.net-sum(pd,r=>r.net))}</div></div></div>
@@ -4708,14 +4742,16 @@ function eosOf(w,asOf){if(!w||_wIsSecIn(w))return{LF:'',days:0,yrs:0,full:0,annu
 const svcTxt=(w,asOf)=>{if(!w.start)return'';const e=eosOf(w,asOf);const y=Math.floor(e.yrs),m=Math.floor((e.yrs-y)*12);return(y?y+' y ':'')+m+' m'};
 function wEOS(m){const ws=db.workers.filter(w=>!_wIsSecIn(w)).sort((a,b)=>a.name.localeCompare(b.name)),R=ws.map(w=>({w,e:eosOf(w,wAsOf)})),T=k=>sum(R,r=>r.e[k]),LL=srt(db.leave.slice(),'date',l=>(db.workers.find(w=>w.id==l.workerId)||{}).name);
  const dpW=_dpOpenWid?ws.find(z=>String(z.id)===String(_dpOpenWid)):null,dpE=dpW?eosOf(dpW,wAsOf):null;
+ const dpLeaves=dpW?(db.leave||[]).filter(l=>l&&String(l.workerId)===String(dpW.id)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')):[];
  const allDps=(db.duesPays||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||((+b.id||0)-(+a.id||0)));
+ const _covLbl=p=>{if(p.payType==='End of service'||p.coverageStatus==='na')return'End of service (no payroll suppression)';if(p.coverageStatus==='confirmed'&&p.leaveId){const lv=db.leave.find(l=>String(l.id)===String(p.leaveId));if(lv&&lv.ret2)return'Confirmed link: '+dstr(lv.date)+' – '+dstr(addD(lv.ret2,-1));return'Confirmed link (missing leave record)';}if(p.coverageStatus==='partial')return'Partial payment (no payroll suppression)';if(p.coverageStatus==='unresolved')return'Unresolved coverage (no payroll suppression)';return'Unallocated (no payroll suppression)';};
  m.innerHTML=`<div class="top"><div><h1>Workers &amp; Payroll</h1><div class="sub">Annual leave accrual, leave pay and end-of-service gratuity (Qatar Labour Law), as of the selected date.</div></div><div><button class="btn g" onclick="printEOSSheet()">Print summary (PDF)</button></div></div>${wTabs()}
  <div class="card" style="background:#fff8e6;border:1px solid #f0d58a"><b>Please confirm</b><div style="font-size:12px;margin-top:4px">${esc(LAWNOTE)}</div></div>
  <div class="card"><div class="g4" style="align-items:end"><div><label>As of date (calculation date)</label><input type=date value="${wAsOf}" onchange="wAsOf=this.value||todayS();render()"></div></div></div>
  <div class="stats"><div class="stat"><small>Company workers</small><div>${R.length}</div></div><div class="stat"><small>Leave pay due (net)</small><div>${money(T('leavePay'))}</div></div><div class="stat"><small>Gratuity due (net)</small><div>${money(T('grat'))}</div></div><div class="stat"><small>Total remaining due</small><div>${money(T('total'))}</div></div></div>
  ${dpW?`<div class="card" id="dp_card" style="border-left:4px solid #16396b;background:#eef5ff">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>Record Leave / Gratuity Payment &mdash; ${esc(dpW.name)}</b> <button type=button class="btn s g" onclick="_dpOpenWid=0;render()">Cancel</button></div>
-  <div class="sub">Remaining due: Leave pay <b>${money(dpE.leavePay)}</b> | Gratuity <b>${money(dpE.grat)}</b> | Total <b>${money(dpE.total)}</b> (Already paid: ${money(dpE.paidTot)}). Records ONE expense / bank / petty cash movement and reduces dues without posting payroll.</div>
+  <div class="sub">Remaining due: Leave pay <b>${money(dpE.leavePay)}</b> | Gratuity <b>${money(dpE.grat)}</b> | Total <b>${money(dpE.total)}</b> (Already paid: ${money(dpE.paidTot)}). Suppresses payroll days ONLY for exact dates of a confirmed paid-leave period explicitly linked below.</div>
   <div class="g4" style="margin-top:8px">
    <div><label>Payment type *</label><select id="dp_tp" onchange="const isLv=this.value==='Leave dues';if($('#dp_lv_w'))$('#dp_lv_w').style.display=isLv?'grid':'none';if($('#dp_a'))$('#dp_a').value=(isLv?${+dpE.leavePay||0}:${+dpE.grat||0}).toFixed(2)"><option value="Leave dues">Leave dues</option><option value="End of service">End of service</option></select></div>
    <div><label>Amount *</label><input type=number step=any id="dp_a" value="${(+dpE.leavePay>0?dpE.leavePay:dpE.total).toFixed(2)}"></div>
@@ -4727,15 +4763,15 @@ function wEOS(m){const ws=db.workers.filter(w=>!_wIsSecIn(w)).sort((a,b)=>a.name
    <div><label>Note</label><input id="dp_nt" placeholder="Optional note"></div>
   </div>
   <div id="dp_lv_w" class="g2" style="margin-top:6px;padding:8px;background:#fff;border:1px solid #cbd5e1;border-radius:6px">
-   <div><label>Leave period covered from (optional &mdash; excludes from unpaid payroll)</label><input type=date id="dp_lf"></div>
-   <div><label>Leave period covered to (inclusive)</label><input type=date id="dp_lt"></div>
+   <div><label>Linked leave period (from Leave taken)</label><select id="dp_lv_id"><option value="">-- Unallocated (no leave period linked; no payroll suppression) --</option>${dpLeaves.map(l=>`<option value="${l.id}">${dstr(l.date)} to ${l.ret2?dstr(l.ret2)+' ('+l.days+'d)':'Not back yet'} ${l.isPaidLeave===false?'[Unpaid leave]':'[Paid leave]'}</option>`).join('')}</select></div>
+   <div><label>Coverage allocation</label><select id="dp_cov"><option value="confirmed">Confirmed full coverage of linked paid-leave period</option><option value="partial">Partial payment (does NOT suppress payroll)</option><option value="unallocated">Unallocated (does NOT suppress payroll)</option><option value="unresolved">Unresolved coverage (does NOT suppress payroll)</option></select></div>
   </div>
   <button type=button class="btn o" style="margin-top:8px" onclick="_saveDuesPayForm(${_qid(dpW.id)})">Save Payment</button>
  </div>`:''}
  <div class="card"><div style="overflow-x:auto"><table><tr><th>Worker</th><th>Start</th><th>Returned from last leave<small>leave counts from here</small></th><th class=num>Opening leave (days)</th><th>Service</th><th class=num>Annual leave (days)</th><th class=num>Accrued (days)</th><th class=num>Taken</th><th class=num>Balance</th><th class=num>Daily wage</th><th class=num>Residency cost (yearly)</th><th class=num>Excess leave days</th><th class=num>Residency deduction</th><th class=num>Leave pay due</th><th class=num>Gratuity</th><th class=num>Paid</th><th class=num>Total due</th><th></th></tr>${R.map(r=>`<tr><td><b>${esc(r.w.name)}</b><small>${r.e.eligible?'':'under 1 year'}</small></td><td>${r.w.start?dstr(r.w.start):'-'}</td><td><input type=date value="${r.w.leaveFrom||''}" onchange="setLvOpen(${_qid(r.w.id)},'leaveFrom',this.value)"></td><td class=num><input type=number step=any style="width:80px" value="${r.w.leaveOpen||''}" placeholder="0" onchange="setLvOpen(${_qid(r.w.id)},'leaveOpen',this.value)"></td><td>${svcTxt(r.w,wAsOf)}</td><td class=num>${r.e.annual}</td><td class=num>${r.e.accrued.toFixed(1)}</td><td class=num>${r.e.taken}</td><td class=num>${r.e.bal.toFixed(1)}</td><td class=num>${money(r.e.daily)}</td><td class=num><input type=number step=any style="width:100px" value="${r.w.resid||''}" placeholder="0" onchange="setResid(${_qid(r.w.id)},this.value)"></td><td class=num>${r.e.ovDays?(+r.e.ovDays).toFixed(1):''}${r.e.ovDays&&!(+r.w.resid)?'<small style="color:#c0392b">Set residency cost</small>':''}</td><td class=num>${r.e.ovDed?'-'+money(r.e.ovDed):''}</td><td class=num>${money(r.e.leavePay)}</td><td class=num>${money(r.e.grat)}</td><td class=num>${r.e.paidTot?money(r.e.paidTot):'-'}</td><td class=num><b>${money(r.e.total)}</b></td><td style="white-space:nowrap"><button class="btn s o" onclick="printSettlement(${_qid(r.w.id)})">Settlement PDF</button> <button class="btn s" onclick="_dpOpenFor(${_qid(r.w.id)})">Record payment</button></td></tr>`).join('')||'<tr><td colspan=18 style="text-align:center;color:#6b7a90;padding:16px">No company workers yet.</td></tr>'}<tr><td colspan=12 style="text-align:right"><b>Totals</b></td><td class=num><b>${T('ovDed')?'-'+money(T('ovDed')):''}</b></td><td class=num><b>${money(T('leavePay'))}</b></td><td class=num><b>${money(T('grat'))}</b></td><td class=num><b>${money(T('paidTot'))}</b></td><td class=num><b>${money(T('total'))}</b></td><td></td></tr></table></div></div>
- ${allDps.length?`<div class="card" id="dp_hist_card"><b>Leave &amp; Gratuity Payment History (${allDps.filter(okC).length} active${allDps.some(p=>!okC(p))?', '+allDps.filter(p=>!okC(p)).length+' voided':''})</b><table style="margin-top:6px"><tr><th>Date</th><th>Worker</th><th>Type</th><th>Method / Account</th><th>Leave period</th><th>Ref. / Note</th><th class=num>Amount</th><th>Status</th><th></th></tr>${allDps.map(p=>{const wn=(db.workers.find(w=>String(w.id)===String(p.workerId))||{}).name||'?';const isV=!okC(p);return`<tr style="${isV?'opacity:.6;text-decoration:line-through':''}"><td>${dstr(p.date)}${p.bankPostDate&&p.bankPostDate!==p.date?'<small>Post: '+dstr(p.bankPostDate)+'</small>':''}</td><td><b>${esc(wn)}</b></td><td>${esc(p.payType)}</td><td>${esc(p.method)}${p.src==='Company'?' ['+esc(_bankAcctDisp(p.bankAcctId,''))+']':''}</td><td>${p.leaveFrom?dstr(p.leaveFrom)+' - '+dstr(p.leaveTo||''):'-'}</td><td>${esc([p.ref,p.note].filter(Boolean).join(' | ')||'-')}</td><td class=num><b>${money(p.amount)}</b></td><td><span class="st ${isV?'Rejected':'Approved'}">${isV?'Voided':'Posted'}</span></td><td>${isV?'':`<button type=button class="btn s r" onclick="_voidDuesPay(${_qid(p.id)})">Void</button>`}</td></tr>`}).join('')}</table></div>`:''}
+ ${allDps.length?`<div class="card" id="dp_hist_card"><b>Leave &amp; Gratuity Payment History (${allDps.filter(okC).length} active${allDps.some(p=>!okC(p))?', '+allDps.filter(p=>!okC(p)).length+' voided':''})</b><table style="margin-top:6px"><tr><th>Date</th><th>Worker</th><th>Type</th><th>Method / Account</th><th>Leave period link / Coverage</th><th>Ref. / Note</th><th class=num>Amount</th><th>Status</th><th></th></tr>${allDps.map(p=>{const wn=(db.workers.find(w=>String(w.id)===String(p.workerId))||{}).name||'?';const isV=!okC(p);return`<tr style="${isV?'opacity:.6;text-decoration:line-through':''}"><td>${dstr(p.date)}${p.bankPostDate&&p.bankPostDate!==p.date?'<small>Post: '+dstr(p.bankPostDate)+'</small>':''}</td><td><b>${esc(wn)}</b></td><td>${esc(p.payType)}</td><td>${esc(p.method)}${p.src==='Company'?' ['+esc(_bankAcctDisp(p.bankAcctId,''))+']':''}</td><td>${esc(_covLbl(p))}</td><td>${esc([p.ref,p.note].filter(Boolean).join(' | ')||'-')}</td><td class=num><b>${money(p.amount)}</b></td><td><span class="st ${isV?'Rejected':'Approved'}">${isV?'Voided':'Posted'}</span></td><td>${isV?'':`<button type=button class="btn s r" onclick="_voidDuesPay(${_qid(p.id)})">Void</button>`}</td></tr>`}).join('')}</table></div>`:''}
  <div class="card"><div style="font-size:12px"><b>Residency deduction (agreed):</b> excess leave days x the worker's yearly residency cost / days per year (Settings, 365), deducted from the worker's total dues (leave pay + gratuity). Enter the yearly residency cost in the table or on the leave form. This is by agreement with the worker, not a statutory penalty.</div></div>
- <div class="g2"><div class="card"><b>Record leave taken</b><div class="g3" style="margin-top:8px"><div><label>Worker</label><select id="lv_w" onchange="lvAuto(1)">${ws.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')||'<option value="">Add workers first</option>'}</select></div><div><label>Last return from leave (previous)</label><input type=date id="lv_l" onchange="lvCalc()"></div><div><label>Departure date</label><input type=date id="lv_d" value="${todayS()}" onchange="lvAuto()"></div><div><label>Return date (leave blank if not back yet)</label><input type=date id="lv_r2" onchange="lvCalc()"></div><div><label>Residency cost, yearly (deducted from total dues)</label><input type=number step=any id="lv_rc" placeholder="0" onchange="lvRc()"></div><div style="display:flex;align-items:end"><label style="display:flex;gap:6px;align-items:center;margin:0;cursor:pointer;font-size:12px"><input type=checkbox id="lv_pd" checked style="width:auto"> Paid annual leave (exclude days from salary)</label></div><div style="grid-column:span 2"><label>Note</label><input id="lv_t" data-ac="lv_note" autocomplete="off"></div></div><div id="lv_c" style="margin-top:8px;font-size:12px;color:#34496a"></div><button class="btn" style="margin-top:8px" onclick="addLeave()">Add leave</button></div>
+ <div class="g2"><div class="card"><b>Record leave taken</b><div class="g3" style="margin-top:8px"><div><label>Worker</label><select id="lv_w" onchange="lvAuto(1)">${ws.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')||'<option value="">Add workers first</option>'}</select></div><div><label>Last return from leave (previous)</label><input type=date id="lv_l" onchange="lvCalc()"></div><div><label>Departure date</label><input type=date id="lv_d" value="${todayS()}" onchange="lvAuto()"></div><div><label>Return date (leave blank if not back yet)</label><input type=date id="lv_r2" onchange="lvCalc()"></div><div><label>Residency cost, yearly (deducted from total dues)</label><input type=number step=any id="lv_rc" placeholder="0" onchange="lvRc()"></div><div style="display:flex;align-items:end"><label style="display:flex;gap:6px;align-items:center;margin:0;cursor:pointer;font-size:12px"><input type=checkbox id="lv_pd" checked style="width:auto"> Paid annual leave (requires linked leave payment to suppress salary)</label></div><div style="grid-column:span 2"><label>Note</label><input id="lv_t" data-ac="lv_note" autocomplete="off"></div></div><div id="lv_c" style="margin-top:8px;font-size:12px;color:#34496a"></div><button class="btn" style="margin-top:8px" onclick="addLeave()">Add leave</button></div>
  <div class="card"><b>Leave taken (all workers)</b><table style="margin-top:8px"><tr><th>Departure</th><th>Worker</th><th>Last return</th><th>Return date</th><th class=num>Entitled</th><th class=num>Actual</th><th class=num>Excess</th><th>Note</th><th></th></tr>${LL.map(l=>`<tr><td>${dstr(l.date)}</td><td>${esc((db.workers.find(w=>w.id==l.workerId)||{}).name||'?')}</td><td>${l.last?dstr(l.last):''}</td><td>${l.last||l.ret1?`<input type=date value="${l.ret2||''}" style="width:140px" onchange="lvSetBack(${_qid(l.id)},this.value)">${!l.ret2?`<small style="color:#c0392b">Not back yet</small>`:''}`:''}</td><td class=num>${l.last?(+l.ent||0).toFixed(1):''}</td><td class=num>${l.days}</td><td class=num>${l.over?`<b style="color:#b9770e">${(+l.over).toFixed(1)}</b>${l.last?'<small>Deducted from residency cost</small>':l.over>(+S().absMax||7)?`<small style="color:#c0392b">More than ${+S().absMax||7} days unexcused: employer may dismiss without notice or gratuity (Art. 61(9)). Confirm with the Ministry / accountant.</small>`:'<small>Unexcused late return: see penalty days in Payroll (Art. 59-60)</small>'}`:''}</td><td>${esc(l.note||'')}</td><td><span class=rm onclick="if(_cf('Delete entry?')){db.leave=db.leave.filter(z=>z.id!=${_qid(l.id)});save();render()}">&times;</span></td></tr>`).join('')||'<tr><td colspan=9 style="text-align:center;color:#6b7a90;padding:14px">No leave recorded.</td></tr>'}</table></div></div>`}
 const lvDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 function lvEnt(w,last,dep){const st=S(),wk=+st.wkDays||7,yrs=w.start?Math.max(0,lvDiff(w.start,dep))/365:0,annual=(yrs>=(+st.leaveTier||5)?(+st.leaveW2||4):(+st.leaveW1||3))*wk;return Math.max(0,lvDiff(last,dep))/(+st.yDays||365)*annual}
