@@ -443,6 +443,7 @@ _normArr(db.rentContracts,[[db.ichqs,'rentContractId']]);
 db.rentContracts.forEach(c=>{c.rows=(Array.isArray(c.rows)?c.rows:[]).filter(Boolean);c.rows.forEach(r=>{if(!r.method)r.method='Cheque';if(!r.status)r.status='Draft';if(r.ref==null&&r.no!=null)r.ref=r.no;});});
 _normArr(db.partners,[[db.partnerTx,'partnerId'],[db.expenses,'partnerId'],[db.spay,'partnerId'],[db.purchases,'partnerId'],[db.bankTx,'partnerId']]);_normArr(db.duesPays,[[db.expenses,'duesPayId']]);_normArr(db.leave,[[db.duesPays,'leaveId']]);[_normArr(db.payments),_normArr(db.spay),_normArr(db.expenses),_normArr(db.suppliers),_normArr(db.overtime),_normArr(db.payroll),_normArr(db.bankTx),_normArr(db.stockMoves),_normArr(db.ichqs),_normArr(db.partnerTx),_normArr(db.pettyCounts),_normArr(db.activityLog),];db.leave.forEach(l=>{if(l&&l.isPaidLeave===undefined)l.isPaidLeave=true;});
 db.workers.forEach(w=>{if(_syncWorkerLastReturn(w))_chg=true;});
+const _purMigRes=_migratePurPayTiming();if(_purMigRes.migChanges)_chg=true;
 db.duesPays.forEach(p=>{if(!p||typeof p!='object')return;if(p.preSystem===undefined&&p.date&&p.date<'2026-01-01')p.preSystem=true;if(!p.coverageStatus){if(p.payType==='End of service')p.coverageStatus='na';else if(p.leaveId){const lv=db.leave.find(l=>String(l.id)===String(p.leaveId)&&String(l.workerId)===String(p.workerId));p.coverageStatus=(lv&&_isIsoDate(lv.date)&&_isIsoDate(lv.ret2)&&lv.ret2>lv.date)?'confirmed':'unresolved';}else p.coverageStatus='unallocated';_chg=true;}});const _obm=_normArr(db.supOpenBills,[]);db.spay.forEach(x=>{if(Array.isArray(x.allocs))x.allocs.forEach(a=>{if(a&&a.openBillId!=null&&_obm.has(String(a.openBillId))){a.openBillId=_obm.get(String(a.openBillId));_chg=true}})});db.payments.forEach(p=>{if(p.autoFor===true&&p.invoiceId){p.autoFor=p.invoiceId;_chg=true}});db.spay.forEach(p=>{if(p.autoFor===true&&p.purchaseId){p.autoFor=p.purchaseId;_chg=true}});db.payments.forEach(p=>{if(p&&p.advInvoiceId){const iv=db.invoices.find(z=>z&&z.id==p.advInvoiceId);if(iv&&iv.no&&p.advInvoiceNo!==iv.no){p.advInvoiceNo=iv.no;_chg=true}}else if(p&&p.advInvoiceNo){delete p.advInvoiceNo;_chg=true}});
 if(!db.settings.discFixV1){db.projects.forEach(pr=>{const da=pr&&pr.disc?Math.max(0,+pr.disc.amount||0):0;if(da>0){const L=db.invoices.filter(x=>x&&x.projectId==pr.id&&(x.type=='retrel'||(x.final&&x.type!='proforma'&&x.type!='retrel'&&!x.isStandaloneAdv))).sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id);const li=L[L.length-1];if(li&&!li.discFrozen&&li.discAmt==null){li.discAmt=da;li.discLegacy=true}}});db.settings.discFixV1=1;_chg=true;}db.workers.forEach(w=>{if(!w||typeof w!='object')return;if(!w.workerType)w.workerType='Company';if(!Array.isArray(w.secondments))w.secondments=[];else w.secondments=w.secondments.filter(Boolean);if(Array.isArray(w.salHist))w.salHist=w.salHist.filter(Boolean);if(!w.allowPlainV1){const _tod=new Date().toISOString().slice(0,10);if(w.transport==null){let tr=0;if(Array.isArray(w.contracts)&&w.contracts.length){const act=w.contracts.filter(c=>c&&c.effDate&&/^\d{4}-\d{2}-\d{2}$/.test(c.effDate)&&c.effDate<=_tod).sort((a,b)=>a.effDate<b.effDate?-1:a.effDate>b.effDate?1:(+a.id||0)-(+b.id||0));const lat=act.length?act[act.length-1]:null;tr=lat?(lat.trEn?Math.round(Math.max(0,+lat.trAmt||0)*100)/100:0):0;}else{tr=w.trEn?Math.round(Math.max(0,+w.trAmt||0)*100)/100:0;}w.transport=tr;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;}if(w.housing==null){w.housing=w.hsEn?Math.round(Math.max(0,+w.hsAmt||0)*100)/100:0;}else{w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}w.allowPlainV1=1;_chg=true;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}});if(_chg)try{save()}catch(e){}}
 let _bootErr='';
@@ -461,6 +462,156 @@ function _syncWorkerLastReturn(w){
  const lat=rets[rets.length-1];
  if(w.leaveFrom!==lat){w.leaveFrom=lat;return true;}
  return false;
+}
+let lastPurPayMigReport=null,spErr='';
+function _checkChqPostingLock(x,proposedDate){
+ if(!x)return'Cheque record not found.';
+ if(x.voided||x.cst==='Voided')return'Voided payment cannot be changed.';
+ if(x.cst==='Reversed')return'Reversed cheque cannot be modified directly.';
+ if(x.locked||x.reconciled)return'Cheque entry #'+x.id+' is locked or reconciled.';
+ const s=S(),cb=(s&&s.closedBefore&&_isIsoDate(s.closedBefore))?s.closedBefore:'';
+ if(cb){
+  if(x.bankPostDate&&x.bankPostDate<=cb)return'Clearing date ('+dstr(x.bankPostDate)+') sits in a closed period (on or before '+dstr(cb)+').';
+  if(proposedDate&&proposedDate<=cb)return'Date ('+dstr(proposedDate)+') sits in a closed period (on or before '+dstr(cb)+').';
+  if(!x.bankPostDate&&!x.postReq&&(x.chqDate||x.date)&&(x.chqDate||x.date)<=cb)return'Legacy cheque date ('+dstr(x.chqDate||x.date)+') sits in a closed period (on or before '+dstr(cb)+').';
+ }
+ const ba=x.bankAcctId?(db.bankAccounts||[]).find(a=>String(a.id)===String(x.bankAcctId)):null;
+ if(ba){
+  if(ba.lockedBefore){
+   if((x.bankPostDate&&x.bankPostDate<=ba.lockedBefore)||(proposedDate&&proposedDate<=ba.lockedBefore)||(!x.bankPostDate&&!x.postReq&&(x.chqDate||x.date)<=ba.lockedBefore))
+    return'Bank account ('+(ba.bankName||ba.name)+') is locked through '+dstr(ba.lockedBefore)+'.';
+  }
+  if(ba.reconciledBefore){
+   if((x.bankPostDate&&x.bankPostDate<=ba.reconciledBefore)||(proposedDate&&proposedDate<=ba.reconciledBefore)||(!x.bankPostDate&&!x.postReq&&(x.chqDate||x.date)<=ba.reconciledBefore))
+    return'Bank account ('+(ba.bankName||ba.name)+') is reconciled through '+dstr(ba.reconciledBefore)+'.';
+  }
+ }
+ if(x.matchedBankTxId){
+  const bt=(db.bankTx||[]).find(b=>String(b.id)===String(x.matchedBankTxId));
+  if(!bt)return'Linked bank movement #'+x.matchedBankTxId+' is missing — review in reconciliation.';
+  if(bt.locked||bt.reconciled||bt.postLocked||bt.imported||bt.statementId||(cb&&bt.date&&bt.date<=cb))
+   return'Linked bank movement #'+bt.id+' ('+dstr(bt.date)+') is locked, imported, or reconciled.';
+ }
+ if(x.autoFor){
+  const p=(db.purchases||[]).find(z=>String(z.id)===String(x.autoFor));
+  if(p&&(p.locked||p.reconciled))return'Linked purchase invoice '+(p.no||p.id)+' is locked or reconciled.';
+ }
+ return'';
+}
+function _spCheckTransferDateLock(x,newDate){
+ if(!x)return'Payment record not found.';
+ if(x.voided||x.cst==='Voided')return'Voided payment cannot be changed.';
+ if(x.locked||x.reconciled)return'Payment #'+x.id+' is locked or reconciled.';
+ const oldD=x.transferDate||x.date||'';
+ const s=S(),cb=(s&&s.closedBefore&&_isIsoDate(s.closedBefore))?s.closedBefore:'';
+ if(cb&&((oldD&&oldD<=cb)||(newDate&&newDate<=cb)))return'Date falls in a closed accounting period (on or before '+dstr(cb)+').';
+ const ba=x.bankAcctId?(db.bankAccounts||[]).find(a=>String(a.id)===String(x.bankAcctId)):null;
+ if(ba){
+  if(ba.lockedBefore&&((oldD&&oldD<=ba.lockedBefore)||(newDate&&newDate<=ba.lockedBefore)))return'Bank account ('+(ba.bankName||ba.name)+') is locked through '+dstr(ba.lockedBefore)+'.';
+  if(ba.reconciledBefore&&((oldD&&oldD<=ba.reconciledBefore)||(newDate&&newDate<=ba.reconciledBefore)))return'Bank account ('+(ba.bankName||ba.name)+') is reconciled through '+dstr(ba.reconciledBefore)+'.';
+ }
+ if(x.matchedBankTxId){
+  const bt=(db.bankTx||[]).find(b=>String(b.id)===String(x.matchedBankTxId));
+  if(!bt)return'Linked bank movement #'+x.matchedBankTxId+' is missing.';
+  if(bt.locked||bt.reconciled||bt.postLocked||bt.imported||bt.statementId||(cb&&bt.date&&bt.date<=cb))return'Linked bank movement #'+bt.id+' is locked, imported, or reconciled.';
+ }
+ if(x.autoFor){
+  const p=(db.purchases||[]).find(z=>String(z.id)===String(x.autoFor));
+  if(p&&(p.locked||p.reconciled))return'Linked purchase '+(p.no||p.id)+' is locked or reconciled.';
+ }
+ return'';
+}
+function _migratePurPayTiming(){
+ const changed=[],lockedUntouched=[];
+ let migChanges=false;
+ const s=S(),cb=(s&&s.closedBefore&&_isIsoDate(s.closedBefore))?s.closedBefore:'';
+ const _pNo=(pid,fb)=>{const p=pid?(db.purchases||[]).find(z=>String(z.id)===String(pid)):null;return p?String(p.no||fb||''):String(fb||'');};
+ const _chqLockReason=(x)=>{
+  if(x.locked||x.reconciled||x.postLocked)return'Record is locked or reconciled';
+  const dt=x.chqDate||x.date||'';
+  if(cb&&dt&&dt<=cb)return'Closed accounting period (<= '+cb+')';
+  const ba=x.bankAcctId?(db.bankAccounts||[]).find(a=>String(a.id)===String(x.bankAcctId)):null;
+  if(ba&&((ba.lockedBefore&&dt&&dt<=ba.lockedBefore)||(ba.reconciledBefore&&dt&&dt<=ba.reconciledBefore)))return'Bank account locked/reconciled through '+(ba.lockedBefore||ba.reconciledBefore);
+  if(x.matchedBankTxId){
+   const bt=(db.bankTx||[]).find(b=>String(b.id)===String(x.matchedBankTxId));
+   if(!bt)return'Linked bank movement missing';
+   if(bt.locked||bt.reconciled||bt.postLocked||bt.imported||bt.statementId||(cb&&bt.date&&bt.date<=cb))return'Linked bank movement #'+bt.id+' is locked, imported, or reconciled';
+  }
+  if(x.autoFor){
+   const lp=(db.purchases||[]).find(z=>String(z.id)===String(x.autoFor));
+   if(lp&&(lp.locked||lp.reconciled))return'Linked purchase is locked or reconciled';
+  }
+  return'';
+ };
+ (db.purchases||[]).forEach(p=>{
+  if(!p||typeof p!='object'||p.type!=='cash')return;
+  const isBk=p.src!=='Petty cash'&&p.src!=='Partner'&&!/^cash$/i.test(p.method||'');
+  if(!isBk)return;
+  if(/cheque/i.test(p.method||'')){
+   if(!p.chqDate&&p.date){p.chqDate=p.date;migChanges=true;}
+  }else{
+   if(!p.transferDate&&p.date){
+    p.transferDate=p.date;
+    migChanges=true;
+    changed.push({kind:'transfer',id:p.id,invoiceNo:p.no||'',supplier:p.supplier||'',method:p.method||'Bank transfer',oldVal:p.date+' (no transfer date)',newVal:p.transferDate+' (transfer date preserved)',amount:0});
+   }
+  }
+ });
+ (db.spay||[]).forEach(x=>{
+  if(!x||typeof x!='object'||x.voided||x.cst==='Voided')return;
+  const isBk=x.src!=='Petty cash'&&x.src!=='Partner'&&!/^cash$/i.test(x.method||'');
+  if(!isBk)return;
+  const invRef=(x.purchaseId?_pNo(x.purchaseId,x.ref||''):'')||(Array.isArray(x.allocs)&&x.allocs.length?x.allocs.map(a=>_pNo(a.purchaseId,a.no||'')).filter(Boolean).join(', '):'')||(x.ref||'');
+  const isCq=/cheque/i.test(x.method||'');
+  if(!isCq){
+   if(!x.transferDate&&x.date){x.transferDate=x.date;migChanges=true;}
+   const td=x.transferDate||x.date||'';
+   if(td&&td<'2026-01-01'&&x.preSystem!==true){
+    const lk=_chqLockReason(x);
+    if(!lk){x.preSystem=true;migChanges=true;changed.push({kind:'presys_transfer',id:x.id,invoiceNo:invRef,supplier:x.supplier||'',method:x.method||'Bank transfer',oldVal:td+' (bank movement)',newVal:td+' (Pre-system — no bank movement)',amount:+x.amount||0});}
+    else{lockedUntouched.push({id:x.id,invoiceNo:invRef,supplier:x.supplier||'',chqNo:'',date:td,amount:+x.amount||0,status:'Pre-system transfer untouched',reason:lk});}
+   }
+   return;
+  }
+  if(!x.chqDate&&x.date){x.chqDate=x.date;migChanges=true;}
+  const dt=x.chqDate||x.date||'';
+  if(_isIsoDate(x.bankPostDate)||x.cst==='Cleared'||x.cst==='Bounced'||x.cst==='Returned'||x.cst==='Cancelled'||x.cst==='Reversed')return;
+  if(x.postReq===1&&!x.matchedBankTxId){
+   if(dt&&dt<'2026-01-01'&&x.preSystem!==true){x.preSystem=true;migChanges=true;}
+   return;
+  }
+  const lk=_chqLockReason(x);
+  if(lk){
+   lockedUntouched.push({id:x.id,invoiceNo:invRef,supplier:x.supplier||'',chqNo:x.chqNo||'',date:dt,amount:+x.amount||0,status:x.postReq?'Pending':'Cleared (legacy by date)',reason:lk});
+   return;
+  }
+  const oldSt=x.matchedBankTxId?('Linked debit #'+x.matchedBankTxId):((dt&&dt>new Date().toISOString().slice(0,10))?'Pending (by date)':'Cleared (legacy by date)');
+  if(x.matchedBankTxId){
+   db.bankTx=(db.bankTx||[]).filter(b=>String(b.id)!==String(x.matchedBankTxId));
+   delete x.matchedBankTxId;
+  }
+  x.postReq=1;
+  delete x.postLocked;
+  if(dt&&dt<'2026-01-01')x.preSystem=true;
+  migChanges=true;
+  changed.push({kind:'cheque_unclear',id:x.id,invoiceNo:invRef,supplier:x.supplier||'',method:x.method||'Cheque',chqNo:x.chqNo||'',oldVal:oldSt+' ('+dt+')',newVal:'Not cleared (bank movement withdrawn)',amount:+x.amount||0});
+ });
+ return{migChanges,changed,lockedUntouched};
+}
+async function _runPurPayMigrationWithBackup(){
+ if(typeof exp==='function'){
+  const prevBak=db.lastBackup;
+  const r=await exp();
+  if(r&&r.canceled){_al('Migration cancelled: a backup must be saved first.');return null;}
+  if(!db.lastBackup&&prevBak===db.lastBackup&&window.__maadenSaveFile){/* if headless save hook returned ok, exp set lastBackup */ }
+ }
+ const balBefore=typeof bankLedger==='function'?bankLedger().bal:0;
+ const res=_migratePurPayTiming();
+ save();
+ const balAfter=typeof bankLedger==='function'?bankLedger().bal:0;
+ lastPurPayMigReport={backupTaken:true,backupAt:db.lastBackup||new Date().toISOString(),bankBalBefore:balBefore,bankBalAfter:balAfter,changed:res.changed,lockedUntouched:res.lockedUntouched};
+ if(typeof render==='function')render();
+ return lastPurPayMigReport;
 }
 function _actDiffFields(oldO,newO,keys){
  const ch=[];
@@ -1817,13 +1968,25 @@ function _bankRawMovements(){
  db.spay.filter(x=>okC(x)&&isBankPay(x)&&!(x.matchedBankTxId&&db.bankTx.some(z=>z.id==x.matchedBankTxId))).forEach(x=>{
   const isCq=/cheque/i.test(x.method||''),bpd=x.bankPostDate||'',bkL=_bankAcctDisp(x.bankAcctId,x.chqBank||''),aid=String(x.bankAcctId||''),lk=!!(x.locked||x.reconciled||x.postLocked);
   const desc='Supplier payment: '+x.supplier+' ('+x.method+(x.chqNo?' - cheque '+x.chqNo+(bkL&&bkL!='-'?', '+bkL:''):'')+(x.bankAcctId&&!x.chqNo?' ['+bkL+']':'')+')';
-  if(x.revRetainDebit){const d=bpd||x.date,ver=isCq?_isIsoDate(bpd):_isIsoDate(d);R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d,id:x.id,acctId:aid,bankHint:x.chqBank||'',verifiedDate:ver,locked:lk,canOrder:!!(aid&&ver&&!lk),desc,ref:x.ref||'',inn:0,out:+x.amount||0});return}
+  if(x.revRetainDebit){const d=bpd||x.chqDate||x.date,ver=isCq?_isIsoDate(bpd):_isIsoDate(d);R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d,id:x.id,acctId:aid,bankHint:x.chqBank||'',verifiedDate:ver,locked:lk,canOrder:!!(aid&&ver&&!lk),desc,ref:x.ref||'',inn:0,out:+x.amount||0});return}
   if(isCq){
-   const hasBpd=!!bpd,pendNew=!!x.postReq&&!hasBpd;
-   if(pendNew||(!hasBpd&&x.method=='Post-dated cheque'&&x.date>t)){P.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:x.date,id:x.id,acctId:aid,bankHint:x.chqBank||'',locked:lk,desc,ref:x.ref||'',inn:0,out:+x.amount||0});return}
-   const d=bpd||x.date,ver=_isIsoDate(bpd);R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d,id:x.id,acctId:aid,bankHint:x.chqBank||'',verifiedDate:ver,locked:lk,canOrder:!!(aid&&ver&&!lk),desc,ref:x.ref||'',inn:0,out:+x.amount||0});
+   const cd=x.chqDate||x.date||'',hasBpd=_isIsoDate(bpd);
+   if(hasBpd){
+    if(x.preSystem||bpd<SYS_START)return;
+    R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:bpd,id:x.id,acctId:aid,bankHint:x.chqBank||'',verifiedDate:true,locked:lk,canOrder:!!(aid&&!lk),desc,ref:x.ref||'',inn:0,out:+x.amount||0});
+    return;
+   }
+   if(x.preSystem||(cd&&cd<SYS_START))return;
+   if(x.postReq){
+    P.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:cd,id:x.id,acctId:aid,bankHint:x.chqBank||'',locked:lk,desc,ref:x.ref||'',inn:0,out:+x.amount||0});
+   }else if(!x.cst){
+    if(cd>t)P.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:cd,id:x.id,acctId:aid,bankHint:x.chqBank||'',locked:lk,desc,ref:x.ref||'',inn:0,out:+x.amount||0});
+    else R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:cd,id:x.id,acctId:aid,bankHint:x.chqBank||'',verifiedDate:false,locked:lk,canOrder:false,desc,ref:x.ref||'',inn:0,out:+x.amount||0});
+   }
   }else{
-   const ver=_isIsoDate(x.date);R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:x.date,id:x.id,acctId:aid,bankHint:'',verifiedDate:ver,locked:lk,canOrder:!!(aid&&ver&&!lk),desc,ref:x.ref||'',inn:0,out:+x.amount||0});
+   const td=x.transferDate||x.date||'';
+   if(x.preSystem||(td&&td<SYS_START))return;
+   const ver=_isIsoDate(td);R.push({uid:'spay:'+x.id,col:'spay',srcRec:x,d:td,id:x.id,acctId:aid,bankHint:'',verifiedDate:ver,locked:lk,canOrder:!!(aid&&ver&&!lk),desc,ref:x.ref||'',inn:0,out:+x.amount||0});
   }
  });
  db.ichqs.forEach(x=>{
@@ -2014,7 +2177,15 @@ ${recvCard()}${issuedCard()}<div class="card" id="bk_stmt_card"><div style="disp
  }).join('');
 })()}</table></div>`}
 let chF='All',chP='All';
-const chqSt=(d,c,postReq,bpd)=>c||(bpd?'Posted':(postReq?'Pending':(d>todayS()?'Pending':'Cleared (legacy by date)')));
+const chqSt=(d,c,postReq,bpd,kind)=>{
+ if(kind==='spay'){
+  if(c==='Bounced'||c==='Returned'||c==='Cancelled'||c==='Reversed'||c==='Voided')return c;
+  if(_isIsoDate(bpd)||c==='Cleared')return'Cleared';
+  if(!postReq&&(!d||d<=todayS()))return'Cleared (legacy by date)';
+  return'Not cleared';
+ }
+ return c||(bpd?'Posted':(postReq?'Pending':(d>todayS()?'Pending':'Cleared (legacy by date)')));
+};
 function _findIssSrc(k,id){const a=k=='spay'?db.spay:(k=='exp'?db.expenses:db.ichqs);return a.find(z=>String(z.id)===String(id))||null}
 function setChq(k,id,v){const a=k=='pay'?db.payments:k=='spay'?db.spay:k=='ichq'?db.ichqs:db.expenses,x=a.find(z=>z.id==id);if(!x)return;if(x.voided||x.cst=='Voided'){_al('Voided payment status cannot be altered.');render();return}if(x.bankPostDate&&(v=='Returned'||v=='Cancelled')){_al('This cheque already has a confirmed Bank Posting Date ('+dstr(x.bankPostDate)+'). Use "Reverse posted" to record a separate bank reversal rather than removing the posted debit.');render();return}if(v){x.cst=v;if(v=='Cashed')x.cstDate=x.bankPostDate||todayS();else delete x.cstDate}else{delete x.cst;delete x.cstDate}save();render()}
 const gstSel=(id,st)=>`<select style="width:auto;padding:2px" onchange="setChq('ichq',${_qid(id)},this.value)">${['Held','Returned','Cashed','Cancelled'].map(v=>`<option value="${v=='Held'?'':v}" ${st==v?'selected':''}>${v}</option>`).join('')}</select>`;
@@ -2073,18 +2244,49 @@ function _openIssPost(k,id){
 }
 function _confirmIssPost(){
  if(!iqPostPrev)return;
- const pv=iqPostPrev,x=_findIssSrc(pv.k,pv.id);if(!x)return;
+ const pv=iqPostPrev,x=_findIssSrc(pv.k,pv.id);if(!x){_al('Cheque record not found.');iqPostPrev=null;render();return}
  const d=($('#iqp_d')?$('#iqp_d').value:'').trim(),lk=($('#iqp_lk')?$('#iqp_lk').value:'').trim(),baEl=$('#iqp_ba'),baVal=baEl?baEl.value:(pv.baId||''),nt=($('#iqp_n')?$('#iqp_n').value:'').trim();
- if(!_isIsoDate(d)){_al('Enter a valid actual Bank Posting Date (YYYY-MM-DD)');return}
- if(!_warnBankOpenDate(d))return;
+ if(!_isIsoDate(d)){_al('Enter a valid Clearing / Bank Posting Date (YYYY-MM-DD).');return}
+ const lockErr=_checkChqPostingLock(x,d);
+ if(lockErr){_al('Blocked: '+lockErr);return}
+ if(!_warnBankOpenDate(d,baVal||x.bankAcctId))return;
  const act=_activeBankAccts();
- if(!x.bankAcctId&&act.length>1&&!baVal){_al('Select the exact company bank account before confirming');return}
- if(baVal){const a=_bankAcctOf(baVal);if(a){x.bankAcctId=a.id;if(!x.chqBank&&!x.bank)x.bank=a.bankName||a.name}}
- x.bankPostDate=d;x.postLocked=true;
- if(x.purp=='Guarantee'){x.cst='Cashed';x.cstDate=d}
- if(lk){x.matchedBankTxId=+lk}else{delete x.matchedBankTxId}
- x.postAudit=x.postAudit||[];x.postAudit.unshift({ts:new Date().toISOString().slice(0,16).replace('T',' '),date:d,matchedBankTxId:x.matchedBankTxId||'',note:nt||'Confirmed bank posting'});
- iqPostPrev=null;save();render();
+ if(!x.bankAcctId&&act.length>1&&!baVal){_al('Select the exact company bank account before confirming.');return}
+ const _oldBpd=x.bankPostDate||'';
+ const res=_commitWithAudit(()=>{
+  if(baVal){const a=_bankAcctOf(baVal);if(a){x.bankAcctId=a.id;if(!x.chqBank&&!x.bank)x.bank=a.bankName||a.name}}
+  x.bankPostDate=d;x.postReq=0;x.postLocked=true;
+  if(pv.k==='spay')x.preSystem=d<SYS_START;
+  if(x.purp=='Guarantee'){x.cst='Cashed';x.cstDate=d}
+  if(lk){x.matchedBankTxId=+lk}else{delete x.matchedBankTxId}
+  x.postAudit=x.postAudit||[];x.postAudit.unshift({ts:new Date().toISOString().slice(0,16).replace('T',' '),date:d,prevDate:_oldBpd,matchedBankTxId:x.matchedBankTxId||'',note:nt||(pv.k==='spay'?'Cheque marked Cleared':'Confirmed bank posting')});
+  return true;
+ },()=>{
+  if(pv.k!=='spay')return[];
+  return[{id:_pcTs(),action:_oldBpd?'cheque_edit_clear_date':'cheque_mark_cleared',label:(_oldBpd?'Updated clearing date':'Marked cheque Cleared')+' #'+(x.chqNo||x.id)+' ('+dstr(d)+')',recType:'spay',recId:x.id,recRef:x.chqNo||('SPAY-'+x.id),statusKind:'posted_needs_correction',undoable:false,nonUndoReason:'Use Mark Not cleared in Issued Cheques to reverse a mistaken clearing.',changes:[{field:'bankPostDate',before:_oldBpd,after:d}],relatedIds:[]}];
+ });
+ if(!res.ok)return;
+ iqPostPrev=null;render();
+}
+function _unmarkIssPost(k,id){
+ const x=_findIssSrc(k,id);if(!x){_al('Cheque record not found.');return}
+ const lockErr=_checkChqPostingLock(x,'');
+ if(lockErr){_al('Cannot return cheque to Not cleared: '+lockErr);return}
+ const oldBpd=x.bankPostDate||'';
+ const amt=_r2(+(x.amt!=null?x.amt:x.amount)||0),no=x.chqNo||x.no||'';
+ if(!_cf('Mark cheque '+(no?'#'+no+' ':'')+'('+money(amt)+') back to Not cleared?\n\nThis removes the bank movement dated '+dstr(oldBpd||x.chqDate||x.date)+' and restores the bank balance once.'))return;
+ const res=_commitWithAudit(()=>{
+  const xl=_findIssSrc(k,id);if(!xl)return false;
+  xl.bankPostDate='';xl.postReq=1;delete xl.postLocked;
+  if(xl.cst==='Cleared')delete xl.cst;
+  const cd=xl.chqDate||xl.date||'';
+  if(k==='spay')xl.preSystem=!!(cd&&cd<SYS_START);
+  xl.postAudit=xl.postAudit||[];
+  xl.postAudit.unshift({ts:new Date().toISOString().slice(0,16).replace('T',' '),date:todayS(),prevDate:oldBpd,note:'Marked back to Not cleared (withdrew bank movement)'});
+  return true;
+ },()=>[{id:_pcTs(),action:'cheque_unmark_cleared',label:'Returned cheque '+(no?'#'+no+' ':'')+'to Not cleared (removed debit from '+dstr(oldBpd)+')',recType:k==='spay'?'spay':'ichq',recId:x.id,recRef:no||String(x.id),statusKind:'audit_correction',undoable:false,nonUndoReason:'Mark Cleared again if needed.',changes:[{field:'bankPostDate',before:oldBpd,after:''},{field:'status',before:'Cleared',after:'Not cleared'}],relatedIds:[]}]);
+ if(!res.ok)return;
+ iqPostPrev=null;render();
 }
 function _openIssRev(k,id){
  const r=issuedList().find(z=>z.k===k&&String(z.id)===String(id));if(!r)return;
@@ -2134,7 +2336,7 @@ function issuedList(){const L=[];
 db.spay.filter(x=>!(x.voided||x.cst==='Voided')&&/cheque/i.test(x.method||'')).forEach(x=>{
  const bpd=x.bankPostDate||'',prq=!!x.postReq,d=x.chqDate||x.date;
  const allocTxt=Array.isArray(x.allocs)&&x.allocs.length?x.allocs.map(a=>(a.kind!=='open'&&a.purchaseId)?_purNoById(a.purchaseId,a.no||''):(a.no||'')).filter(Boolean).join(', '):(x.purchaseId?_purNoById(x.purchaseId,''):'');
- L.push({k:'spay',id:x.id,cst:x.cst,d,bpd,postReq:prq,no:x.chqNo||'',bankAcctId:x.bankAcctId||'',bank:_bankAcctDisp(x.bankAcctId,x.chqBank||''),legacyUnmatched:!x.bankAcctId,to:x.supplier,note:(allocTxt?'Bills: '+allocTxt+(x.ref?' | ':''):'')+(x.ref||''),amt:+x.amount||0,purp:x.purp||'Purchase',retDate:'',exp:'',proj:'',matchedBankTxId:x.matchedBankTxId||'',revTxId:x.revTxId||'',revDate:x.revDate||'',st:chqSt(d,x.cst,prq,bpd)});
+ L.push({k:'spay',id:x.id,cst:x.cst,d,bpd,postReq:prq,preSystem:!!(x.preSystem||(d&&d<SYS_START&&!bpd)||(bpd&&bpd<SYS_START)),no:x.chqNo||'',bankAcctId:x.bankAcctId||'',bank:_bankAcctDisp(x.bankAcctId,x.chqBank||''),legacyUnmatched:!x.bankAcctId,to:x.supplier,note:(allocTxt?'Bills: '+allocTxt+(x.ref?' | ':''):'')+(x.ref||''),amt:+x.amount||0,purp:x.purp||'Purchase',retDate:'',exp:'',proj:allocTxt,matchedBankTxId:x.matchedBankTxId||'',revTxId:x.revTxId||'',revDate:x.revDate||'',st:chqSt(d,x.cst,prq,bpd,'spay')});
 });
 db.expenses.filter(e=>e.kind!='topup'&&e.kind!='toBank'&&e.chqNo).forEach(e=>{
  const bpd=e.bankPostDate||'',prq=!!e.postReq,d=e.chqDate||e.date;
@@ -2158,7 +2360,7 @@ function _csvIssuedCheques(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fn;a.click();
 }
 function issuedCard(){const L=issuedList(),cu=S().currency,types=db.settings.chqPurps,t30=(()=>{const d=new Date();d.setDate(d.getDate()+30);return d.toISOString().slice(0,10)})(),tS=todayS();
-const F=L.filter(r=>(chF=='All'||(chF=='Due (unposted)'?(r.d<=tS&&!r.bpd&&!r.cst&&r.purp!='Guarantee'):(chF=='Cleared'?(r.st=='Posted'||r.st=='Cleared (legacy by date)'):(chF=='Bounced / cancelled'?(r.st=='Bounced'||r.st=='Cancelled'||r.st=='Reversed'):r.st==chF))))&&(chP=='All'||r.purp==chP));
+const F=L.filter(r=>(chF=='All'||(chF=='Due (unposted)'?(r.d<=tS&&!r.bpd&&!r.cst&&r.purp!='Guarantee'):(chF=='Cleared'?(r.st=='Cleared'||r.st=='Posted'||r.st=='Cleared (legacy by date)'):(chF=='Pending'?(r.st=='Pending'||r.st=='Not cleared'):(chF=='Bounced / cancelled'?(r.st=='Bounced'||r.st=='Cancelled'||r.st=='Reversed'):r.st==chF)))))&&(chP=='All'||r.purp==chP));
 const held=L.filter(r=>r.purp=='Guarantee'&&r.st=='Held'),hTot=sum(held,r=>r.amt),gSoon=held.filter(r=>(r.exp&&r.exp<=t30)||(r.retDate&&r.retDate<=t30)).length;
 const legFlag=L.filter(r=>r.st=='Cleared (legacy by date)');
 const _postPv=(()=>{
@@ -2217,9 +2419,9 @@ return`<div class="card"><b>Issued cheques</b> <span class="sub">Cheque Date tra
 ${legFlag.length?`<div style="margin:6px 0;padding:8px;background:#fff7ed;border-left:4px solid #d9730d;font-size:12px"><b>&#9888; ${legFlag.length} Legacy Date-Based Clearance(s):</b> Historical ledger effects are preserved, and posting dates are never guessed. Click <b>Confirm posting</b> to record the actual bank posting date.</div>`:''}
 ${held.length?`<div class="sub" style="margin:6px 0"><b>Guarantee cheques held: ${held.length} totalling ${money(hTot)} ${cu}</b> - security held by others, not in the bank balance.${gSoon?` <b style="color:#b91c1c">${gSoon} reaching return/expiry date within 30 days.</b>`:''}</div>`:''}
 ${_postPv}${_revPv}${_edPv}
-<div class="frow"><span class="sub">Status:</span>${['All','Pending','Due (unposted)','Posted','Cleared (legacy by date)','Held','Returned','Cashed','Bounced / cancelled'].map(f=>`<span class="pill ${f==chF?'on':''}" onclick="chF='${f}';render()">${f}</span>`).join('')}</div>
+<div class="frow"><span class="sub">Status:</span>${['All','Not cleared','Pending','Due (unposted)','Cleared','Posted','Cleared (legacy by date)','Held','Returned','Cashed','Bounced / cancelled'].map(f=>`<span class="pill ${f==chF?'on':''}" onclick="chF='${f}';render()">${f}</span>`).join('')}</div>
 <div class="frow"><span class="sub">Purpose:</span>${['All',...types].map(f=>`<span class="pill ${f==chP?'on':''}" onclick="chP='${f}';render()">${f=='All'?'All':esc(f)+' ('+money(sum(L.filter(r=>r.purp==f),r=>r.amt))+')'}</span>`).join('')}</div>
-<div style="overflow-x:auto"><table style="margin-top:8px"><tr><th>Cheque date</th><th>Bank posting date</th><th>Cheque no.</th><th>Bank / account</th><th>Purpose</th><th>Paid to / for</th><th>Project / Link</th><th>Note</th><th>Return / Expiry</th><th class=num>Amount</th><th>Status &amp; Actions</th></tr>${F.map(r=>`<tr><td>${dstr(r.d)}${(!r.bpd&&!r.cst&&r.purp!='Guarantee'&&r.d<=tS)?'<small style="color:#d9730d">Due</small>':''}</td><td>${r.bpd?`<span class="st Approved">${dstr(r.bpd)}</span>`:(r.st=='Cleared (legacy by date)'?'<span class="st Sent" title="Legacy clearance preserved">Verify</span>':'<span style="color:#94a3b8">-</span>')}${r.revDate?`<small style="color:#b91c1c">Rev: ${dstr(r.revDate)}</small>`:''}</td><td>${esc(r.no)||'-'}</td><td>${esc(r.bank)}${r.legacyUnmatched?'<small style="color:#94a3b8">Legacy name</small>':''}</td><td>${purpSel(r.k,r.id,r.purp)}</td><td>${esc(r.to)}</td><td>${esc(r.proj||(r.rentContractId?'Rent contract':''))}</td><td>${esc(r.note)}</td><td>${(r.retDate||r.exp)?`${r.retDate?`<div>Ret: <span style="${r.st=='Held'&&r.retDate<=t30?'color:#b91c1c;font-weight:700':''}">${dstr(r.retDate)}</span></div>`:''}${r.exp?`<div>Exp: <span style="${r.st=='Held'&&r.exp<=t30?'color:#b91c1c;font-weight:700':''}">${dstr(r.exp)}</span></div>`:''}`:''}</td><td class=num>${money(r.amt)}</td><td style="white-space:nowrap">${r.st!='Cancelled'&&r.st!='Returned'&&r.st!='Reversed'?`<button class="btn s o" onclick="_openIssPost('${r.k}',${_qid(r.id)})">${r.bpd?'Edit posting':'Confirm posting'}</button> `:''}${(r.bpd||r.st=='Cleared (legacy by date)'||r.st=='Cashed')&&!r.revTxId?`<button class="btn s g" onclick="_openIssRev('${r.k}',${_qid(r.id)})">Reverse posted</button> `:''}${r.k=='ichq'?`<span class=ed title="Edit" onclick="editIchq(${_qid(r.id)})">&#9998;</span>${r.bpd||r.revTxId?'':`<span class=rm onclick="if(_cf('Delete this cheque?')){db.ichqs=db.ichqs.filter(z=>z.id!=${_qid(r.id)});save();render()}">&times;</span>`} `:''}${r.k=='ichq'&&r.purp=='Guarantee'?gstSel(r.id,r.st):stSel(r.k,r.id,r.st)}</td></tr>`).join('')||('<tr><td colspan=11 style="text-align:center;color:#6b7a90;padding:14px">'+(L.length?'No issued cheques match the selected status and purpose filters.':'No issued cheques.')+'</td></tr>')}<tr><td colspan=9 style="text-align:right"><b>Total (${F.length})</b></td><td class=num><b>${money(sum(F,r=>r.amt))}</b></td><td></td></tr></table></div></div>`}
+<div style="overflow-x:auto"><table style="margin-top:8px"><tr><th>Cheque date</th><th>Clearing / Posting date</th><th>Cheque no.</th><th>Bank / account</th><th>Purpose</th><th>Paid to / for</th><th>Invoice / Project</th><th>Note</th><th>Return / Expiry</th><th class=num>Amount</th><th>Status &amp; Actions</th></tr>${F.map(r=>`<tr><td>${dstr(r.d)}${(!r.bpd&&!r.cst&&r.purp!='Guarantee'&&r.d<=tS&&!r.preSystem)?'<small style="color:#d9730d">Due</small>':''}${r.preSystem?'<small style="color:#6b7a90">Pre-system</small>':''}</td><td>${r.bpd?`<span class="st Approved">${dstr(r.bpd)}</span>`:(r.st=='Cleared (legacy by date)'?'<span class="st Sent" title="Legacy clearance preserved">Verify</span>':'<span style="color:#94a3b8">-</span>')}${r.revDate?`<small style="color:#b91c1c">Rev: ${dstr(r.revDate)}</small>`:''}</td><td>${esc(r.no)||'-'}</td><td>${esc(r.bank)}${r.legacyUnmatched?'<small style="color:#94a3b8">Legacy name</small>':''}</td><td>${purpSel(r.k,r.id,r.purp)}</td><td>${esc(r.to)}</td><td>${esc(r.proj||(r.rentContractId?'Rent contract':''))}</td><td>${esc(r.note)}</td><td>${(r.retDate||r.exp)?`${r.retDate?`<div>Ret: <span style="${r.st=='Held'&&r.retDate<=t30?'color:#b91c1c;font-weight:700':''}">${dstr(r.retDate)}</span></div>`:''}${r.exp?`<div>Exp: <span style="${r.st=='Held'&&r.exp<=t30?'color:#b91c1c;font-weight:700':''}">${dstr(r.exp)}</span></div>`:''}`:''}</td><td class=num>${money(r.amt)}</td><td style="white-space:nowrap">${r.st!='Cancelled'&&r.st!='Returned'&&r.st!='Reversed'?`<button class="btn s o" onclick="_openIssPost('${r.k}',${_qid(r.id)})">${r.k==='spay'?(r.bpd?'Edit clearing date':'Mark Cleared'):(r.bpd?'Edit posting':'Confirm posting')}</button> `:''}${r.k==='spay'&&r.bpd&&r.st!='Reversed'?`<button class="btn s g" onclick="_unmarkIssPost('${r.k}',${_qid(r.id)})">Mark Not cleared</button> `:''}${(r.bpd||r.st=='Cleared (legacy by date)'||r.st=='Cashed')&&!r.revTxId?`<button class="btn s g" onclick="_openIssRev('${r.k}',${_qid(r.id)})">Reverse posted</button> `:''}${r.k=='ichq'?`<span class=ed title="Edit" onclick="editIchq(${_qid(r.id)})">&#9998;</span>${r.bpd||r.revTxId?'':`<span class=rm onclick="if(_cf('Delete this cheque?')){db.ichqs=db.ichqs.filter(z=>z.id!=${_qid(r.id)});save();render()}">&times;</span>`} `:''}${r.k=='ichq'&&r.purp=='Guarantee'?gstSel(r.id,r.st):stSel(r.k,r.id,r.st)}</td></tr>`).join('')||('<tr><td colspan=11 style="text-align:center;color:#6b7a90;padding:14px">'+(L.length?'No issued cheques match the selected status and purpose filters.':'No issued cheques.')+'</td></tr>')}<tr><td colspan=9 style="text-align:right"><b>Total (${F.length})</b></td><td class=num><b>${money(sum(F,r=>r.amt))}</b></td><td></td></tr></table></div></div>`}
 
 /* rent contracts & batch cheque / transfer schedule */
 let rcSel=0,rcMode='new',rcEdDraft=null,rcLoadedSnap='',rcBatchPrev=null,rcErr='',rcConflict=null,_rcDelegBound=false;
@@ -3393,6 +3595,11 @@ function _spConfirmDate(spId){
   const xl=db.spay.find(z=>String(z.id)===String(spId));if(!xl||xl.voided||xl.cst==='Voided')return false;
   if(evLive.isCq&&!xl.chqDate)xl.chqDate=evLive.oldDate; // preserve original cheque date untouched!
   xl.date=pv.newPayDate;
+  if(!evLive.isCq&&xl.src==='Bank'){
+   xl.transferDate=pv.newPayDate;
+   xl.preSystem=pv.newPayDate<SYS_START;
+   if(xl.autoFor){const _ap=db.purchases.find(z=>String(z.id)===String(xl.autoFor));if(_ap)_ap.transferDate=pv.newPayDate;}
+  }
   if(evLive.bpdAction==='update_app_btx'&&evLive.btxId){
    const bt=db.bankTx.find(z=>String(z.id)===String(evLive.btxId));if(!bt)return false;
    bt.date=pv.newBpd;
@@ -3497,16 +3704,19 @@ function _spActPanelHtml(){
  const cu=S().currency,unap=_spUnalloc(x),allocs=_spParentAllocs(x),isCq=/cheque/i.test(x.method||'');
  const own=x.matchedBankTxId?_spBtxOwnership(x.matchedBankTxId,x.id):{kind:'none',btx:null};
  const actLogs=(db.activityLog||[]).filter(e=>e.recType==='spay'&&String(e.recId)===String(x.id));
+ const isTrf=!isCq&&x.src==='Bank';
+ const trfDate=x.transferDate||x.date||'';
+ const trfEditHtml=isTrf?`<div style="margin-top:8px;padding:8px;background:#eef5ff;border:1px solid #93c5fd;border-radius:6px;display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div><label style="margin-bottom:2px">Transfer date *</label><input type=date id="sp_td_edit" value="${esc(trfDate)}"></div><div><label style="margin-bottom:2px">Transfer ref.</label><input id="sp_tr_edit" value="${esc(x.ref||'')}"></div><button type=button class="btn s o" onclick="_spSaveTransferDate(${_qid(x.id)})">Update transfer date</button><span class="sub" style="margin:0">${trfDate<SYS_START?'Pre-system (&lt; 01/01/2026): no bank movement created.':'Moves the single bank movement in place without duplicating or altering invoice date.'}</span></div>`:'';
  const head=`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>Supplier Payment #${esc(String(x.id))} &mdash; ${esc(x.supplier)}</b> <button class="btn s g" onclick="spActId=0;spActPrev=null;render()">Close</button></div>
  <div class="g4" style="margin-top:8px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px">
-  <div><small>Date</small><br><b>${dstr(x.date)}</b></div>
+  <div><small>${isTrf?'Transfer Date':(isCq?'Cheque Date':'Date')}</small><br><b>${dstr(isTrf?trfDate:(isCq?(x.chqDate||x.date):x.date))}</b></div>
   <div><small>Original Total</small><br><b>${money(x.amount)} ${esc(cu)}</b></div>
   <div><small>Method / Funding</small><br><b>${esc(x.method||x.src)}</b> (${esc(_spFundingLabel(x))})</div>
   <div><small>Unapplied Credit</small><br><b style="color:${unap>0.005?'#b45309':'#15803d'}">${money(unap)} ${esc(cu)}</b></div>
   <div><small>Reference</small><br>${esc(x.ref||'-')}${x.chqNo?' | Chq #'+esc(x.chqNo):''}</div>
-  <div><small>Bank / Posting Info</small><br>${own.btx?('BankTx #'+own.btx.id+' ('+dstr(own.btx.date)+', '+own.kind+')'):(x.bankPostDate?'Posted '+dstr(x.bankPostDate):(isCq?(x.postReq?'Pending':'By date'):'Derived from payment date'))}</div>
+  <div><small>Bank / Posting Info</small><br>${own.btx?('BankTx #'+own.btx.id+' ('+dstr(own.btx.date)+', '+own.kind+')'):(isCq?(x.bankPostDate?'Cleared '+dstr(x.bankPostDate):'Not cleared (no bank movement)'):(x.preSystem||trfDate<SYS_START?'Pre-system (no bank movement)':'Bank movement on '+dstr(trfDate)))}</div>
   <div style="grid-column:span 2"><small>Existing Allocations (${allocs.length})</small><br>${allocs.length?allocs.map(a=>`${a.kind=='open'?'[Open] ':''}<b>${esc(a.no)}</b>: ${money(a.amount)}`).join(' &bull; '):'None (100% unapplied)'}</div>
- </div>
+ </div>${spActMode==='detail'?trfEditHtml:''}
  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
   <span class="pill ${spActMode=='detail'?'on':''}" onclick="spActMode='detail';spActPrev=null;render()">Overview</span>
   <span class="pill ${spActMode=='date'?'on':''}" onclick="spActMode='date';spActPrev=null;render()">Correct date</span>
@@ -3612,11 +3822,32 @@ function _spMultiSummaryUpdate(){
  const unapp=_r2(Math.max(0,amt-allocTot)),box=$('#sp_alloc_sum');
  if(box)box.innerHTML=`Payment: <b>${money(amt)}</b> | Allocated: <b>${money(allocTot)}</b> | Unapplied: <b style="color:${unapp>0.005?'#b45309':'#15803d'}">${money(unapp)}</b>${allocTot>amt+0.005?' <span style="color:#c0392b;font-weight:700">&mdash; Allocated exceeds payment!</span>':''}`;
 }
+function _spSaveTransferDate(spId){
+ const x=db.spay.find(z=>String(z.id)===String(spId));
+ if(!x){_al('Supplier payment not found.');return}
+ const newD=($('#sp_td_edit')?$('#sp_td_edit').value:'').trim(),newRf=($('#sp_tr_edit')?$('#sp_tr_edit').value:x.ref||'').trim();
+ if(!_isIsoDate(newD)){_al('Enter a valid Transfer date (YYYY-MM-DD).');return}
+ const lockErr=_spCheckTransferDateLock(x,newD);
+ if(lockErr){_al('Blocked: '+lockErr);return}
+ const oldD=x.transferDate||x.date||'';
+ const res=_commitWithAudit(()=>{
+  const xl=db.spay.find(z=>String(z.id)===String(spId));if(!xl)return false;
+  xl.transferDate=newD;xl.date=newD;xl.ref=newRf;xl.preSystem=newD<SYS_START;
+  if(xl.matchedBankTxId){const bt=(db.bankTx||[]).find(b=>String(b.id)===String(xl.matchedBankTxId));if(bt)bt.date=newD;}
+  if(xl.autoFor){const p=(db.purchases||[]).find(z=>String(z.id)===String(xl.autoFor));if(p){p.transferDate=newD;if(newRf)p.transferRef=newRf;}}
+  return true;
+ },()=>[{id:_pcTs(),action:'supay_edit_transfer_date',label:'Updated transfer date on supplier payment #'+x.id+' ('+x.supplier+': '+dstr(oldD)+' -> '+dstr(newD)+')',recType:'spay',recId:x.id,recRef:newRf||('SPAY-'+x.id),statusKind:'audit_correction',undoable:false,nonUndoReason:'Edit transfer date again if needed.',changes:[{field:'transferDate',before:oldD,after:newD}],relatedIds:x.autoFor?[{type:'purchase',id:x.autoFor,ref:_purNoById(x.autoFor,'')}]:[]}]);
+ if(!res.ok)return;
+ render();
+}
 function _spPfUi(){
  const v=($('#sp_pf')?$('#sp_pf').value:'');
+ if($('#sp_d_lbl'))$('#sp_d_lbl').textContent=v==='Bank transfer'?'Transfer date *':(/cheque/i.test(v)?'Cheque date *':'Payment date *');
  if($('#sp_chq'))$('#sp_chq').style.display=/cheque/i.test(v)?'grid':'none';
  if($('#sp_pt_w'))$('#sp_pt_w').style.display=v=='Partner'?'block':'none';
  if($('#sp_ba_w'))$('#sp_ba_w').style.display=v=='Petty cash'||v=='Partner'?'none':'block';
+ const dEl=$('#sp_d'),ps=$('#sp_ps_hint');
+ if(ps&&dEl)ps.style.display=(dEl.value&&dEl.value<SYS_START&&v!=='Petty cash'&&v!=='Partner')?'block':'none';
 }
 function purchases(m){const P=db.purchases,mo=todayS().slice(0,7),odCnt=allOverduePayCount(),odAmt=allOverduePayables();
  const rows=srt(P.slice(),'date',p=>p.supplier+' '+p.no).filter(p=>puF=='All'||(puF=='Overdue'?purOver(p):puF=='Cash'?p.type=='cash':puF=='Credit'?p.type=='credit':puF=='Unpaid'?purBal(p)>0.005:true));
@@ -3636,16 +3867,18 @@ function purchases(m){const P=db.purchases,mo=todayS().slice(0,7),odCnt=allOverd
  const payHist=spPayShowAll?_spAllH:_spAllH.slice(0,24);
  m.innerHTML=`<div class="top"><div><h1>Purchases</h1><div class="sub">Supplier invoices: cash (paid on the spot) and credit (payable later), plus Opening Supplier Bills and supplier payment allocation.</div></div><div><button class="btn g" onclick="go('suppliers')">Opening Supplier Bills</button> <button class="btn" style="background:#16803c" onclick="triggerScan('pur')">&#128247; Upload Invoice</button> <button class="btn o" onclick="newPur('credit')">+ Credit purchase</button> <button class="btn o" onclick="newPur('cash')">+ Cash purchase</button></div></div>
  <div class="stats"><div class="stat"><small>Payables (we owe)</small><div>${money(allPayables())}</div>${(db.supOpenBills||[]).some(b=>sobBal(b)>0.005)?`<small>incl. ${money(sum(db.supOpenBills,sobBal))} opening bills</small>`:''}</div><div class="stat" style="border-color:${odCnt?'#c0392b':'#16396b'}"><small>Overdue (${odCnt})</small><div style="color:${odCnt?'#c0392b':'#16396b'}">${money(odAmt)}</div></div><div class="stat"><small>Purchases this month</small><div>${money(sum(P.filter(p=>String(p.date||'').slice(0,7)==mo),p=>purTot(p).tot))}</div></div><div class="stat"><small>Paid to suppliers this month</small><div>${money(sum(db.spay.filter(x=>okC(x)&&String(x.date||'').slice(0,7)==mo),x=>x.amount))}</div></div></div>
- <div class="card"><b>Record a payment to a supplier</b> <button type=button class="btn s ${spMultiOn?'o':'g'}" style="margin-left:8px" onclick="spMultiOn=!spMultiOn;if(spMultiOn&&!spMultiSup){spMultiSup=spAutoSup||(open.find(o=>String(o.val)===String(pcSel))||{}).supplier||(openSups[0]||'')}spAllocVals={};render()">${spMultiOn?'Supplier auto-allocate mode':'Allocate across multiple bills'}</button>${ctxLpo?` <span class="st Approved">Vendor: ${esc(ctxLpo.vendor)} (LPO ${esc(ctxLpo.no||'')})</span> <button class="btn s g" onclick="openLpo(${_qid(ctxLpo.id)})">Back to LPO</button> <button class="btn s g" onclick="spLpoCtx=null;render()">Show all vendors</button>`:''}
+ ${lastPurPayMigReport?`<div id="pur_mig_report_card" class="card" style="border-left:4px solid #16803c;background:#f4fbf6"><div style="display:flex;justify-content:space-between;align-items:center"><b>Purchase Payment Timing Migration Summary</b> <button type=button class="btn s g" onclick="lastPurPayMigReport=null;render()">Dismiss</button></div><div class="sub" style="margin:4px 0">Backup saved before migration: <b>${lastPurPayMigReport.backupTaken?'Yes ('+new Date(lastPurPayMigReport.backupAt).toLocaleString()+')':'No'}</b> | Bank balance: <b>${money(lastPurPayMigReport.bankBalBefore)} &rarr; ${money(lastPurPayMigReport.bankBalAfter)}</b></div>${lastPurPayMigReport.changed.length?`<table style="margin-top:6px"><tr><th>Invoice / Ref</th><th>Supplier</th><th>Method / Chq</th><th>Before</th><th>After</th><th class=num>Amount</th></tr>${lastPurPayMigReport.changed.map(c=>`<tr><td><b>${esc(c.invoiceNo||'-')}</b></td><td>${esc(c.supplier||'-')}</td><td>${esc(c.method||'')}${c.chqNo?' #'+esc(c.chqNo):''}</td><td>${esc(c.oldVal)}</td><td>${esc(c.newVal)}</td><td class=num>${c.amount?money(c.amount):'-'}</td></tr>`).join('')}</table>`:'<div class="sub">No records needed changes (already aligned).</div>'}${lastPurPayMigReport.lockedUntouched.length?`<div style="margin-top:8px;padding:8px;background:#fff7ed;border-left:4px solid #d9730d"><b>Left Untouched Due to Locks / Reconciliation (${lastPurPayMigReport.lockedUntouched.length})</b><ul style="margin:4px 0 0 18px;font-size:12px">${lastPurPayMigReport.lockedUntouched.map(u=>`<li><b>${esc(u.invoiceNo||'-')}</b> (${esc(u.supplier||'-')}${u.chqNo?', Chq #'+esc(u.chqNo):''}, ${dstr(u.date)}, ${money(u.amount)}): ${esc(u.reason)}</li>`).join('')}</ul></div>`:''}</div>`:''}
+ <div class="card"><b>Record a payment to a supplier</b> <button type=button class="btn s ${spMultiOn?'o':'g'}" style="margin-left:8px" onclick="spMultiOn=!spMultiOn;if(spMultiOn&&!spMultiSup){spMultiSup=spAutoSup||(open.find(o=>String(o.val)===String(pcSel))||{}).supplier||(openSups[0]||'')}spAllocVals={};render()">${spMultiOn?'Supplier auto-allocate mode':'Allocate across multiple bills'}</button> <button type=button class="btn s g" style="margin-left:6px" onclick="_runPurPayMigrationWithBackup()">Migrate &amp; Backup Payment Dates</button>${ctxLpo?` <span class="st Approved">Vendor: ${esc(ctxLpo.vendor)} (LPO ${esc(ctxLpo.no||'')})</span> <button class="btn s g" onclick="openLpo(${_qid(ctxLpo.id)})">Back to LPO</button> <button class="btn s g" onclick="spLpoCtx=null;render()">Show all vendors</button>`:''}
+  ${spErr?`<div id="sp_err_box" style="margin:8px 0;padding:8px 10px;background:#fef2f2;border-left:4px solid #c0392b;border-radius:6px;color:#922b21;font-size:12.5px"><b>Cannot Record Payment:</b> ${esc(spErr)}</div>`:''}
   <div class="g4" style="margin-top:8px">
-   <div><label>Payment date *</label><input type=date id="sp_d" value="${todayS()}" onchange="_spAutoSupChange()"></div>
+   <div><label id="sp_d_lbl">Transfer date *</label><input type=date id="sp_d" value="${todayS()}" onchange="_spAutoSupChange();_spPfUi()"><div id="sp_ps_hint" style="display:none;color:#b45309;font-size:11px;margin-top:2px">Pre-system date (&lt; 01/01/2026): no bank movement created.</div></div>
    ${spMultiOn?`<div style="grid-column:span 2"><label>Supplier (with open regular or opening bills)</label><select id="sp_msup" onchange="spMultiSup=this.value;spAllocVals={};render()">${openSups.map(sn=>`<option value="${esc(sn)}" ${cname(sn)==cname(spMultiSup)?'selected':''}>${esc(sn)}</option>`).join('')||'<option value="">No suppliers with open bills</option>'}</select></div>`:`<div style="grid-column:span 2"><label>Supplier *</label><input id="sp_sup" list="sp_sups_dl" autocomplete="off" value="${esc(spAutoSup)}" placeholder="Search or select existing supplier..." oninput="_spAutoSupChange()" onchange="_spAutoSupChange()"><datalist id="sp_sups_dl">${allSups.map(sn=>`<option value="${esc(sn)}">`).join('')}</datalist></div>`}
    <div><label>Payment amount *</label><input type=number step=any id="sp_a" oninput="_spMultiSummaryUpdate()" value="${selOpenObj?selOpenObj.bal.toFixed(2):(open.length&&spLpoCtx?open[0].bal.toFixed(2):'')}"></div>
    <div><label>Paid from</label><select id="sp_pf" onchange="_spPfUi()">${['Bank transfer','Cheque','Post-dated cheque','Petty cash','Partner'].map(x=>`<option value="${x}">${x=='Partner'?'Partner (personal funds)':x}</option>`).join('')}</select></div>
    <div id="sp_ba_w" style="display:block"><label>Company bank account *</label>${_bankAcctSelectHtml('sp_ba','','',true)}</div>
    <div id="sp_pt_w" style="display:none"><label>Partner *</label><select id="sp_pt"><option value="">-- Choose partner --</option>${db.partners.map(pt=>`<option value="${pt.id}">${esc(pt.name)}</option>`).join('')}</select></div>
    <div><label>Link existing verified bank debit (opt.)</label><select id="sp_lk_btx"><option value="">-- Record new payment/outflow --</option>${btxOpts}</select></div>
-   <div id="sp_chq" style="display:none;grid-column:span 4;grid-template-columns:1fr 2fr;gap:10px;background:#fff7ed;padding:8px;border-radius:6px"><div><label>Cheque number *</label><input id="sp_cn" data-ac="chq_no" autocomplete="off"></div><div class="sub" style="align-self:center">Cheque will stay <b>Pending</b> until Bank Posting Date is confirmed in Bank Account / Issued Cheques.</div></div>
+   <div id="sp_chq" style="display:none;grid-column:span 4;grid-template-columns:1fr 2fr;gap:10px;background:#fff7ed;padding:8px;border-radius:6px"><div><label>Cheque number *</label><input id="sp_cn" data-ac="chq_no" autocomplete="off"></div><div class="sub" style="align-self:center">Cheque is registered in Issued Cheques as <b>Not cleared</b> (creates NO bank movement until marked Cleared with a clearing date).</div></div>
    <div style="grid-column:span 3"><label>Reference / note</label><input id="sp_r" data-ac="pay_ref" autocomplete="off"></div>
    <div style="align-self:end"><button class="btn" onclick="addSPay()">Add payment</button></div>
   </div>
@@ -3657,35 +3890,37 @@ function purchases(m){const P=db.purchases,mo=todayS().slice(0,7),odCnt=allOverd
   </div>`:''}
  </div>
  ${(_spActiveAll.length||spPayQ)?`<div class="card" id="sp_recent_card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>Recent supplier payments (${_spAllH.length})</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="sp_pay_q" style="width:190px" placeholder="Search active payments..." value="${esc(spPayQ)}" oninput="spPayQ=this.value;render()"><span class="pill ${!spPayShowAll?'on':''}" onclick="spPayShowAll=false;render()">Recent</span><span class="pill ${spPayShowAll?'on':''}" onclick="spPayShowAll=true;render()">All (${_spAllH.length})</span></div></div>
- <table style="margin-top:6px"><tr><th>ID</th><th>Date</th><th>Supplier</th><th>Method / Source</th><th>Allocated bills</th><th class=num>Amount</th><th class=num>Unapplied</th><th>Posting status</th><th>Actions</th></tr>${payHist.map(x=>{const isCq=/cheque/i.test(x.method||''),unap=_spUnalloc(x);const billList=Array.isArray(x.allocs)&&x.allocs.length?x.allocs.map(a=>(a.kind=='open'?'[Open] '+esc(a.no):esc(_purNoById(a.purchaseId,a.no||'')))+' ('+money(a.amount)+')').join(', '):(_purNoById(x.purchaseId,'')||'-');const pst=x.matchedBankTxId?'Linked bank debit #'+x.matchedBankTxId:(isCq?(x.bankPostDate?'Posted '+dstr(x.bankPostDate):(x.postReq?'Pending confirmation':(x.cst||'Cleared (by date)'))):(x.src=='Petty cash'?'Petty cash':(x.src=='Partner'?'Partner':_bankAcctDisp(x.bankAcctId,''))));return`<tr><td><small>#${esc(String(x.id))}</small></td><td>${dstr(x.date)}</td><td><b>${esc(x.supplier)}</b>${x.ref?'<small>Ref: '+esc(x.ref)+'</small>':''}</td><td>${esc(x.method||x.src)}${x.chqNo?' #'+esc(x.chqNo):''}</td><td>${billList}</td><td class=num><b>${money(x.amount)}</b></td><td class=num>${unap>0.005?`<b style="color:#b45309">${money(unap)}</b>`:'-'}</td><td><span class="st">${esc(pst)}</span></td><td style="white-space:nowrap"><button class="btn s g" onclick="_spOpenAct(${_qid(x.id)},'detail')">Details</button> <button class="btn s r" onclick="_spDeleteErroneous(${_qid(x.id)})">Delete</button> <button class="btn s o" onclick="_spOpenAct(${_qid(x.id)},'date')">Correct date</button>${unap>0.005?` <button class="btn s" onclick="_spOpenAct(${_qid(x.id)},'alloc')">Allocate</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=9 style="text-align:center;color:#6b7a90;padding:12px">No active supplier payments matching search.</td></tr>'}</table></div>`:''}
+ <table style="margin-top:6px"><tr><th>ID</th><th>Date</th><th>Supplier</th><th>Method / Source</th><th>Allocated bills</th><th class=num>Amount</th><th class=num>Unapplied</th><th>Posting status</th><th>Actions</th></tr>${payHist.map(x=>{const isCq=/cheque/i.test(x.method||''),unap=_spUnalloc(x);const billList=Array.isArray(x.allocs)&&x.allocs.length?x.allocs.map(a=>(a.kind=='open'?'[Open] '+esc(a.no):esc(_purNoById(a.purchaseId,a.no||'')))+' ('+money(a.amount)+')').join(', '):(_purNoById(x.purchaseId,'')||'-');const isTrf=!isCq&&x.src==='Bank';const td=x.transferDate||x.date||'';const pst=x.preSystem||(x.src==='Bank'&&!x.bankPostDate&&td&&td<SYS_START)?'Pre-system (no bank move)':(x.matchedBankTxId?'Linked bank debit #'+x.matchedBankTxId:(isCq?(x.bankPostDate?'Cleared '+dstr(x.bankPostDate):(x.cst&&x.cst!=='Cleared'?x.cst:'Not cleared')):(x.src=='Petty cash'?'Petty cash':(x.src=='Partner'?'Partner':'Transfer '+dstr(td)+' ('+_bankAcctDisp(x.bankAcctId,'')+')'))));return`<tr><td><small>#${esc(String(x.id))}</small></td><td>${dstr(x.date)}</td><td><b>${esc(x.supplier)}</b>${x.ref?'<small>Ref: '+esc(x.ref)+'</small>':''}</td><td>${esc(x.method||x.src)}${x.chqNo?' #'+esc(x.chqNo):''}</td><td>${billList}</td><td class=num><b>${money(x.amount)}</b></td><td class=num>${unap>0.005?`<b style="color:#b45309">${money(unap)}</b>`:'-'}</td><td><span class="st">${esc(pst)}</span></td><td style="white-space:nowrap"><button class="btn s g" onclick="_spOpenAct(${_qid(x.id)},'detail')">Details</button> <button class="btn s r" onclick="_spDeleteErroneous(${_qid(x.id)})">Delete</button> <button class="btn s o" onclick="_spOpenAct(${_qid(x.id)},'date')">Correct date</button>${unap>0.005?` <button class="btn s" onclick="_spOpenAct(${_qid(x.id)},'alloc')">Allocate</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=9 style="text-align:center;color:#6b7a90;padding:12px">No active supplier payments matching search.</td></tr>'}</table></div>`:''}
  ${_spActPanelHtml()}
  <div class="card"><div style="text-align:right">${['All','Credit','Cash','Unpaid','Overdue'].map(f=>`<span class="pill ${f==puF?'on':''}" onclick="puF='${f}';render()">${f}</span>`).join('')}</div>${purTable(rows)}</div>`}
 function spFill(){const v=$('#sp_i')?$('#sp_i').value:'';const b=_spAllOpenBills().find(o=>String(o.val)===String(v));if(b&&$('#sp_a'))$('#sp_a').value=b.bal.toFixed(2)}
 function purTable(rows){return`<table style="margin-top:8px"><tr><th>Purchase invoice no.</th><th>Type</th><th>Date</th><th>Supplier</th><th class=num>Total</th><th class=num>Paid</th><th class=num>Balance</th><th>Due</th><th>Status</th><th></th></tr>${rows.map(p=>{const t=purTot(p).tot,d=purPaid(p.id),_lNo=p.lpoId?_lpoNoById(p.lpoId,p.lpoNo||''):'';return`<tr><td><b>${esc(p.no)}</b>${p.lpoId?` <span class="st Approved" style="cursor:pointer" onclick="openLpo(${_qid(p.lpoId)})">LPO ${esc(_lNo)}</span>`:''}<small>${esc(p.title||'')}</small></td><td>${p.type=='cash'?'Cash':'Credit'}</td><td>${dstr(p.date)}</td><td>${esc(p.supplier)}</td><td class=num>${money(t)}</td><td class=num>${money(d)}</td><td class=num><b>${money(t-d)}</b></td><td>${p.type=='credit'?dstr(purDue(p)):'-'}${purOver(p)?` <span class="st Rejected">${purLate(p)}d late</span>`:''}</td><td><span class="st ${stCls(purStat(p))}">${purStat(p)}</span></td><td style="white-space:nowrap"><button class="btn s g" onclick="editPur(${_qid(p.id)})">Edit</button> <button class="btn s g" onclick="printPur(${_qid(p.id)})">Print</button> ${p.items.some(x=>x.sk)?'<span class="st Approved" title="Received into the warehouse">In stock</span> ':(p.noStock||!skCand(p).length)?'':`<button class="btn s g" onclick="skPushPur(${_qid(p.id)})">To stock</button> `}${t-d>0.005?`<button class="btn s g" onclick="spMultiOn=false;pcSel=${_qid(p.id)};spAutoSup=${_qid(p.supplier)};go('purchases');document.getElementById('sp_a').focus()">Pay</button> `:''}<button class="btn s r" onclick="delPur(${_qid(p.id)})">Del</button></td></tr>`}).join('')||'<tr><td colspan=10 style="text-align:center;color:#6b7a90;padding:16px">No purchase invoices yet.</td></tr>'}</table>`}
 function addSPay(){
- if(_actBusy){_al('Payment save already in progress.');return}
+ spErr='';
+ const _spFail=msg=>{spErr=msg;_al(msg);if(view==='purchases')render();};
+ if(_actBusy){_spFail('Payment save already in progress.');return}
  const dt=($('#sp_d')?$('#sp_d').value:'').trim(),a=_r2(+($('#sp_a')?$('#sp_a').value:0)),pf=($('#sp_pf')?$('#sp_pf').value:'Bank transfer'),rf=($('#sp_r')?$('#sp_r').value:'').trim();
- if(!_isIsoDate(dt)){_al('Enter a valid Payment date (YYYY-MM-DD)');return}
- if(!(a>0)){_al('Enter the payment amount');return}
- let pt=null;if(pf=='Partner'){const pid=+($('#sp_pt')?$('#sp_pt').value:0);pt=db.partners.find(z=>z.id==pid);if(!pt){_al('Select the partner who paid this supplier invoice');return}}
  const src=pfSrc(pf),meth=pfMeth(pf),isCq=/cheque/i.test(pf),cqNo=($('#sp_cn')?$('#sp_cn').value:'').trim();
+ if(!_isIsoDate(dt)){_spFail(pf==='Bank transfer'?'Enter a valid Transfer date (YYYY-MM-DD).':(isCq?'Enter a valid Cheque date (YYYY-MM-DD).':'Enter a valid Payment date (YYYY-MM-DD).'));return}
+ if(!(a>0)){_spFail('Enter a positive payment amount.');return}
+ let pt=null;if(pf=='Partner'){const pid=+($('#sp_pt')?$('#sp_pt').value:0);pt=db.partners.find(z=>z.id==pid);if(!pt){_spFail('Select the partner who paid this supplier invoice.');return}}
  const lkBtxId=$('#sp_lk_btx')?$('#sp_lk_btx').value:'';
  let baId='',bkName='';
  if(lkBtxId){
-  const btx=(db.bankTx||[]).find(z=>String(z.id)===String(lkBtxId));if(!btx){_al('Verified bank debit not found');return}
-  if(btx.internalCorrection||btx.kind==='spay_void_corr'||_spCountBtxRefsExcluding(btx.id,'')>0||db.spay.some(x=>okC(x)&&x.matchedBankTxId==btx.id)){_al('That bank debit is already linked or reserved by another record and cannot be reused.');return}
+  const btx=(db.bankTx||[]).find(z=>String(z.id)===String(lkBtxId));if(!btx){_spFail('Verified bank debit not found.');return}
+  if(btx.internalCorrection||btx.kind==='spay_void_corr'||_spCountBtxRefsExcluding(btx.id,'')>0||db.spay.some(x=>okC(x)&&x.matchedBankTxId==btx.id)){_spFail('That bank debit is already linked or reserved by another record and cannot be reused.');return}
   baId=btx.bankAcctId||'';bkName=_bankAcctBankOnly(baId,'');
  }else if(src==='Bank'){
   const act=_activeBankAccts();baId=$('#sp_ba')?$('#sp_ba').value:'';if(!baId&&act.length===1)baId=String(act[0].id);
-  if(!baId){_al(act.length>1?'Multiple active bank accounts exist. Select the exact company bank account.':'Create or activate a company bank account first.');return}
+  if(!baId){_spFail(act.length>1?'Multiple active bank accounts exist. Select the exact company bank account.':'Create or activate a company bank account first.');return}
   bkName=_bankAcctBankOnly(baId,'');
  }
- if(isCq&&!cqNo){_al('Enter the cheque number');return}
+ if(isCq&&!cqNo){_spFail('Enter the cheque number.');return}
  if(isCq&&cqNo&&baId){const dup=_findDupIchqNo(cqNo,baId,'');if(dup&&!_cf('Cheque number "'+cqNo+'" already exists in Issued Cheques ('+dup.to+', '+money(dup.amt)+'). Save anyway?'))return}
  const spId=_pcTs();
  let sup='',allocs=[],flagMsg='';
  if(spMultiOn){
-  sup=spMultiSup;if(!sup){_al('Select the supplier');return}
+  sup=spMultiSup;if(!sup){_spFail('Select the supplier.');return}
   const list=_spOpenBillsForSup(sup);let alTot=0;
   try{document.querySelectorAll('.sp_alloc_inp').forEach(el=>{
    const k=el.dataset.k,v=_r2(+el.value||0);if(!(v>0))return;
@@ -3693,12 +3928,12 @@ function addSPay(){
    if(v>b.bal+0.005)throw new Error('Allocation for '+b.no+' ('+money(v)+') exceeds its open balance ('+money(b.bal)+')');
    alTot=_r2(alTot+v);
    allocs.push(b.kind==='open'?{kind:'open',openBillId:b.id,no:b.no,amount:v}:{kind:'reg',purchaseId:b.id,no:b.no,amount:v});
-  });}catch(err){_al(err.message);return}
-  if(alTot>a+0.005){_al('Total allocated ('+money(alTot)+') cannot exceed payment amount ('+money(a)+')');return}
+  });}catch(err){_spFail(err.message);return}
+  if(alTot>a+0.005){_spFail('Total allocated ('+money(alTot)+') cannot exceed payment amount ('+money(a)+').');return}
  }else{
   const rawSup=($('#sp_sup')?$('#sp_sup').value:spAutoSup||'').trim();
   const matchedSup=supNames().find(sn=>cname(sn)===cname(rawSup));
-  if(!matchedSup){_al('Select an existing supplier from the Supplier field.');return}
+  if(!matchedSup){_spFail('Select an existing supplier from the Supplier field.');return}
   sup=matchedSup;
   const ctxPur=(spLpoCtx&&pcSel)?db.purchases.find(z=>String(z.id)===String(pcSel)&&cname(z.supplier)===cname(sup)&&purBal(z)>0.005):null;
   if(ctxPur){
@@ -3721,7 +3956,8 @@ function addSPay(){
   }
  }
  const _supRec=db.suppliers.find(s=>cname(s.name)===cname(sup));
- const rec={id:spId,...(_supRec?{supplierId:_supRec.id}:{}),allocs,supplier:sup,date:dt,amount:a,src,method:meth,bankAcctId:baId?(+baId||baId):'',...(lkBtxId?{matchedBankTxId:+lkBtxId||lkBtxId}:{}),...(pt?{partnerId:pt.id,partnerName:pt.name}:{}),...(isCq?{chqNo:cqNo,chqBank:bkName,chqDate:dt,postReq:1}:{}),ref:rf};
+ const isPreSys=src==='Bank'&&dt<SYS_START;
+ const rec={id:spId,...(_supRec?{supplierId:_supRec.id}:{}),allocs,supplier:sup,date:dt,amount:a,src,method:meth,bankAcctId:baId?(+baId||baId):'',...(lkBtxId?{matchedBankTxId:+lkBtxId||lkBtxId}:{}),...(pt?{partnerId:pt.id,partnerName:pt.name}:{}),...(src==='Bank'&&!isCq?{transferDate:dt,preSystem:isPreSys}:{}),...(isCq?{chqNo:cqNo,chqBank:bkName,chqDate:dt,postReq:1,preSystem:isPreSys}:{}),ref:rf};
  if(spLpoCtx){const _lpo=db.lpos.find(z=>z.id==spLpoCtx.lpoId);if(_lpo){rec.lpoId=_lpo.id;rec.lpoNo=_lpo.no||'';}}
  const res=_commitWithAudit(()=>{
   if(lkBtxId&&(_spCountBtxRefsExcluding(lkBtxId,'')>0||db.spay.some(x=>okC(x)&&x.matchedBankTxId==lkBtxId)))return false;
@@ -3745,17 +3981,17 @@ function pfSrc(v){return v=='Petty cash'?'Petty cash':(v=='Partner'?'Partner':'B
 function pfMeth(v){return v=='Petty cash'?'Cash':v}
 function pfOf(src,m){return src=='Petty cash'?'Petty cash':(src=='Partner'?'Partner':(PF.includes(m)?m:'Bank transfer'))}
 function pfSet(v,a,b){$('#'+a).value=pfSrc(v);$('#'+b).value=pfMeth(v)}
-function newPur(type){const d=todayS();puErr='';puConflict=null;curPur={id:_pcTs(),type,no:'',supplier:'',date:d,days:30,title:'',cat:getCats()[0],vat:0,disc:0,src:'Petty cash',bankAcctId:'',method:'Cash',items:[{t:'',c:getCats()[0],u:'NOS',q:1,r:0}],notes:''};go('puredit')}
+function newPur(type){const d=todayS();puErr='';puConflict=null;curPur={id:_pcTs(),type,no:'',supplier:'',date:d,transferDate:d,transferRef:'',chqDate:d,days:30,title:'',cat:getCats()[0],vat:0,disc:0,src:'Petty cash',bankAcctId:'',method:'Cash',items:[{t:'',c:getCats()[0],u:'NOS',q:1,r:0}],notes:''};go('puredit')}
 const editPur=id=>{puErr='';puConflict=null;curPur=JSON.parse(JSON.stringify(db.purchases.find(p=>p.id==id)));go('puredit')};
 const delPur=id=>{if(db.spay.some(x=>okC(x)&&!x.autoFor&&_spAllocOn(x,id)>0)){_al('This invoice has payments or allocated advances. Remove them first.');return}if(_cf('Delete this purchase invoice?')){if(!skDropPur(id))return;((db.purchases.find(p=>p.id==id)||{}).imgs||[]).forEach(imgDel);db.spay=db.spay.filter(x=>x.autoFor!=id);db.partnerTx=db.partnerTx.filter(z=>z.autoPurId!=id);db.purchases=db.purchases.filter(p=>p.id!=id);save();render()}};
-function pSync(){if(!$('#pu_no'))return;const _dr=$('#pu_disc')?$('#pu_disc').value:String(curPur.disc==null?0:curPur.disc);Object.assign(curPur,{no:$('#pu_no').value,date:$('#pu_date').value,title:$('#pu_title').value,vat:$('#pu_vat').value,_discRaw:_dr,disc:(String(_dr).trim()===''?0:(Number.isFinite(+_dr)?_r2(Math.max(0,+_dr)):curPur.disc||0)),notes:$('#pu_notes').value,type:$('#pu_type').value,supplier:$('#pu_sup').value,currency:$('#pu_cur')?($('#pu_cur').value.trim()||S().currency):(curPur.currency||S().currency),days:$('#pu_days').value,src:$('#pu_src').value,method:$('#pu_cm').value,bankAcctId:$('#pu_ba')?($('#pu_ba').value?(+$('#pu_ba').value||$('#pu_ba').value):''):($('#pu_src').value=='Bank'?(curPur.bankAcctId||''):''),partnerId:$('#pu_pt')?(+$('#pu_pt').value||''):(curPur.partnerId||''),chqNo:$('#pu_cn')?$('#pu_cn').value:'',chqBank:$('#pu_cb')?$('#pu_cb').value:'',sl:$('#pu_sl')?$('#pu_sl').value:(curPur.sl||''),noStock:$('#pu_ns')?$('#pu_ns').checked:!!curPur.noStock});document.querySelectorAll('[data-pj]').forEach(e=>{const[n,k]=e.dataset.pj.split('.');curPur.items[n][k]=e.value})}
+function pSync(){if(!$('#pu_no'))return;const _dr=$('#pu_disc')?$('#pu_disc').value:String(curPur.disc==null?0:curPur.disc);Object.assign(curPur,{no:$('#pu_no').value,date:$('#pu_date').value,transferDate:$('#pu_td')?$('#pu_td').value:(curPur.transferDate||''),transferRef:$('#pu_tref')?$('#pu_tref').value:(curPur.transferRef||''),chqDate:$('#pu_cd')?$('#pu_cd').value:(curPur.chqDate||''),title:$('#pu_title').value,vat:$('#pu_vat').value,_discRaw:_dr,disc:(String(_dr).trim()===''?0:(Number.isFinite(+_dr)?_r2(Math.max(0,+_dr)):curPur.disc||0)),notes:$('#pu_notes').value,type:$('#pu_type').value,supplier:$('#pu_sup').value,currency:$('#pu_cur')?($('#pu_cur').value.trim()||S().currency):(curPur.currency||S().currency),days:$('#pu_days').value,src:$('#pu_src').value,method:$('#pu_cm').value,bankAcctId:$('#pu_ba')?($('#pu_ba').value?(+$('#pu_ba').value||$('#pu_ba').value):''):($('#pu_src').value=='Bank'?(curPur.bankAcctId||''):''),partnerId:$('#pu_pt')?(+$('#pu_pt').value||''):(curPur.partnerId||''),chqNo:$('#pu_cn')?$('#pu_cn').value:'',chqBank:$('#pu_cb')?$('#pu_cb').value:'',sl:$('#pu_sl')?$('#pu_sl').value:(curPur.sl||''),noStock:$('#pu_ns')?$('#pu_ns').checked:!!curPur.noStock});document.querySelectorAll('[data-pj]').forEach(e=>{const[n,k]=e.dataset.pj.split('.');curPur.items[n][k]=e.value})}
 function puChange(){pSync();puredit($('#main'))}
 function puredit(m){purAcHide();_purPool=null;_supPool=null;const p=curPur,cats=getCats();
  m.innerHTML=`<div class="top"><div><h1>${p.type=='cash'?'Cash Purchase':'Credit Purchase'}</h1><div class="sub">Supplier invoice (company-level, not linked to a project)</div></div><div><button class="btn" style="background:#16803c" onclick="triggerScan('pur',1)">&#128247; Scan Invoice</button> <button class="btn g" onclick="printPur()">Print / PDF</button> <button class="btn g" onclick="puErr='';puConflict=null;curPur=null;go('purchases')">Cancel</button> <button class="btn o" onclick="savePur()">Save</button></div></div>
  ${(puErr||puConflict)?`<div id="pu_err_box" class="card" style="border-left:4px solid #c0392b;background:#fef2f2"><b style="color:#b91c1c">${puConflict?'Duplicate Purchase Invoice No. (Same Supplier)':'Cannot Save Purchase Invoice'}</b><div style="margin-top:4px">${esc(puErr)}${puConflict?` (Existing record: <b>${esc(puConflict.no)}</b> dated <b>${dstr(puConflict.date)}</b>, supplier: <b>${esc(puConflict.supplier||'-')}</b>).`:''}</div>${puConflict?`<div style="margin-top:6px"><button type=button id="pu_open_dup_btn" class="btn s o" onclick="${puConflict.kind==='open'?`sobSup=${_qid(puConflict.supplier)};go('suppliers')`:`editPur(${_qid(puConflict.id)})`}">Open ${esc(puConflict.no)}</button></div>`:''}</div>`:''}
  <div class="card"><div class="g4"><div><label>Type</label><select id="pu_type" onchange="puChange()"><option value="credit" ${p.type=='credit'?'selected':''}>Credit (pay later)</option><option value="cash" ${p.type=='cash'?'selected':''}>Cash (paid now)</option></select></div><div><label>Purchase invoice no. *</label><input id="pu_no" data-ac="pur_no" autocomplete="off" placeholder="Enter supplier invoice no." value="${esc(p.no)}" oninput="puErr='';puConflict=null;"></div><div><label>Date</label><input type=date id="pu_date" value="${p.date}" onchange="puTot()"></div><div><label>VAT %</label><input type=number step=any id="pu_vat" value="${p.vat}" oninput="puTot()"></div></div>
  ${p.lpoId?(()=>{const _lp=db.lpos.find(z=>z.id==p.lpoId);return _lp?`<div style="margin-bottom:10px;padding:8px 10px;background:#eef5ff;border-left:4px solid #16396b;border-radius:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span><b>Linked to LPO ${esc(_lpoNoById(p.lpoId, _lp.no||p.lpoNo||""))}</b> (${esc(_lp.vendor)} &middot; ${esc(_lp.currency||S().currency)})</span><button class="btn s g" onclick="openLpo(${_qid(_lp.id)})">View LPO</button></div>`:""})():""}<div class="g4" style="margin-top:10px"><div style="grid-column:span 3"><label>Supplier</label><input id="pu_sup" autocomplete="off" value="${esc(p.supplier)}" onfocus="supAc(this)" oninput="supAc(this)" onkeydown="return supAcKey(event,this)" onblur="setTimeout(purAcHide,180)"></div><div><label>Currency</label><input id="pu_cur" value="${esc(p.currency||S().currency)}" oninput="puTot()"></div></div>
- <div class="g4" style="margin-top:10px">${p.type=='credit'?`<div><label>Credit period (days)</label><input type=number id="pu_days" value="${p.days}" oninput="puTot()"></div><input type=hidden id="pu_src" value="${esc(p.src)}"><input type=hidden id="pu_cm" value="${esc(p.method)}">`:`<div style="grid-column:span 2"><label>Paid from</label><select id="pu_pf" onchange="pfSet(this.value,'pu_src','pu_cm');$('#pu_chq').style.display=/cheque/i.test(this.value)?'grid':'none';$('#pu_pt_w').style.display=this.value=='Partner'?'block':'none';if($('#pu_ba_w'))$('#pu_ba_w').style.display=(this.value=='Petty cash'||this.value=='Partner')?'none':'block'">${PF.map(x=>`<option value="${x}" ${pfOf(p.src,p.method)==x?'selected':''}>${x=='Partner'?'Partner (personal funds)':x}</option>`).join('')}</select></div><div id="pu_ba_w" style="display:${pfSrc(pfOf(p.src,p.method))=='Bank'?'block':'none'};grid-column:span 2"><label>Company bank account *</label>${_bankAcctSelectHtml('pu_ba',p.bankAcctId||'','',true)}</div><div id="pu_pt_w" style="display:${pfOf(p.src,p.method)=='Partner'?'block':'none'};grid-column:span 2"><label>Partner *</label><select id="pu_pt"><option value="">-- Choose partner --</option>${db.partners.map(pt=>`<option value="${pt.id}" ${pt.id==p.partnerId?'selected':''}>${esc(pt.name)}</option>`).join('')}</select></div><div id="pu_chq" style="display:${/cheque/i.test(pfOf(p.src,p.method))?'grid':'none'};grid-column:span 2;grid-template-columns:1fr 1fr;gap:10px"><div><label>Cheque number</label><input id="pu_cn" data-ac="chq_no" autocomplete="off" value="${esc(p.chqNo||'')}"></div><div><label>Bank name</label><input id="pu_cb" data-ac="chq_bank" autocomplete="off" value="${esc(p.chqBank||'')}"></div></div><input type=hidden id="pu_src" value="${esc(pfSrc(pfOf(p.src,p.method)))}"><input type=hidden id="pu_cm" value="${esc(pfMeth(pfOf(p.src,p.method)))}"><input type=hidden id="pu_days" value="${p.days}">`}<div style="grid-column:span ${p.type=='credit'?3:2}"><label>Description (optional)</label><input id="pu_title" data-ac="pur_title" autocomplete="off" value="${esc(p.title)}"></div></div>${p.type=='cash'?'<div class="sub" style="margin:8px 0 0">A cash purchase is recorded as paid in full on its date. Only Petty cash reduces the petty cash balance. A credit purchase is paid later with Record a payment to a supplier (post-dated cheque, cheque or bank transfer).</div>':''}</div>
+ <div class="g4" style="margin-top:10px">${p.type=='credit'?`<div><label>Credit period (days)</label><input type=number id="pu_days" value="${p.days}" oninput="puTot()"></div><input type=hidden id="pu_src" value="${esc(p.src)}"><input type=hidden id="pu_cm" value="${esc(p.method)}">`:`<div style="grid-column:span 2"><label>Paid from</label><select id="pu_pf" onchange="pfSet(this.value,'pu_src','pu_cm');const _cq=/cheque/i.test(this.value),_trf=this.value==='Bank transfer';if($('#pu_chq'))$('#pu_chq').style.display=_cq?'grid':'none';if($('#pu_tr_w'))$('#pu_tr_w').style.display=_trf?'grid':'none';if($('#pu_pt_w'))$('#pu_pt_w').style.display=this.value=='Partner'?'block':'none';if($('#pu_ba_w'))$('#pu_ba_w').style.display=(this.value=='Petty cash'||this.value=='Partner')?'none':'block';if(_trf&&$('#pu_td')&&!$('#pu_td').value&&$('#pu_date'))$('#pu_td').value=$('#pu_date').value;">${PF.map(x=>`<option value="${x}" ${pfOf(p.src,p.method)==x?'selected':''}>${x=='Partner'?'Partner (personal funds)':x}</option>`).join('')}</select></div><div id="pu_ba_w" style="display:${pfSrc(pfOf(p.src,p.method))=='Bank'?'block':'none'};grid-column:span 2"><label>Company bank account *</label>${_bankAcctSelectHtml('pu_ba',p.bankAcctId||'','',true)}</div><div id="pu_pt_w" style="display:${pfOf(p.src,p.method)=='Partner'?'block':'none'};grid-column:span 2"><label>Partner *</label><select id="pu_pt"><option value="">-- Choose partner --</option>${db.partners.map(pt=>`<option value="${pt.id}" ${pt.id==p.partnerId?'selected':''}>${esc(pt.name)}</option>`).join('')}</select></div><div id="pu_tr_w" style="display:${pfOf(p.src,p.method)==='Bank transfer'?'grid':'none'};grid-column:span 2;grid-template-columns:1fr 1fr;gap:10px;background:#eef5ff;padding:8px;border-radius:6px"><div><label>Transfer date *</label><input type=date id="pu_td" value="${esc(p.transferDate||p.date||todayS())}" oninput="if($('#pu_td_ps'))$('#pu_td_ps').style.display=(this.value&&this.value<SYS_START)?'block':'none'"><div id="pu_td_ps" style="display:${(p.transferDate||p.date||'')<SYS_START?'block':'none'};color:#b45309;font-size:11px;margin-top:2px">Pre-system date (&lt; 01/01/2026): no bank movement created.</div></div><div><label>Transfer reference</label><input id="pu_tref" data-ac="pay_ref" autocomplete="off" placeholder="Optional transfer ref" value="${esc(p.transferRef||'')}"></div></div><div id="pu_chq" style="display:${/cheque/i.test(pfOf(p.src,p.method))?'grid':'none'};grid-column:span 2;grid-template-columns:1fr 1fr 1fr;gap:10px;background:#fff7ed;padding:8px;border-radius:6px"><div><label>Cheque number *</label><input id="pu_cn" data-ac="chq_no" autocomplete="off" value="${esc(p.chqNo||'')}"></div><div><label>Cheque date</label><input type=date id="pu_cd" value="${esc(p.chqDate||p.date||todayS())}"></div><div><label>Bank name</label><input id="pu_cb" data-ac="chq_bank" autocomplete="off" value="${esc(p.chqBank||'')}"></div></div><input type=hidden id="pu_src" value="${esc(pfSrc(pfOf(p.src,p.method)))}"><input type=hidden id="pu_cm" value="${esc(pfMeth(pfOf(p.src,p.method)))}"><input type=hidden id="pu_days" value="${p.days}">`}<div style="grid-column:span ${p.type=='credit'?3:2}"><label>Description (optional)</label><input id="pu_title" data-ac="pur_title" autocomplete="off" value="${esc(p.title)}"></div></div>${p.type=='cash'?'<div class="sub" style="margin:8px 0 0">Cash purchase settles the supplier balance in full. Petty cash posts on invoice date; Bank transfer posts only on its Transfer date; Cheques enter Issued Cheques as <b>Not cleared</b> and post to Bank only when marked Cleared.</div>':''}</div>
  ${ocrBanner()}${imgCard()}
  <div class="card"><b>Lines</b> <span style="color:#6b7a90">&nbsp;Classify each line by category. Categories are editable in Settings.</span> <span style="float:right"><button class="btn s g" onclick="addPL()">+ Line</button></span>${true?`<div style="margin:10px 0 0;padding:8px 10px;background:#f1f6fd;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Warehouse</b><span style="color:#5b6b82">Lines marked as stock are received into this store automatically at the line rate:</span><select id="pu_sl" style="max-width:260px">${skLocs().map(l=>`<option ${(p.sl||skLocs()[0])==l?'selected':''}>${esc(l)}</option>`).join('')}</select><button class="btn s g" onclick="pSync();curPur.items.forEach(x=>{if(!x.sk&&!skNonStock(x))x.sk='new'});puredit($('#main'))">Add all lines to stock</button><label style="display:flex;gap:5px;align-items:center;margin:0"><input type=checkbox id="pu_ns" ${p.noStock?'checked':''} style="width:auto">Never stock (fuel, cylinders, services)</label></div>`:''}
  <table style="margin-top:10px"><tr><th>#</th><th>Description</th><th style="width:160px">Category</th>${'<th style="width:200px">Stock</th>'}<th style="width:70px">Unit</th><th style="width:90px">Qty</th><th style="width:120px">Rate</th><th class=num style="width:120px">Amount</th><th></th></tr>${p.items.map((x,n)=>`<tr><td>${n+1}</td><td><input data-pj="${n}.t" autocomplete="off" value="${esc(x.t)}" onfocus="purAc(this,${n})" oninput="purAc(this,${n})" onkeydown="return purAcKey(event,this,${n})" onblur="setTimeout(purAcHide,180)"></td><td><select data-pj="${n}.c" onfocus="this.dataset.prev=this.value" onchange="addCatOpt(this,${n})">${(cats.includes(x.c)?cats:cats.concat(x.c?[x.c]:[])).map(c=>`<option ${c==x.c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new__">+ Add new category...</option></select></td>${true?`<td><select data-pj="${n}.sk"><option value="">- not stock -</option><option value="new" ${x.sk=='new'?'selected':''}>+ Add to stock (new item)</option>${db.stockItems.map(i=>`<option value="${i.id}" ${x.sk==i.id?'selected':''}>${esc(i.name)} (${esc(i.unit)})</option>`).join('')}</select></td>`:''}<td><input data-pj="${n}.u" value="${esc(x.u)}"></td><td><input type=number step=any data-pj="${n}.q" value="${x.q}" oninput="puTot()"></td><td><input type=number step=any data-pj="${n}.r" value="${x.r}" oninput="this.dataset.acRate='';puTot()"></td><td class=num id="pa${n}">${money(x.q*x.r)}</td><td><span class=rm onclick="rmPL(${n})">&times;</span></td></tr>`).join('')}</table><div style="display:flex;justify-content:flex-end;margin-top:10px"><div style="min-width:300px;text-align:right"><div id="ptot_sub" style="font-size:13.5px;color:#475569"></div><div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:6px 0"><label for="pu_disc" style="margin:0;font-size:13px">Invoice discount (${esc(p.currency||S().currency)})</label><input type="text" inputmode="decimal" id="pu_disc" value="${p.disc!=null&&String(p._discRaw||'')!==''?esc(p._discRaw):(p.disc?esc(String(p.disc)):'0')}" oninput="puTot()" style="width:120px;text-align:right"></div><div id="ptot"></div></div></div></div>
@@ -3766,7 +4002,7 @@ function printPur(id){
  if(!p&&curPur){pSync();const v=_purValidateDisc(curPur,$('#pu_disc')?$('#pu_disc').value:undefined);if(!v.ok){_al(v.err);return}p=curPur;}
  if(!p)return;
  const t=purTot(p),cu=esc(p.currency||S().currency),pd=id!=null?purPaid(p.id):0;
- const _pLpo=p.lpoId?_lpoNoById(p.lpoId,p.lpoNo||''):'';printDoc(`<div class="ttl">Supplier Purchase Invoice</div>${infoTbl([['Purchase invoice no.',p.no||'(Draft)'],...(_pLpo?[['Purchase Order (LPO No.)',_pLpo]]:[]),['Type',p.type=='cash'?'Cash (paid at purchase)':'Credit'],['Date',dstr(p.date)],['Supplier',p.supplier||'-'],['Currency',p.currency||S().currency],...(p.type=='credit'?[['Due date',dstr(purDue(p))]]:[])])}<table class="items" style="margin-top:4mm"><thead><tr class="hh"><th style="width:6%">#</th><th>Description</th><th>Category</th><th style="width:8%">Unit</th><th style="width:9%">Qty</th><th style="width:13%">Unit Rate</th><th style="width:14%">Amount</th></tr></thead><tbody>${(p.items||[]).map((x,n)=>`<tr><td class=c>${n+1}</td><td>${esc(x.t||'')}</td><td>${esc(x.c||'')}</td><td class=c>${esc(x.u||'NOS')}</td><td class=c>${x.q}</td><td class=c>${money(x.r)}</td><td class=c>${money((+x.q||0)*(+x.r||0))}</td></tr>`).join('')}</tbody></table><div class="tbox" style="margin-top:5mm;text-align:right"><div>Subtotal: <b>${money(t.sub)} ${cu}</b></div>${t.disc>0?`<div>Invoice discount: <b>-${money(t.disc)} ${cu}</b></div><div>Discounted subtotal: <b>${money(t.netSub)} ${cu}</b></div>`:''}${+p.vat?`<div>VAT (${+p.vat}%): <b>${money(t.v)} ${cu}</b></div>`:''}<div style="font-size:12pt;margin-top:2px">Total / Net due: <b>${money(t.tot)} ${cu}</b></div>${id!=null&&p.type=='credit'?`<div style="margin-top:2px">Paid: ${money(pd)} ${cu} | Balance due: <b>${money(t.tot-pd)} ${cu}</b></div>`:''}</div>${p.notes?`<div class="annex"><h4>Notes</h4>${esc(p.notes)}</div>`:''}`);
+ const _pLpo=p.lpoId?_lpoNoById(p.lpoId,p.lpoNo||''):'';const _pSp=p.type==='cash'?db.spay.find(x=>String(x.autoFor||'')===String(p.id)):null;const _isCqPur=p.type==='cash'&&/cheque/i.test(p.method||'');const _isTrfPur=p.type==='cash'&&p.src==='Bank'&&!_isCqPur;printDoc(`<div class="ttl">Supplier Purchase Invoice</div>${infoTbl([['Purchase invoice no.',p.no||'(Draft)'],...(_pLpo?[['Purchase Order (LPO No.)',_pLpo]]:[]),['Type',p.type=='cash'?'Cash (paid at purchase)':'Credit'],['Date',dstr(p.date)],...(_isTrfPur?[['Transfer date',dstr(p.transferDate||p.date)],...(p.transferRef?[['Transfer reference',p.transferRef]]:[])]:[]),...(_isCqPur?[['Cheque no.',p.chqNo||'-'],['Cheque date',dstr(p.chqDate||p.date)],['Cheque status',_pSp&&_pSp.bankPostDate?('Cleared '+dstr(_pSp.bankPostDate)):'Not cleared']]:[]),['Supplier',p.supplier||'-'],['Currency',p.currency||S().currency],...(p.type=='credit'?[['Due date',dstr(purDue(p))]]:[])])}<table class="items" style="margin-top:4mm"><thead><tr class="hh"><th style="width:6%">#</th><th>Description</th><th>Category</th><th style="width:8%">Unit</th><th style="width:9%">Qty</th><th style="width:13%">Unit Rate</th><th style="width:14%">Amount</th></tr></thead><tbody>${(p.items||[]).map((x,n)=>`<tr><td class=c>${n+1}</td><td>${esc(x.t||'')}</td><td>${esc(x.c||'')}</td><td class=c>${esc(x.u||'NOS')}</td><td class=c>${x.q}</td><td class=c>${money(x.r)}</td><td class=c>${money((+x.q||0)*(+x.r||0))}</td></tr>`).join('')}</tbody></table><div class="tbox" style="margin-top:5mm;text-align:right"><div>Subtotal: <b>${money(t.sub)} ${cu}</b></div>${t.disc>0?`<div>Invoice discount: <b>-${money(t.disc)} ${cu}</b></div><div>Discounted subtotal: <b>${money(t.netSub)} ${cu}</b></div>`:''}${+p.vat?`<div>VAT (${+p.vat}%): <b>${money(t.v)} ${cu}</b></div>`:''}<div style="font-size:12pt;margin-top:2px">Total / Net due: <b>${money(t.tot)} ${cu}</b></div>${id!=null&&p.type=='credit'?`<div style="margin-top:2px">Paid: ${money(pd)} ${cu} | Balance due: <b>${money(t.tot-pd)} ${cu}</b></div>`:''}</div>${p.notes?`<div class="annex"><h4>Notes</h4>${esc(p.notes)}</div>`:''}`);
 }
 const addPL=()=>{pSync();curPur.items.push({t:'',c:curPur.items.length?curPur.items[curPur.items.length-1].c:getCats()[0],u:'NOS',q:1,r:0});puredit($('#main'))};
 const rmPL=n=>{pSync();curPur.items.splice(n,1);if(!curPur.items.length)curPur.items.push({t:'',c:getCats()[0],u:'NOS',q:1,r:0});puredit($('#main'))};
@@ -3815,8 +4051,32 @@ function savePur(){pSync();const p=curPur;if(!String(p.supplier).trim()){puErr='
  if(_lp){const _otherInv=sum(db.purchases.filter(z=>z.lpoId==_lp.id&&z.id!=p.id),z=>purTot(z).tot),_nt=purTot(p).tot,_lt=lpoTot(_lp);if(_otherInv+_nt>_lt+0.005){if(!_cf('Overbilling warning: linked invoices total ('+money(_otherInv+_nt)+' '+p.currency+') exceeds LPO '+_lp.no+' total ('+money(_lt)+' '+(_lp.currency||S().currency)+'). Save anyway?'))return}p.lpoNo=_lp.no||p.lpoNo||''}
  const _retLpo=p._fromLpo;delete p._fromLpo;delete p._autoNo;
  const _pureNoRename=!!(_oldPur&&_oldPur.no!==p.no&&_oldPur.supplier===p.supplier&&_oldPur.date===p.date&&_oldPur.type===p.type&&_oldPur.src===p.src&&Math.abs((+_oldPur.vat||0)-(+p.vat||0))<1e-6&&Math.abs((+_oldPur.disc||0)-(+p.disc||0))<1e-6&&(_oldPur.sl||'')===(p.sl||'')&&JSON.stringify((_oldPur.items||[]).map(z=>({t:z.t,c:z.c,sk:z.sk,u:z.u,q:+z.q,r:+z.r})))===JSON.stringify((p.items||[]).map(z=>({t:z.t,c:z.c,sk:z.sk,u:z.u,q:+z.q,r:+z.r}))));
+ const _oldSpay=_oldPur?db.spay.find(x=>String(x.autoFor||'')===String(p.id)):null;
  if(!_pureNoRename){
-  if(p.type=='cash'&&p.src=='Partner'){const _pt=db.partners.find(z=>z.id==+p.partnerId);if(!_pt){puErr='Select the partner who paid this cash purchase.';_al(puErr);puredit($('#main'));return}p.partnerId=_pt.id;p.partnerName=_pt.name;delete p.bankAcctId;}else if(p.type=='cash'&&p.src=='Bank'){const _br=_resolveBankAcct(p.bankAcctId,'cash purchase',!!(_oldPur&&_oldPur.bankAcctId));if(!_br.ok){puErr=_br.err;_al(_br.err);puredit($('#main'));return}p.bankAcctId=_br.id;if(/cheque/i.test(p.method||'')&&!String(p.chqBank||'').trim())p.chqBank=_bankAcctBankOnly(_br.id,'');}else{delete p.bankAcctId;}
+  if(p.type=='cash'&&p.src=='Partner'){const _pt=db.partners.find(z=>z.id==+p.partnerId);if(!_pt){puErr='Select the partner who paid this cash purchase.';_al(puErr);puredit($('#main'));return}p.partnerId=_pt.id;p.partnerName=_pt.name;delete p.bankAcctId;}else if(p.type=='cash'&&p.src=='Bank'){
+   const _br=_resolveBankAcct(p.bankAcctId,'cash purchase',!!(_oldPur&&_oldPur.bankAcctId));if(!_br.ok){puErr=_br.err;_al(_br.err);puredit($('#main'));return}
+   p.bankAcctId=_br.id;
+   if(/cheque/i.test(p.method||'')){
+    p.chqNo=String(p.chqNo||'').trim();
+    if(!p.chqNo){puErr='Enter the cheque number before saving a cheque purchase.';_al(puErr);puredit($('#main'));return}
+    p.chqDate=String(p.chqDate||p.date||'').trim();
+    if(!_isIsoDate(p.chqDate)){puErr='Enter a valid Cheque date (YYYY-MM-DD).';_al(puErr);puredit($('#main'));return}
+    if(!String(p.chqBank||'').trim())p.chqBank=_bankAcctBankOnly(_br.id,'');
+   }else{
+    p.transferDate=String(p.transferDate||'').trim();
+    if(!_isIsoDate(p.transferDate)){puErr='Enter a valid Transfer date (YYYY-MM-DD) for bank transfer purchase.';_al(puErr);puredit($('#main'));return}
+    p.transferRef=String(p.transferRef||'').trim();
+   }
+  }else{delete p.bankAcctId;}
+  if(_oldSpay){
+   const _oldIsCq=/cheque/i.test(_oldSpay.method||''),_newIsCq=p.type=='cash'&&p.src=='Bank'&&/cheque/i.test(p.method||'');
+   const _newPayDt=p.type=='cash'?(p.src=='Bank'?(_newIsCq?p.chqDate:p.transferDate):p.date):'';
+   const _payTouched=(p.type!==_oldPur.type)||(p.src!==_oldSpay.src)||(p.method!==_oldSpay.method)||Math.abs(_r2(purTot(p).tot)-(+_oldSpay.amount||0))>0.005||(_newPayDt!==(_oldIsCq?(_oldSpay.chqDate||_oldSpay.date):(_oldSpay.transferDate||_oldSpay.date)))||(String(p.bankAcctId||'')!==String(_oldSpay.bankAcctId||''));
+   if(_payTouched){
+    const _lk=_oldIsCq?_checkChqPostingLock(_oldSpay,''):(_oldSpay.src==='Bank'?_spCheckTransferDateLock(_oldSpay,_newPayDt):'');
+    if(_lk){puErr='Cannot modify payment details: '+_lk;_al(puErr);puredit($('#main'));return}
+   }
+  }
  }
  const _rm=p._rm||[],_ocrSnap=p._ocr;delete p._rm;delete p._ocr;delete p._scan;delete p._discRaw;
  const _purRes=_commitWithAudit(()=>{
@@ -3832,8 +4092,40 @@ function savePur(){pSync();const p=curPur;if(!String(p.supplier).trim()){puErr='
    db.partnerTx.forEach(ptx=>{if(ptx&&String(ptx.autoPurId||'')===String(p.id)){if(String(ptx.ref||'')===String(_oldPur.no||''))ptx.ref=p.no;if(String(ptx.desc||'').includes('('+_oldPur.no+')'))ptx.desc=ptx.desc.replace('('+_oldPur.no+')','('+p.no+')');}});
   }
   if(!_pureNoRename){
-   db.spay=db.spay.filter(x=>x.autoFor!=p.id);db.partnerTx=db.partnerTx.filter(z=>z.autoPurId!=p.id);
-   if(p.type=='cash'){const _spId=_pcTs();const _pt=(p.src=='Partner')?db.partners.find(z=>z.id==+p.partnerId):null;db.spay.push({id:_spId,purchaseId:p.id,...(p.lpoId?{lpoId:p.lpoId,lpoNo:p.lpoNo||''}:{}),supplier:p.supplier,date:p.date,amount:purTot(p).tot,src:p.src||'Company',...(p.src=='Bank'&&p.bankAcctId?{bankAcctId:p.bankAcctId}:{}),method:p.method||'Cash',...(_pt?{partnerId:_pt.id,partnerName:_pt.name}:{}),ref:'Cash purchase '+p.no,autoFor:p.id,...(/cheque/i.test(p.method||'')?{chqNo:p.chqNo||'',chqBank:p.chqBank||_bankAcctBankOnly(p.bankAcctId,''),chqDate:p.date}:{})});if(_pt){const _tot=_r2(purTot(p).tot);db.partnerTx.push({id:_pcTs(),partnerId:_pt.id,date:p.date,kind:'spay_paid',dr:0,cr:_tot,amount:_tot,acct:'',method:'Personal funds',ref:p.no||'',desc:'Cash purchase paid: '+p.supplier+(p.no?' ('+p.no+')':''),spayId:_spId,purchaseId:p.id,autoPurId:p.id})}}
+   db.partnerTx=db.partnerTx.filter(z=>z.autoPurId!=p.id);
+   if(p.type=='cash'){
+    const _pt=(p.src=='Partner')?db.partners.find(z=>z.id==+p.partnerId):null;
+    const _isCq=/cheque/i.test(p.method||''),_isTrf=p.src=='Bank'&&!_isCq;
+    const _effD=_isTrf?p.transferDate:(_isCq?p.chqDate:p.date);
+    const _ref=_isTrf&&p.transferRef?p.transferRef:('Cash purchase '+p.no);
+    const _tot=_r2(purTot(p).tot);
+    if(_oldSpay){
+     const _wasCq=/cheque/i.test(_oldSpay.method||'');
+     Object.assign(_oldSpay,{purchaseId:p.id,supplier:p.supplier,date:_effD,invoiceDate:p.date,amount:_tot,src:p.src||'Company',method:p.method||'Cash',ref:_ref});
+     if(p.lpoId){_oldSpay.lpoId=p.lpoId;_oldSpay.lpoNo=p.lpoNo||'';}else{delete _oldSpay.lpoId;delete _oldSpay.lpoNo;}
+     if(p.src=='Bank'&&p.bankAcctId)_oldSpay.bankAcctId=p.bankAcctId;else delete _oldSpay.bankAcctId;
+     if(_pt){_oldSpay.partnerId=_pt.id;_oldSpay.partnerName=_pt.name;}else{delete _oldSpay.partnerId;delete _oldSpay.partnerName;}
+     if(_isTrf){
+      _oldSpay.transferDate=p.transferDate;_oldSpay.preSystem=p.transferDate<SYS_START;
+      if(_oldSpay.matchedBankTxId){const _bt=db.bankTx.find(z=>String(z.id)===String(_oldSpay.matchedBankTxId));if(_bt)_bt.date=p.transferDate;}
+      delete _oldSpay.chqNo;delete _oldSpay.chqBank;delete _oldSpay.chqDate;delete _oldSpay.postReq;delete _oldSpay.bankPostDate;delete _oldSpay.postLocked;
+     }else if(_isCq){
+      _oldSpay.chqNo=p.chqNo||'',_oldSpay.chqBank=p.chqBank||_bankAcctBankOnly(p.bankAcctId,''),_oldSpay.chqDate=_effD;
+      delete _oldSpay.transferDate;
+      if(!_wasCq){_oldSpay.postReq=1;_oldSpay.bankPostDate='';delete _oldSpay.postLocked;}
+      _oldSpay.preSystem=_oldSpay.bankPostDate?(_oldSpay.bankPostDate<SYS_START):(_effD<SYS_START);
+     }else{
+      delete _oldSpay.transferDate;delete _oldSpay.chqNo;delete _oldSpay.chqBank;delete _oldSpay.chqDate;delete _oldSpay.postReq;delete _oldSpay.bankPostDate;delete _oldSpay.postLocked;_oldSpay.preSystem=false;
+     }
+    }else{
+     const _spId=_pcTs();
+     db.spay.push({id:_spId,purchaseId:p.id,...(p.lpoId?{lpoId:p.lpoId,lpoNo:p.lpoNo||''}:{}),supplier:p.supplier,date:_effD,invoiceDate:p.date,amount:_tot,src:p.src||'Company',...(p.src=='Bank'&&p.bankAcctId?{bankAcctId:p.bankAcctId}:{}),method:p.method||'Cash',...(_pt?{partnerId:_pt.id,partnerName:_pt.name}:{}),ref:_ref,autoFor:p.id,...(_isTrf?{transferDate:p.transferDate,preSystem:p.transferDate<SYS_START}:{}),...(_isCq?{chqNo:p.chqNo||'',chqBank:p.chqBank||_bankAcctBankOnly(p.bankAcctId,''),chqDate:_effD,postReq:1,preSystem:_effD<SYS_START}:{})});
+    }
+    const _curSp=db.spay.find(x=>String(x.autoFor||'')===String(p.id));
+    if(_pt&&_curSp){db.partnerTx.push({id:_pcTs(),partnerId:_pt.id,date:p.date,kind:'spay_paid',dr:0,cr:_tot,amount:_tot,acct:'',method:'Personal funds',ref:p.no||'',desc:'Cash purchase paid: '+p.supplier+(p.no?' ('+p.no+')':''),spayId:_curSp.id,purchaseId:p.id,autoPurId:p.id})}
+   }else{
+    db.spay=db.spay.filter(x=>x.autoFor!=p.id);
+   }
   }
   if(!db.suppliers.some(s=>cname(s.name)==cname(p.supplier)))db.suppliers.push({id:_pcTs(),name:p.supplier,phone:'',email:'',addr:'',note:''});
   return true;
