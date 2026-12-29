@@ -2624,7 +2624,7 @@ ${recvCard()}${issuedCard()}${(()=>{
   if(normQ&&!((r.desc+' '+r.ref+' '+r.d+' '+r.acctLabel).toLowerCase().includes(normQ)))return false;
   return true;
  });
- if(bkDateSort==='desc')vis=vis.slice().sort((a,c)=>(_bkDateMs(c.d)-_bkDateMs(a.d))||(a._stmtIdx-c._stmtIdx));
+ if(bkDateSort==='desc')vis=vis.slice().sort((a,c)=>(_bkDateMs(c.d)-_bkDateMs(a.d))||(c._stmtIdx-a._stmtIdx));
  else if(bkDateSort==='asc')vis=vis.slice().sort((a,c)=>(_bkDateMs(a.d)-_bkDateMs(c.d))||(a._stmtIdx-c._stmtIdx));
  else if(bkSortMode==='amt_desc')vis=vis.slice().sort((a,c)=>((c.inn+c.out)-(a.inn+a.out))||(a._stmtIdx-c._stmtIdx));
  const _pg=_pgSlice(vis,bkPage);bkPage=_pg.page;
@@ -2643,12 +2643,15 @@ ${recvCard()}${issuedCard()}${(()=>{
   if(r.canOrder){
    const g=grpMap[_bankDayKey(r)]||[];
    const gPos=g.findIndex(z=>z.uid===r.uid);
-   const prevOk=fullGrpOk&&g.length>1&&gPos>0&&g[gPos-1].canOrder;
-   const nextOk=fullGrpOk&&g.length>1&&gPos>=0&&gPos<g.length-1&&g[gPos+1].canOrder;
+   const isDescVis=(bkDateSort==='desc');
+   const upDir=isDescVis?1:-1,dnDir=isDescVis?-1:1;
+   const upPos=gPos+upDir,dnPos=gPos+dnDir;
+   const upOk=fullGrpOk&&g.length>1&&gPos>=0&&upPos>=0&&upPos<g.length&&g[upPos].canOrder;
+   const dnOk=fullGrpOk&&g.length>1&&gPos>=0&&dnPos>=0&&dnPos<g.length&&g[dnPos].canOrder;
    if(g.length>1){
-    const prevUid=prevOk?g[gPos-1].uid:'',nextUid=nextOk?g[gPos+1].uid:'';
+    const upUid=upOk?g[upPos].uid:'',dnUid=dnOk?g[dnPos].uid:'';
     const dAcct=String(r.acctId||'')||'_';
-    ordHtml=`<button type=button class="btn s g bk_mv_up" data-uid="${esc(r.uid)}" ${prevOk?'':'disabled'} title="${fullGrpOk?'Move earlier on same posting day':'Clear search/sort to reorder'}" onclick="_bankMoveRow(${_qid(r.uid)},-1,${_qid(dAcct)},${_qid(r.d)},${_qid(prevUid)})">&#9650;</button><button type=button class="btn s g bk_mv_dn" data-uid="${esc(r.uid)}" ${nextOk?'':'disabled'} title="${fullGrpOk?'Move later on same posting day':'Clear search/sort to reorder'}" onclick="_bankMoveRow(${_qid(r.uid)},1,${_qid(dAcct)},${_qid(r.d)},${_qid(nextUid)})">&#9660;</button> `;
+    ordHtml=`<button type=button class="btn s g bk_mv_up" data-uid="${esc(r.uid)}" ${upOk?'':'disabled'} title="${fullGrpOk?'Move row up on same posting day':'Clear search/sort to reorder'}" onclick="_bankMoveRow(${_qid(r.uid)},${upDir},${_qid(dAcct)},${_qid(r.d)},${_qid(upUid)})">&#9650;</button><button type=button class="btn s g bk_mv_dn" data-uid="${esc(r.uid)}" ${dnOk?'':'disabled'} title="${fullGrpOk?'Move row down on same posting day':'Clear search/sort to reorder'}" onclick="_bankMoveRow(${_qid(r.uid)},${dnDir},${_qid(dAcct)},${_qid(r.d)},${_qid(dnUid)})">&#9660;</button> `;
    }
   }
   const acctBadge=r.unassigned?` <span class="st Sent">Unassigned</span>`:(L.isGrouped?` <small style="color:#16396b">[${esc(r.acctLabel)}]</small>`:'');
@@ -6101,7 +6104,7 @@ function unlock(){if($('#pin').value==S().pin){$('#lock').style.display='none';d
 document.addEventListener('click',e=>{if(document.body.classList.contains('menu')&&!e.target.closest('#side')&&!e.target.closest('#mbar'))document.body.classList.remove('menu')});
 window.addEventListener('error',ev=>{try{const errObj=(ev&&ev.error)?ev.error:new Error((ev&&ev.message)||'Unhandled error');_errReport(errObj,'window.onerror');if(!document.getElementById('main')?.innerHTML.trim()){const m=document.getElementById('main');if(m)m.innerHTML='<div class="card" style="border-left:4px solid #c0392b;background:#fff5f5"><h2 style="color:#c0392b;margin-top:0">Startup Error</h2><pre style="white-space:pre-wrap;font-size:12px">'+esc(ev&&ev.error&&ev.error.stack||ev.message||'Unknown error')+'</pre></div>'}}catch(_){}});
 window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;const errObj=r instanceof Error?r:new Error(typeof r==='string'?r:(r&&r.message?r.message:JSON.stringify(r||'Unhandled promise rejection')));_errReport(errObj,'unhandledrejection')}catch(_){}});
-var _v41Ready=true,_v42Ready=true;try{if(_otMig26().chg)save();if(!db.settings.bankBalRepairV1){const _rep0=_repairBankRunningBalances();db.settings.bankBalRepairV1=1;db.settings.bankBalRepairReport=_rep0;save();}}catch(_){}$('#sblogo').src=LOGO_WHITE;$('#lklogo').src=LOGO_WHITE;if(S().pin)lockApp();
+var _v41Ready=true,_v42Ready=true;try{if(_otMig26().chg)save();if(!db.settings.bankBalRepairV1||!db.settings.bankBalRepairV2){const _rep0=_repairBankRunningBalances();db.settings.bankBalRepairV1=1;db.settings.bankBalRepairV2=1;db.settings.bankBalRepairReport=_rep0;save();}}catch(_){}$('#sblogo').src=LOGO_WHITE;$('#lklogo').src=LOGO_WHITE;if(S().pin)lockApp();
 try{go('home');}catch(e){_bootErr=(_bootErr?_bootErr+'\n\n':'')+'Startup render error: '+(e&&e.stack?e.stack:e);console.error(e)}
 if(_bootErr){const _m=$('#main');if(_m)_m.innerHTML='<div class="card" style="border-left:4px solid #c0392b;background:#fff5f5"><h2 style="color:#c0392b;margin-top:0">Startup Diagnostic</h2><p>An unexpected error occurred on startup. Your saved data is safe.</p><pre style="white-space:pre-wrap;font-size:12px;background:#fff;padding:10px;border:1px solid #e5b7b7;border-radius:6px">'+esc(_bootErr)+'</pre><button class="btn o" onclick="exp()">Backup Raw Data Now</button></div>';}
 </script><script id="imgmod">/* ===== invoice images + unified Electron/offline self-learning row-by-row OCR ===== */
