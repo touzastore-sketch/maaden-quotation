@@ -436,6 +436,28 @@ const wsvg=`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="960" vie
 let ps=document.getElementById('pagestyle');if(!ps){ps=document.createElement('style');ps.id='pagestyle';document.head.appendChild(ps)}
 ps.textContent=`@media print{@page{size:A4;margin:37mm 0 33mm 0;@top-center{content:"";width:210mm;height:37mm;background:${U(ART_HEAD(logoW))} no-repeat 0 0/210mm 35mm}@bottom-center{content:"Page | " counter(page) " of " counter(pages);width:210mm;height:31mm;background:${U(ART_FOOT(s))} no-repeat 0 bottom/210mm 30.5mm;font:bold 9pt Arial,sans-serif;color:#1b4a8a;text-align:right;vertical-align:top;padding:0.5mm 14mm 0 0;box-sizing:border-box}}}`;
 const _t=document.querySelector('#print .ttl');_prPdf((opts&&opts.fileName)?opts.fileName:(_t?_t.textContent.trim():'Maaden-Document'))}
+const SYS_START='2026-01-01';
+const todayS=()=>new Date().toISOString().slice(0,10);
+const _r2=n=>Math.round((+n||0)*100)/100;
+const okC=x=>!x.cst&&!x.voided;
+const cname=c=>String(c||'').trim().toLowerCase();
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const monthEnd=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7),0);return m+'-'+String(d.getDate()).padStart(2,'0')};
+const _wSortSalHist=w=>{if(!w||!Array.isArray(w.salHist)||!w.salHist.length)return[];return w.salHist.filter(Boolean).slice().sort((a,b)=>{const ab=(a.kind==='Baseline'||!_isIsoDate(a.effDate))?0:1,bb=(b.kind==='Baseline'||!_isIsoDate(b.effDate))?0:1;if(ab!==bb)return ab-bb;if((a.effDate||'')<(b.effDate||''))return -1;if((a.effDate||'')>(b.effDate||''))return 1;return(+a.id||0)-(+b.id||0);})};
+const payRec=(wid,m)=>db.payroll.find(p=>p.workerId==wid&&p.month==m)||{};
+let _actBusy=false,_actUndoPrev=null,_actFilter='All',_actQ='';
+const _actUser=()=>((S().sigName||'').trim()||(S().pin?'Operator (PIN)':'Local User'));
+const _isPeriodClosed=d=>!!(S().closedBefore&&_isIsoDate(S().closedBefore)&&d&&String(d)<=String(S().closedBefore));
+const _ACT_CODE_FIELDS=new Set(['no','ref','chqNo','quoteRef','phone','qid','passport','acctNo','lpoNo','code','projectRef','currency']);
+const _ACT_DATE_FIELDS=new Set(['date','transferDate','paymentDate','bankPostDate','bankPostingDate','chqDate','dueDate','deliveryDate','startDate','endDate','dateFrom','dateTo','leaveFrom','openDuesDate','ppExp','qidExp','paidDate','effDate','cutoffDate','invoiceDate','cstDate']);
+const _ACT_ZERO_NUM_FIELDS=new Set(['disc','vat','adv','ret','otMonthHrs','bonus','deduct','food','transport','housing','resid','leaveOpen','openDues','secRate','advanceApplied']);
+const purTot=p=>{const items=(p&&p.items)||[];const sub=_r2(items.reduce((a,x)=>a+(+x.q||0)*(+x.r||0),0));const dr=(p&&Number.isFinite(+p.disc)&&+p.disc>0)?_r2(Math.min(sub,+p.disc)):0;const netSub=_r2(Math.max(0,sub-dr));const v=_r2(netSub*(+(p&&p.vat)||0)/100);return{sub,disc:dr,netSub,v,tot:_r2(netSub+v)}};
+const _spIsVendorAdv=x=>!!(x&&!x.autoFor&&!(+(x.purchaseId))&&(x.isVendorAdv||(x.lpoId&&/advance/i.test(x.ref||''))));
+const _spAdvOrderCmp=(a,b)=>{const da=String(a.date||''),db_=String(b.date||'');if(da!==db_)return da<db_?-1:1;return(Number(a.id)||0)-(Number(b.id)||0);};
+const _spAllocOn=(x,pid)=>(x.purchaseId==pid)?(+x.amount||0):(Array.isArray(x.allocs)?x.allocs.filter(a=>a&&a.kind!=='open'&&a.purchaseId==pid).reduce((s,a)=>s+(+a.amount||0),0):0);
+const _spAllocatedTot=x=>x.purchaseId?(+x.amount||0):(Array.isArray(x.allocs)?x.allocs.reduce((s,a)=>s+(+a.amount||0),0):0);
+const _spUnalloc=x=>(okC(x)&&!(+x.purchaseId))?Math.max(0,_r2((+x.amount||0)-_spAllocatedTot(x))):0;
+const purPaid=id=>db.spay.filter(x=>okC(x)).reduce((a,x)=>a+_spAllocOn(x,id),0);
 const CATS=['Materials','Labour','Subcontract','Transport','Equipment & tools','Manufacturing Consumables','Small Tools & Supplies','Consumables & Welding','Hardware & Fasteners','Paint & Coating','Fuel','Maintenance & Repair','Safety & PPE','Rent','Utilities','Services','Site expenses','Office','Other'];
 function ensure(){const _cn=c=>String(c||'').trim().toLowerCase();db.clients=db.clients||[];db.quotes=db.quotes||[];db.ocrLearn=db.ocrLearn||{suppliers:{},items:{},fixes:{}};db.ocrLearn.suppliers=db.ocrLearn.suppliers||{};db.ocrLearn.items=db.ocrLearn.items||{};db.ocrLearn.fixes=db.ocrLearn.fixes||{};if(!Array.isArray(db.purCatalog)){db.purCatalog=[];if(Array.isArray(db.purchases)&&db.purchases.length&&typeof _purRegItems=='function')db.purchases.forEach(p=>_purRegItems(p.items,false))}if(!db.acHist||typeof db.acHist!='object'){db.acHist={};if(typeof _acSeedFromDb=='function')_acSeedFromDb()}if(!Array.isArray(db.catalog)||!db.catalog.length)db.catalog=CAT0.map(c=>JSON.parse(JSON.stringify(c)));if(!db.settings.pinDefV1){if(!db.settings.pin)db.settings.pin='Maaden123@';db.settings.pinDefV1=1;}if(!db.settings.catalogV3){if(db.catalog.length<=20)db.catalog=CAT0.map(c=>JSON.parse(JSON.stringify(c)));db.settings.catalogV3=1;}if(!db.settings.catsV3){const _rawC=db.settings.cats,_cur=(_rawC==null||_rawC==='')?CATS.slice():(Array.isArray(_rawC)?_rawC:String(_rawC).split('\n')).map(x=>String(x).trim()).filter(Boolean);const _eq=_cur.findIndex(c=>_cn(c)==_cn('Equipment & tools'));let _pos=_eq>=0?_eq+1:_cur.length;['Manufacturing Consumables','Small Tools & Supplies'].forEach(n=>{if(!_cur.some(c=>_cn(c)==_cn(n))){_cur.splice(_pos,0,n);_pos++}});db.settings.cats=_cur.join('\n');db.settings.catsV3=1;}db.bank=db.bank||{name:'Company bank account',opening:0,date:''};db.bankTx=db.bankTx||[];db.petty=(db.petty&&typeof db.petty=='object')?db.petty:{id:'main',name:'Main petty cash',opening:0,date:'',openAudit:[],beforeOpenIds:[]};if(!db.petty.id)db.petty.id='main';if(!db.petty.name)db.petty.name='Main petty cash';db.petty.opening=+db.petty.opening||0;db.petty.date=db.petty.date||'';if(!Array.isArray(db.petty.openAudit))db.petty.openAudit=[];if(!Array.isArray(db.petty.beforeOpenIds))db.petty.beforeOpenIds=[];db.bankAccounts=Array.isArray(db.bankAccounts)?db.bankAccounts:[];if(!db.bankAccounts.length){db.bankAccounts.push({id:1,name:db.bank.name||'Company bank account',bankName:db.bank.bankName||'Company Bank',acctNo:db.bank.acctNo||'',opening:+db.bank.opening||0,date:db.bank.date||'',currency:'',active:true,isPrimary:true})}
 db.bankAccounts.forEach(a=>{if(!a||typeof a!='object')return;a.opening=+a.opening||0;a.date=a.date||'';a.currency=a.currency||'';if(a.isPrimary&&!a._acctOpenCustom){if(a.opening===0&&(+db.bank.opening||0)!==0)a.opening=+db.bank.opening||0;if(!a.date&&db.bank.date)a.date=db.bank.date;}});db.rentContracts=db.rentContracts||[];db.duesPays=db.duesPays||[];db.supOpenBills=db.supOpenBills||[];db.partners=db.partners||[];db.partnerTx=db.partnerTx||[];db.pettyCounts=db.pettyCounts||[];db.projects=db.projects||[];db.invoices=db.invoices||[];db.payments=db.payments||[];db.expenses=db.expenses||[];db.suppliers=db.suppliers||[];db.workers=db.workers||[];db.overtime=db.overtime||[];db.leave=db.leave||[];[['leaveW1',3],['leaveW2',4],['leaveTier',5],['wkDays',7],['gratW',3],['gratMin',1],['mDays',30]].forEach(([k,v])=>{if(db.settings[k]==null||db.settings[k]==='')db.settings[k]=v});db.payroll=db.payroll||[];db.ichqs=db.ichqs||[];if(!Array.isArray(db.settings.chqPurps)||!db.settings.chqPurps.length)db.settings.chqPurps=['Guarantee','Purchase','Rent','Other'];if(!db.settings.otMultV2){if(!db.settings.otMult||+db.settings.otMult===1.25)db.settings.otMult=1;db.settings.otMultV2=1;}db.settings.otMult=db.settings.otMult||1;db.settings.otHrs=db.settings.otHrs||8;db.settings.penMax=db.settings.penMax||5;db.settings.absMax=db.settings.absMax||7;db.settings.yDays=db.settings.yDays||365;db.settings.absDiv=db.settings.absDiv||26;db.settings.divByMonth=db.settings.divByMonth||{};if(db.settings.skCost==null)db.settings.skCost='fifo';if(db.settings.skNo==null)db.settings.skNo='Fuel\nLabour\nSubcontract\nTransport\nSite expenses\nOffice\nPetrol\nDiesel\nGas\nCylinder\nOxygen\nAcetylene\nArgon\nCO2\nDelivery\nFreight\nShipping\nLabor\nSubcontractor\nRent\nHire\nHired\nElectricity\nWater bill\nPhone\nMobile\nInternet\nMaintenance\nRepair\nServicing\nFood\nMeals\nAccommodation\nCamp\nVisa\nLicence\nLicense\nPermit\nMunicipality\nFees\nFee\nGovernment';db.stockItems=db.stockItems||[];db.stockMoves=db.stockMoves||[];db.stockLocs=db.stockLocs||[];if(db.stockLocs.length==0&&db.stockMoves.length==0)db.stockLocs=[];db.purchases=db.purchases||[];db.spay=db.spay||[];['quotes','projects','invoices','payments','purchases','spay','expenses','suppliers','workers','overtime','leave','payroll','ichqs','bankTx','stockItems','stockMoves','clients','lpos','lpoCatalog','partners','partnerTx','pettyCounts','bankAccounts','rentContracts','duesPays','supOpenBills','activityLog'].forEach(k=>{db[k]=Array.isArray(db[k])?db[k].filter(x=>x&&typeof x=='object'):[]});
@@ -459,9 +481,7 @@ db.duesPays.forEach(p=>{if(!p||typeof p!='object')return;if(p.preSystem===undefi
 if(!db.settings.discFixV1){db.projects.forEach(pr=>{const da=pr&&pr.disc?Math.max(0,+pr.disc.amount||0):0;if(da>0){const L=db.invoices.filter(x=>x&&x.projectId==pr.id&&(x.type=='retrel'||(x.final&&x.type!='proforma'&&x.type!='retrel'&&!x.isStandaloneAdv))).sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id);const li=L[L.length-1];if(li&&!li.discFrozen&&li.discAmt==null){li.discAmt=da;li.discLegacy=true}}});db.settings.discFixV1=1;_chg=true;}db.workers.forEach(w=>{if(!w||typeof w!='object')return;if(!w.workerType)w.workerType='Company';if(!Array.isArray(w.secondments))w.secondments=[];else w.secondments=w.secondments.filter(Boolean);if(Array.isArray(w.salHist))w.salHist=w.salHist.filter(Boolean);if(!w.allowPlainV1){const _tod=new Date().toISOString().slice(0,10);if(w.transport==null){let tr=0;if(Array.isArray(w.contracts)&&w.contracts.length){const act=w.contracts.filter(c=>c&&c.effDate&&/^\d{4}-\d{2}-\d{2}$/.test(c.effDate)&&c.effDate<=_tod).sort((a,b)=>a.effDate<b.effDate?-1:a.effDate>b.effDate?1:(+a.id||0)-(+b.id||0));const lat=act.length?act[act.length-1]:null;tr=lat?(lat.trEn?Math.round(Math.max(0,+lat.trAmt||0)*100)/100:0):0;}else{tr=w.trEn?Math.round(Math.max(0,+w.trAmt||0)*100)/100:0;}w.transport=tr;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;}if(w.housing==null){w.housing=w.hsEn?Math.round(Math.max(0,+w.hsAmt||0)*100)/100:0;}else{w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}w.allowPlainV1=1;_chg=true;}else{w.transport=Math.round(Math.max(0,+w.transport||0)*100)/100;w.housing=Math.round(Math.max(0,+w.housing||0)*100)/100;}});db.settings=db.settings||{};db.settings.uiCollapse=db.settings.uiCollapse||{};if(db.settings.docExpWin==null||db.settings.docExpWin===''){db.settings.docExpWin=90;_chg=true;}else{const _dw=+db.settings.docExpWin;const _dwFix=(Number.isFinite(_dw)&&_dw>=0)?Math.floor(_dw):90;if(db.settings.docExpWin!==_dwFix){db.settings.docExpWin=_dwFix;_chg=true;}}if(typeof _ensureVendorAdvDefaults==='function'&&_ensureVendorAdvDefaults())_chg=true;if(typeof _lpoEnsureAll==='function'&&_lpoEnsureAll())_chg=true;if(typeof _v41Ready!=='undefined'&&_v41Ready&&typeof _otMig26==='function'){const _mr=_otMig26();if(_mr.chg)_chg=true;}if(_chg)try{save()}catch(e){}}
 let _bootErr='';
 try{ensure();}catch(e){_bootErr='Startup data error: '+(e&&e.stack?e.stack:e);console.error(e)}
-const todayS=()=>new Date().toISOString().slice(0,10);
 /* ---- Activity Log, Atomic Audit Commit & Safe Undo ---- */
-let _actBusy=false,_actUndoPrev=null,_actFilter='All',_actQ='';
 const PAGE_SIZE=50;
 const _cmpInvNo=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
 let bkPage=1,bkFrom='',bkTo='',chPage=1,chQ='',chFrom='',chTo='';
@@ -547,8 +567,6 @@ function _pgBar(pg,setFnExpr){
 }
 let costF='All',costCatF='All';
 let spActId=0,spActMode='',spActPrev=null,spActBakOk=false;
-const _actUser=()=>((S().sigName||'').trim()||(S().pin?'Operator (PIN)':'Local User'));
-const _isPeriodClosed=d=>!!(S().closedBefore&&_isIsoDate(S().closedBefore)&&d&&String(d)<=String(S().closedBefore));
 function _syncWorkerLastReturn(w){
  if(!w||typeof w!='object')return false;
  const rets=(db.leave||[]).filter(l=>l&&String(l.workerId)===String(w.id)&&_isIsoDate(l.ret2)).map(l=>l.ret2).sort();
@@ -707,9 +725,6 @@ async function _runPurPayMigrationWithBackup(){
  if(typeof render==='function')render();
  return lastPurPayMigReport;
 }
-const _ACT_CODE_FIELDS=new Set(['no','ref','chqNo','quoteRef','phone','qid','passport','acctNo','lpoNo','code','projectRef','currency']);
-const _ACT_DATE_FIELDS=new Set(['date','transferDate','paymentDate','bankPostDate','bankPostingDate','chqDate','dueDate','deliveryDate','startDate','endDate','dateFrom','dateTo','leaveFrom','openDuesDate','ppExp','qidExp','paidDate','effDate','cutoffDate','invoiceDate','cstDate']);
-const _ACT_ZERO_NUM_FIELDS=new Set(['disc','vat','adv','ret','otMonthHrs','bonus','deduct','food','transport','housing','resid','leaveOpen','openDues','secRate','advanceApplied']);
 function _actParseIsoDate(v){
  const s=String(v==null?'':v).trim();if(!s)return'';
  let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/);
@@ -1152,7 +1167,6 @@ function activity(m){
 }
 const invTot=i=>i.type=='proforma'?{sub:0,v:0,gross:0,ret:0,adv:0,cn:0,tot:0}:invTotRaw(i);
 const invTotRaw=i=>{const own=!_invM;if(own){_invM=new Map();_invM1=new Map()}const M=penOff?_invM1:_invM;if(M.has(i))return M.get(i);try{const _r=_invRaw0(i);M.set(i,_r);return _r}finally{if(own){_invM=null;_invM1=null}}};
-const _r2=n=>Math.round((+n||0)*100)/100;
 const _isDraftInv=i=>!!(i&&i.type!='proforma'&&(!db.invoices.some(x=>x.id==i.id)||i.status=='Draft'||i.isDraft));
 const _frozenDiscOf=i=>(i&&i.discFrozen&&i.discApplied!=null)?+i.discApplied||0:(i&&i.discLegacy&&i.discAmt!=null?+i.discAmt||0:0);
 const _frozenDiscRelOf=i=>(i&&i.discFrozen&&i.discRelApplied!=null)?+i.discRelApplied||0:(i&&i.discLegacy&&i.discRel!=null?+i.discRel||0:0);
@@ -1293,7 +1307,6 @@ function claimsHist(p){const L=db.invoices.filter(i=>i.projectId==p.id&&isClaim(
  const ap=advPart(p.id),opB=opn(p).billed;const rows=L.map((i,n)=>{const t=invTot(i),relTot=t.rel+(t.discRel||0);cum+=t.sub;return`<tr><td>${n+1}</td><td>${esc(i.no)}${i.status=='Draft'?' <span class="st">Draft</span>':''}</td><td>${dstr(i.date)}</td><td class=num>${money(t.sub)}</td><td class=num>${pc(t.sub)}</td><td class=num>${money(cum+ap+opB)}</td><td class=num>${pc(cum+ap+opB)}</td><td class=num>${money(t.adv)}</td><td class=num>${money(t.ret)}</td><td class=num>${money(relTot)}${t.discRel?' <small>(+'+money(t.discRel)+' ded.)</small>':''}</td><td class=num>${money(t.tot)}</td><td class=num>${money(invPaid(i.id))}</td><td class=num>${money(cn-ap-opB-cum)}</td></tr>`}).join('');
  const T=k=>L.reduce((a,i)=>a+(invTot(i)[k]||0),0);
  return _uiColHdr('projdetail','claims','Progress Claims History ('+L.length+')','Claimed: <b>'+money(cum+ap+opB)+'</b> / '+money(cn)+' '+esc(p.currency),`<span style="color:#6b7a90">Project value ${money(cn)} ${esc(p.currency)} | ${p.advOff?'Advance part of the contract '+money(ap)+' | ':''}Advance received ${money(advRecv(p.id))}${p.advOff?'':` | Recovered ${money(L.reduce((a,i)=>a+invTot(i).adv,0))} | <b>Advance remaining to recover ${money(Math.max(0,advRecv(p.id)-L.reduce((a,i)=>a+invTot(i).adv,0)-opn(p).advRecov))}</b>`}${legacyAdvAmt(p)>0?` | <b style="color:#c0392b">Legacy summary advance ${money(legacyAdvAmt(p))} (unreconciled)</b>`:''}</span>${legacyAdvAmt(p)>0?` <button class="btn s o" onclick="advPane='legacy_'+${_qid(p.id)};render()">Review legacy advance</button>`:''}<div style="overflow-x:auto"><table style="margin-top:8px"><tr><th>#</th><th>Claim no.</th><th>Date</th><th class=num>This claim</th><th class=num>%</th><th class=num>Cumulative</th><th class=num>Cum. %</th><th class=num>Advance recovered</th><th class=num>Retention</th><th class=num>Ret. released</th><th class=num>Net due</th><th class=num>Paid</th><th class=num>Remaining (project)</th></tr>${rows||'<tr><td colspan=13>No claims yet.</td></tr>'}${L.length?`<tr style="font-weight:700"><td colspan=3>Total</td><td class=num>${money(cum)}</td><td class=num>${pc(cum)}</td><td class=num>${money(cum+ap+opB)}</td><td class=num>${pc(cum+ap+opB)}</td><td class=num>${money(T('adv'))}</td><td class=num>${money(T('ret'))}</td><td class=num>${money(T('rel')+T('discRel'))}</td><td class=num>${money(T('tot'))}</td><td class=num>${money(L.reduce((a,i)=>a+invPaid(i.id),0))}</td><td class=num>${money(cn-ap-opB-cum)}</td></tr>`:''}</table></div>`)}
-const okC=x=>!x.cst&&!x.voided;
 const _payClient=x=>{const iv=(x.invoiceId&&db.invoices.find(z=>z.id==x.invoiceId))||(x.advInvoiceId&&db.invoices.find(z=>z.id==x.advInvoiceId));if(iv&&invClient(iv))return invClient(iv);const pr=x.projectId?projOf(x.projectId):{};return pr.client||x.client||''};
 const _cashPayOf=i=>db.payments.find(p=>p.autoFor==i.id||(i.type=='cash'&&p.invoiceId==i.id));
 const _cashDestOf=i=>{if(!i||i.type!='cash')return'';const r=_cashPayOf(i);return(r&&r.acct)||i.cashAcct||''};
@@ -1322,8 +1335,6 @@ const pNet=pid=>db.invoices.filter(i=>i.projectId==pid).reduce((a,i)=>a+invTot(i
 const _pInvIds=pid=>new Set(db.invoices.filter(i=>i.projectId==pid).map(i=>String(i.id)));
 const isProPay=x=>db.invoices.some(i=>i.id==x.invoiceId&&i.type=='proforma'),sPaid=pid=>{const p=projOf(pid),ids=_pInvIds(pid);return db.payments.filter(x=>okC(x)&&(x.projectId==pid||(x.invoiceId&&ids.has(String(x.invoiceId))))).reduce((a,x)=>a+(+x.amount||0),0)+(p.open?_openEffRecv(p):0)},sInv=pid=>{const p=projOf(pid),op=p.open&&netOpenBilled(p)>0.005?netOpenBilled(p):0;return pInvoiced(pid)+db.invoices.filter(i=>i.projectId==pid&&i.type=='proforma'&&!_proSupersededBy(i)).reduce((a,i)=>a+invTotRaw(i).tot,0)+op},pPaid=pid=>{const ids=_pInvIds(pid);return db.payments.filter(x=>okC(x)&&(x.projectId==pid||(x.invoiceId&&ids.has(String(x.invoiceId))))&&(!isProPay(x)||(x.advInvoiceId&&ids.has(String(x.advInvoiceId))))).reduce((a,x)=>a+(+x.amount||0),0)};
 const typeLbl=i=>i.type=='cash'?'Cash':i.type=='proforma'?'Proforma (advance)':i.type=='retrel'?'Retention release':'Credit';
-const cname=c=>String(c||'').trim().toLowerCase();
-const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
 let curProj=null,curInv=null,stC='',stP='',_npCollRows=[],_npBillRows=[],_epCollRows=null,_epBillRows=null,_epCollPid=0;
 function _yrSplitParse(rows,cutoffDate,maxTot,lbl,chkRec){
  const clean=[];if(!rows||!rows.length)return{rows:[],tot:0,err:''};
@@ -2125,7 +2136,6 @@ function addExp(){
  _commitWithAudit(()=>{db.expenses.push(expObj);return true},()=>[{id:_pcTs(),action:'create_expense',label:'Added expense '+expObj.desc+' ('+money(a)+', '+src+')',recType:'exp',recId:expObj.id,recRef:expObj.desc,statusKind:canUndo?'reversible_draft':'posted_needs_correction',undoable:canUndo,nonUndoReason:canUndo?'':'Bank/cheque expense cannot use generic Undo.',changes:[{field:'amount',before:'0',after:money(a)},{field:'src',before:'',after:src}],relatedIds:[],undoSpec:canUndo?{kind:'create_rec',col:'expenses',recType:'exp',recId:expObj.id,expectedSnapshot:JSON.stringify(expObj)}:null}]);
  render();
 }
-const SYS_START='2026-01-01';
 let _dpOpenWid=0;
 function _dpOpenFor(wid){_dpOpenWid=(String(_dpOpenWid)===String(wid)?0:wid);render();}
 function _recordDuesPayObj(opts){
@@ -3893,10 +3903,6 @@ function _purLineBreakdown(p){
   return{x,idx,ext,lineDisc,effNet,effRate:q>0?+(effNet/q).toFixed(10):0};
  });
 }
-const purTot=p=>{const items=(p&&p.items)||[];const sub=_r2(items.reduce((a,x)=>a+(+x.q||0)*(+x.r||0),0));const dr=(p&&Number.isFinite(+p.disc)&&+p.disc>0)?_r2(Math.min(sub,+p.disc)):0;const netSub=_r2(Math.max(0,sub-dr));const v=_r2(netSub*(+(p&&p.vat)||0)/100);return{sub,disc:dr,netSub,v,tot:_r2(netSub+v)}};
-const _spIsVendorAdv=x=>!!(x&&!x.autoFor&&!(+(x.purchaseId))&&(x.isVendorAdv||(x.lpoId&&/advance/i.test(x.ref||''))));
-const _spAdvOrderCmp=(a,b)=>{const da=String(a.date||''),db_=String(b.date||'');if(da!==db_)return da<db_?-1:1;return(Number(a.id)||0)-(Number(b.id)||0);};
-const _spAllocOn=(x,pid)=>(x.purchaseId==pid)?(+x.amount||0):(Array.isArray(x.allocs)?x.allocs.filter(a=>a&&a.kind!=='open'&&a.purchaseId==pid).reduce((s,a)=>s+(+a.amount||0),0):0);
 const _purManualPaid=pid=>(db.spay||[]).filter(x=>okC(x)).reduce((s,x)=>{
  if(x.purchaseId==pid)return s+(+x.amount||0);
  if(!Array.isArray(x.allocs))return s;
@@ -4023,9 +4029,6 @@ async function _runV46MigWithBackup(){
  return{backupTaken:true,changed:!!chg,advCount:advCnt};
 }
 const _spAllocOnOpen=(x,oid)=>Array.isArray(x.allocs)?x.allocs.filter(a=>a&&a.kind==='open'&&a.openBillId==oid).reduce((s,a)=>s+(+a.amount||0),0):0;
-const _spAllocatedTot=x=>x.purchaseId?(+x.amount||0):(Array.isArray(x.allocs)?x.allocs.reduce((s,a)=>s+(+a.amount||0),0):0);
-const _spUnalloc=x=>(okC(x)&&!(+x.purchaseId))?Math.max(0,_r2((+x.amount||0)-_spAllocatedTot(x))):0;
-const purPaid=id=>db.spay.filter(x=>okC(x)).reduce((a,x)=>a+_spAllocOn(x,id),0);
 const purBal=p=>purTot(p).tot-purPaid(p.id);
 const sobPaid=id=>db.spay.filter(x=>okC(x)).reduce((a,x)=>a+_spAllocOnOpen(x,id),0);
 const sobBal=b=>Math.max(0,_r2((+b.openRem||0)-sobPaid(b.id)));
@@ -6093,8 +6096,6 @@ function printWorkers(){const L=wFilter().filter(w=>!_wIsSecIn(w)),T=wTot(L),cu=
 let wTab='list',wMonth=todayS().slice(0,7),payDate=todayS(),paySrc='WPS',payBankAcctId='',motSelW=0,wSalEd=null;
 const wTabs=()=>`<div style="margin-bottom:12px">${[['list','Workers'],['sec','Secondments'],['ot','Overtime & Allowances'],['pay','Monthly payroll'],['eos','Leave & gratuity']].map(([k,l])=>`<span class="pill ${wTab==k?'on':''}" style="margin:0 6px 0 0;padding:6px 16px;font-size:12px" onclick="wTab='${k}';render()">${l}</span>`).join('')}</div>`;
 const mLabel=m=>new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-const monthEnd=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7),0);return m+'-'+String(d.getDate()).padStart(2,'0')};
-const _wSortSalHist=w=>{if(!w||!Array.isArray(w.salHist)||!w.salHist.length)return[];return w.salHist.filter(Boolean).slice().sort((a,b)=>{const ab=(a.kind==='Baseline'||!_isIsoDate(a.effDate))?0:1,bb=(b.kind==='Baseline'||!_isIsoDate(b.effDate))?0:1;if(ab!==bb)return ab-bb;if((a.effDate||'')<(b.effDate||''))return -1;if((a.effDate||'')>(b.effDate||''))return 1;return(+a.id||0)-(+b.id||0);})};
 function _wSyncCurrentSal(w){
  if(!w)return;const hist=_wSortSalHist(w);if(!hist.length)return;
  const tod=todayS(),base=hist.find(h=>h.kind==='Baseline'||!_isIsoDate(h.effDate))||hist[0];
@@ -6202,7 +6203,6 @@ function _otMig26(){
  return{chg,upd,keptManual,paidLegacy};
 }
 const otOf=(wid,m)=>db.overtime.filter(o=>o.workerId==wid&&o.date.slice(0,7)==m);
-const payRec=(wid,m)=>db.payroll.find(p=>p.workerId==wid&&p.month==m)||{};
 function _ensurePayRec(wid,m){let r=db.payroll.find(p=>p.workerId==wid&&p.month==m);if(!r){r={id:_iqTs(),workerId:wid,month:m,deduct:0};db.payroll.push(r)}return r}
 const divFor=m=>+(S().divByMonth||{})[m]||+S().absDiv||26;
 function advAuto(wid,m){return sum(db.expenses.filter(e=>e.kind!='topup'&&e.cat=='Worker advance'&&e.workerId==wid&&e.dm&&e.dm==m),e=>+e.amount||0)}
